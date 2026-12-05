@@ -17,6 +17,7 @@ const REQUIRED_TABLES = [
   'expenses',
   'inquiries',
   'audit_logs',
+  'user_roles',
 ];
 
 const SCHEMA_STATEMENTS: string[] = [
@@ -184,6 +185,17 @@ const SCHEMA_STATEMENTS: string[] = [
     summary TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS user_roles (
+    id TEXT PRIMARY KEY,
+    clerk_user_id TEXT UNIQUE,
+    email TEXT NOT NULL UNIQUE,
+    display_name TEXT,
+    role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('super_admin', 'admin', 'staff', 'customer')),
+    assigned_branch_id TEXT REFERENCES branches(id) ON DELETE SET NULL,
+    invited_by_email TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_products_active ON products(is_active, is_best_seller)`,
   `CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_clerk_user_id ON customers(clerk_user_id) WHERE clerk_user_id IS NOT NULL`,
@@ -196,6 +208,7 @@ const SCHEMA_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_expenses_branch_date ON expenses(branch_id, expense_date, status)`,
   `CREATE INDEX IF NOT EXISTS idx_inquiries_branch_status ON inquiries(branch_id, status, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, entity_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_user_roles_role ON user_roles(role)`,
   `INSERT OR IGNORE INTO app_settings (key, value) VALUES
     ('shop_name', 'Maya''s Flower Shop'),
     ('shop_tagline', 'Make Every Moment Bloom.')`,

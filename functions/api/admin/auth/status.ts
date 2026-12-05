@@ -1,12 +1,15 @@
 import type { AdminAuthStatus } from '../../../../src/types/admin';
-import { isAuthorizedAdminRequest } from '../../../lib/auth';
+import {
+  getEnvClerkAdminEmails,
+  hasEnvPasscode,
+  resolveAdminPrincipal,
+} from '../../../lib/auth';
 import { jsonOk, requireDb, type PagesFunction } from '../../../lib/cloudflare';
 
 export const onRequestGet: PagesFunction = async (context) => {
   const db = requireDb(context.env);
-  const envPasscodeConfigured = Boolean(
-    context.env.ADMIN_PASSCODE && context.env.ADMIN_PASSCODE.trim().length >= 8
-  );
+  const envPasscodeConfigured = hasEnvPasscode(context.env);
+  const envClerkAdminsConfigured = getEnvClerkAdminEmails(context.env).size > 0;
 
   const integrations = {
     d1Configured: Boolean(db),
@@ -20,6 +23,7 @@ export const onRequestGet: PagesFunction = async (context) => {
       authenticated: false,
       d1Available: false,
       needsInitialClaim: false,
+      canClaimClerkOwner: false,
       envPasscodeConfigured,
       integrations,
     };
@@ -27,18 +31,39 @@ export const onRequestGet: PagesFunction = async (context) => {
   }
 
   try {
-    const credCount = await db
-      .prepare('SELECT COUNT(*) AS count FROM admin_credentials')
-      .first<{ count: number }>();
+    const [credCount, roleAdminCount, principal] = await Promise.all([
+      db
+        .prepare('SELECT COUNT(*) AS count FROM admin_credentials')
+        .first<{ count: number }>(),
+      db
+        .prepare(
+          "SELECT COUNT(*) AS count FROM user_roles WHERE role IN ('super_admin', 'admin')"
+        )
+        .first<{ count: number }>(),
+      resolveAdminPrincipal(context, db),
+    ]);
 
-    const authenticated = await isAuthorizedAdminRequest(context, db);
     const hasDbCredential = (credCount?.count ?? 0) > 0;
+    const hasDbAdminRole = (roleAdminCount?.count ?? 0) > 0;
+    const hasAnyAdmin =
+      envPasscodeConfigured ||
+      envClerkAdminsConfigured ||
+      hasDbCredential ||
+      hasDbAdminRole;
 
     const body: AdminAuthStatus = {
-      authenticated,
+      authenticated: Boolean(principal),
       d1Available: true,
-      needsInitialClaim: !envPasscodeConfigured && !hasDbCredential,
+      needsInitialClaim: !hasAnyAdmin,
+      canClaimClerkOwner: !hasAnyAdmin && integrations.clerkConfigured,
       envPasscodeConfigured,
+      ...(principal
+        ? {
+            currentRole: principal.role,
+            currentEmail: principal.email,
+            authMethod: principal.authMethod,
+          }
+        : {}),
       integrations,
     };
     return jsonOk(body);
@@ -47,6 +72,7 @@ export const onRequestGet: PagesFunction = async (context) => {
       authenticated: false,
       d1Available: false,
       needsInitialClaim: false,
+      canClaimClerkOwner: false,
       envPasscodeConfigured,
       integrations,
     };

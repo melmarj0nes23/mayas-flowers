@@ -1,6 +1,6 @@
 import type { AdminSettingsResponse } from '../../../../src/types/admin';
 import { writeAuditLog } from '../../../lib/audit';
-import { requireAdminAuth } from '../../../lib/auth';
+import { requireAdminRole } from '../../../lib/auth';
 import {
   cleanString,
   isValidBranchId,
@@ -53,8 +53,8 @@ export const onRequestGet: PagesFunction = async (context) => {
   if (!db) {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
-  const authError = await requireAdminAuth(context, db);
-  if (authError) return authError;
+  const { error } = await requireAdminRole(context, db, ['super_admin', 'admin']);
+  if (error) return error;
 
   const settings = await loadSettingsResponse(context);
   return jsonOk(settings);
@@ -65,8 +65,8 @@ export const onRequestPatch: PagesFunction = async (context) => {
   if (!db) {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
-  const authError = await requireAdminAuth(context, db);
-  if (authError) return authError;
+  const { error } = await requireAdminRole(context, db, ['super_admin', 'admin']);
+  if (error) return error;
 
   const body = await parseJsonBody<{
     shopName?: unknown;

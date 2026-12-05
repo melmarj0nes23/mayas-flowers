@@ -8,12 +8,14 @@ import type {
   AdminOrderStatusHistoryEntry,
   AdminPayment,
   AdminProduct,
+  AdminUserRole,
   ExpenseStatus,
   InquiryStatus,
   OrderStatus,
   PaymentKind,
   PaymentMethod,
   PaymentStatus,
+  StudioRole,
   VerificationStatus,
 } from '../../src/types/admin';
 import type { BranchId } from '../../src/types/storefront';
@@ -330,6 +332,36 @@ export function mapBranchRow(row: DbBranchRow): AdminBranchSetting {
     pickupNote: row.pickup_note,
     defaultDeliveryFeeCentavos: row.default_delivery_fee_centavos,
     isActive: row.is_active === 1,
+    updatedAt: row.updated_at,
+  };
+}
+
+export interface DbUserRoleRow {
+  id: string;
+  clerk_user_id: string | null;
+  email: string;
+  display_name: string | null;
+  role: string;
+  assigned_branch_id: string | null;
+  invited_by_email: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function mapUserRoleRow(
+  row: DbUserRoleRow,
+  isEnvManaged = false
+): AdminUserRole {
+  return {
+    id: row.id,
+    clerkUserId: row.clerk_user_id,
+    email: row.email,
+    displayName: row.display_name,
+    role: row.role as StudioRole,
+    assignedBranchId: (row.assigned_branch_id as BranchId | null) ?? null,
+    invitedByEmail: row.invited_by_email,
+    ...(isEnvManaged ? { isEnvManaged: true } : {}),
+    createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }

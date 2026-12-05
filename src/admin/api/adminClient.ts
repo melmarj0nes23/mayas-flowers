@@ -7,12 +7,15 @@ import type {
   AdminOverviewData,
   AdminPayment,
   AdminProduct,
+  AdminRolesResponse,
   AdminSettingsResponse,
+  AdminUserRole,
   ExpenseStatus,
   InquiryStatus,
   OrderStatus,
   PaymentKind,
   PaymentMethod,
+  StudioRole,
 } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
 
@@ -150,6 +153,15 @@ export const adminApi = {
       {
         method: 'POST',
         body: JSON.stringify({ passcode }),
+      }
+    );
+  },
+
+  claimClerkOwner(): Promise<{ role: AdminUserRole }> {
+    return requestJson<{ role: AdminUserRole }>(
+      '/api/admin/auth/claim-clerk',
+      {
+        method: 'POST',
       }
     );
   },
@@ -476,6 +488,42 @@ export const adminApi = {
     return requestJson<AdminSettingsResponse>('/api/admin/settings', {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    });
+  },
+
+  getRoles(): Promise<AdminRolesResponse> {
+    return requestJson<AdminRolesResponse>('/api/admin/roles');
+  },
+
+  upsertRole(payload: {
+    email: string;
+    displayName?: string;
+    role: StudioRole;
+    assignedBranchId?: BranchId | null;
+  }): Promise<{ role: AdminUserRole }> {
+    return requestJson<{ role: AdminUserRole }>('/api/admin/roles', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateRole(
+    id: string,
+    payload: {
+      role?: StudioRole;
+      assignedBranchId?: BranchId | null;
+      displayName?: string;
+    }
+  ): Promise<{ role: AdminUserRole }> {
+    return requestJson<{ role: AdminUserRole }>(`/api/admin/roles/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteRole(id: string): Promise<{ deletedId: string }> {
+    return requestJson<{ deletedId: string }>(`/api/admin/roles/${id}`, {
+      method: 'DELETE',
     });
   },
 };

@@ -9,17 +9,20 @@ import {
   MessageSquare,
   Receipt,
   Settings,
+  Shield,
   ShoppingBag,
   Users,
   X,
 } from 'lucide-react';
 import { buildRoutePath, shouldInterceptNavClick } from '../../routing/routes';
-import type { AdminSection } from '../../types/admin';
+import type { AdminSection, StudioRole } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
 
 interface AdminLayoutProps {
   activeSection: AdminSection;
   selectedBranchId: BranchId | 'all';
+  currentRole?: StudioRole;
+  currentEmail?: string;
   onChangeBranch: (branchId: BranchId | 'all') => void;
   onSelectSection: (section: AdminSection) => void;
   onNavigateStorefront: () => void;
@@ -31,6 +34,7 @@ const NAV_ITEMS: Array<{
   id: AdminSection;
   label: string;
   icon: typeof LayoutDashboard;
+  adminOnly?: boolean;
 }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'orders', label: 'Orders', icon: ShoppingBag },
@@ -39,12 +43,22 @@ const NAV_ITEMS: Array<{
   { id: 'expenses', label: 'Expenses', icon: Receipt },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'inquiries', label: 'Inquiries', icon: MessageSquare },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'roles', label: 'Team & Roles', icon: Shield, adminOnly: true },
+  { id: 'settings', label: 'Settings', icon: Settings, adminOnly: true },
 ];
+
+function formatRoleTitle(role?: StudioRole): string {
+  if (role === 'super_admin') return 'Super Admin';
+  if (role === 'admin') return 'Admin';
+  if (role === 'staff') return 'Studio Staff';
+  return 'Studio Admin';
+}
 
 export function AdminLayout({
   activeSection,
   selectedBranchId,
+  currentRole,
+  currentEmail,
   onChangeBranch,
   onSelectSection,
   onNavigateStorefront,
@@ -53,8 +67,14 @@ export function AdminLayout({
 }: AdminLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.adminOnly || currentRole !== 'staff'
+  );
+
   const activeNav =
-    NAV_ITEMS.find((item) => item.id === activeSection) ?? NAV_ITEMS[0];
+    visibleNavItems.find((item) => item.id === activeSection) ??
+    NAV_ITEMS.find((item) => item.id === activeSection) ??
+    NAV_ITEMS[0];
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -100,7 +120,7 @@ export function AdminLayout({
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Admin sections">
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.id === activeSection;
           const href = buildRoutePath('admin', 'all', item.id);
@@ -123,6 +143,18 @@ export function AdminLayout({
       </nav>
 
       <div className="p-4 border-t border-[#E9DED3] space-y-2">
+        {(currentEmail || currentRole) && (
+          <div className="px-3 py-2 bg-[#F7F4EF]/70 border border-[#E9DED3] mb-1">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#777C68]">
+              {formatRoleTitle(currentRole)}
+            </p>
+            {currentEmail && currentEmail !== 'studio-passcode' && (
+              <p className="text-xs text-[#493D36] truncate mt-0.5">
+                {currentEmail}
+              </p>
+            )}
+          </div>
+        )}
         <a
           href="/"
           onClick={(e) => {

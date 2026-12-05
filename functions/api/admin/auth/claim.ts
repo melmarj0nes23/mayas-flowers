@@ -1,6 +1,8 @@
 import {
   createAdminSessionToken,
+  getEnvClerkAdminEmails,
   getOrCreateSessionSecret,
+  hasEnvPasscode,
   hashPasscode,
 } from '../../../lib/auth';
 import { writeAuditLog } from '../../../lib/audit';
@@ -19,10 +21,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
 
-  if (
-    context.env.ADMIN_PASSCODE &&
-    context.env.ADMIN_PASSCODE.trim().length >= 8
-  ) {
+  if (hasEnvPasscode(context.env)) {
     return jsonError(
       'Admin passcode is managed via ADMIN_PASSCODE environment secret.',
       409,
@@ -30,12 +29,28 @@ export const onRequestPost: PagesFunction = async (context) => {
     );
   }
 
-  const existing = await db
-    .prepare('SELECT COUNT(*) AS count FROM admin_credentials')
-    .first<{ count: number }>();
-  if ((existing?.count ?? 0) > 0) {
+  if (getEnvClerkAdminEmails(context.env).size > 0) {
     return jsonError(
-      'Studio admin passcode has already been claimed.',
+      'Studio admin access is already configured via CLERK_ADMIN_EMAILS.',
+      409,
+      'ALREADY_CLAIMED'
+    );
+  }
+
+  const [existingCreds, existingRoleAdmins] = await Promise.all([
+    db
+      .prepare('SELECT COUNT(*) AS count FROM admin_credentials')
+      .first<{ count: number }>(),
+    db
+      .prepare(
+        "SELECT COUNT(*) AS count FROM user_roles WHERE role IN ('super_admin', 'admin')"
+      )
+      .first<{ count: number }>(),
+  ]);
+
+  if ((existingCreds?.count ?? 0) > 0 || (existingRoleAdmins?.count ?? 0) > 0) {
+    return jsonError(
+      'Studio admin access has already been claimed.',
       409,
       'ALREADY_CLAIMED'
     );

@@ -214,52 +214,156 @@ export function extractBearerToken(request: Request): string | null {
   return token.length > 0 ? token : null;
 }
 
-export async function isAuthorizedAdminRequest(
+export type AdminRole = 'super_admin' | 'admin' | 'staff';
+
+export interface AdminPrincipal {
+  role: AdminRole;
+  email: string;
+  clerkUserId: string | null;
+  authMethod: 'passcode' | 'clerk';
+}
+
+export function hasEnvPasscode(env: Env): boolean {
+  return Boolean(env.ADMIN_PASSCODE && env.ADMIN_PASSCODE.trim().length >= 8);
+}
+
+export function getEnvClerkAdminEmails(env: Env): Set<string> {
+  if (!env.CLERK_ADMIN_EMAILS) return new Set();
+  return new Set(
+    env.CLERK_ADMIN_EMAILS.split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+export async function resolveAdminPrincipal(
   context: PagesEventContext,
   db: D1Database
-): Promise<boolean> {
+): Promise<AdminPrincipal | null> {
   const token = extractBearerToken(context.request);
-  if (!token) return false;
+  if (!token) return null;
 
   const segmentCount = token.split('.').length;
   if (segmentCount === 2) {
     const secret = await getOrCreateSessionSecret(db, context.env);
-    return verifyAdminSessionToken(token, secret);
+    const valid = await verifyAdminSessionToken(token, secret);
+    if (!valid) return null;
+    return {
+      role: 'super_admin',
+      email: 'studio-passcode',
+      clerkUserId: null,
+      authMethod: 'passcode',
+    };
   }
 
-  // Optional Clerk admin authorization — strictly gated by CLERK_ADMIN_EMAILS allowlist
-  if (
-    segmentCount === 3 &&
-    context.env.CLERK_SECRET_KEY &&
-    context.env.CLERK_ADMIN_EMAILS
-  ) {
-    const allowedEmails = new Set(
-      context.env.CLERK_ADMIN_EMAILS.split(',')
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean)
-    );
-    if (allowedEmails.size === 0) return false;
-
+  if (segmentCount === 3 && context.env.CLERK_SECRET_KEY) {
     const claims = await verifyClerkSessionToken(token, context.env);
-    if (!claims) return false;
+    if (!claims) return null;
 
     const profile = await fetchClerkUserProfile(
       claims.sub,
       context.env.CLERK_SECRET_KEY
     );
-    return Boolean(profile && allowedEmails.has(profile.email));
+    if (!profile) return null;
+
+    const envEmails = getEnvClerkAdminEmails(context.env);
+    if (envEmails.has(profile.email)) {
+      return {
+        role: 'super_admin',
+        email: profile.email,
+        clerkUserId: profile.clerkUserId,
+        authMethod: 'clerk',
+      };
+    }
+
+    const row = await db
+      .prepare(
+        `SELECT id, clerk_user_id, email, display_name, role
+         FROM user_roles
+         WHERE clerk_user_id = ? OR lower(email) = ?
+         LIMIT 1`
+      )
+      .bind(profile.clerkUserId, profile.email)
+      .first<{
+        id: string;
+        clerk_user_id: string | null;
+        email: string;
+        display_name: string | null;
+        role: string;
+      }>();
+
+    if (
+      row &&
+      (row.role === 'super_admin' ||
+        row.role === 'admin' ||
+        row.role === 'staff')
+    ) {
+      if (!row.clerk_user_id || (!row.display_name && profile.name)) {
+        await db
+          .prepare(
+            `UPDATE user_roles
+             SET clerk_user_id = COALESCE(clerk_user_id, ?),
+                 display_name = COALESCE(NULLIF(display_name, ''), ?),
+                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE id = ?`
+          )
+          .bind(profile.clerkUserId, profile.name, row.id)
+          .run();
+      }
+      return {
+        role: row.role,
+        email: profile.email,
+        clerkUserId: profile.clerkUserId,
+        authMethod: 'clerk',
+      };
+    }
   }
 
-  return false;
+  return null;
+}
+
+export async function isAuthorizedAdminRequest(
+  context: PagesEventContext,
+  db: D1Database
+): Promise<boolean> {
+  const principal = await resolveAdminPrincipal(context, db);
+  return Boolean(principal);
 }
 
 export async function requireAdminAuth(
   context: PagesEventContext,
   db: D1Database
 ): Promise<Response | null> {
-  const ok = await isAuthorizedAdminRequest(context, db);
-  if (!ok) {
+  const principal = await resolveAdminPrincipal(context, db);
+  if (!principal) {
     return jsonError('Admin authentication required.', 401, 'UNAUTHORIZED');
   }
   return null;
+}
+
+export async function requireAdminRole(
+  context: PagesEventContext,
+  db: D1Database,
+  allowedRoles: readonly AdminRole[]
+): Promise<
+  { principal: AdminPrincipal; error: null } | { principal: null; error: Response }
+> {
+  const principal = await resolveAdminPrincipal(context, db);
+  if (!principal) {
+    return {
+      principal: null,
+      error: jsonError('Admin authentication required.', 401, 'UNAUTHORIZED'),
+    };
+  }
+  if (!allowedRoles.includes(principal.role)) {
+    return {
+      principal: null,
+      error: jsonError(
+        'You do not have permission for this studio action.',
+        403,
+        'FORBIDDEN'
+      ),
+    };
+  }
+  return { principal, error: null };
 }

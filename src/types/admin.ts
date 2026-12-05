@@ -8,7 +8,10 @@ export type AdminSection =
   | 'expenses'
   | 'customers'
   | 'inquiries'
+  | 'roles'
   | 'settings';
+
+export type StudioRole = 'super_admin' | 'admin' | 'staff' | 'customer';
 
 export type OrderStatus =
   | 'pending'
@@ -204,11 +207,42 @@ export interface AdminSettingsResponse {
   };
 }
 
+export interface AdminUserRole {
+  id: string;
+  clerkUserId: string | null;
+  email: string;
+  displayName: string | null;
+  role: StudioRole;
+  assignedBranchId: BranchId | null;
+  invitedByEmail: string | null;
+  isEnvManaged?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminUnassignedCustomer {
+  id: string;
+  clerkUserId: string | null;
+  name: string;
+  email: string;
+  preferredBranchId: BranchId | null;
+  createdAt: string;
+}
+
+export interface AdminRolesResponse {
+  roles: AdminUserRole[];
+  unassignedCustomers: AdminUnassignedCustomer[];
+}
+
 export interface AdminAuthStatus {
   authenticated: boolean;
   d1Available: boolean;
   needsInitialClaim: boolean;
+  canClaimClerkOwner?: boolean;
   envPasscodeConfigured: boolean;
+  currentRole?: StudioRole;
+  currentEmail?: string;
+  authMethod?: 'passcode' | 'clerk';
   integrations: {
     d1Configured: boolean;
     clerkConfigured: boolean;

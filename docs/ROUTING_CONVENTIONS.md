@@ -22,6 +22,7 @@ Every page created in Maya's Flower Shop must have its own dedicated, clean URL 
 | Admin Expenses | `/admin/expenses` |
 | Admin Customers | `/admin/customers` |
 | Admin Inquiries | `/admin/inquiries` |
+| Admin Team & Roles | `/admin/roles` |
 | Admin Settings | `/admin/settings` |
 
 ## Rules for All Future Pages

@@ -77,6 +77,7 @@ const VALID_ADMIN_SECTIONS: ReadonlySet<AdminSection> = new Set<AdminSection>([
   'expenses',
   'customers',
   'inquiries',
+  'roles',
   'settings',
 ]);
 
@@ -195,6 +196,7 @@ export function getRouteDocumentTitle(
       expenses: 'Expenses',
       customers: 'Customers',
       inquiries: 'Inquiries',
+      roles: 'Team & Roles',
       settings: 'Settings',
     };
     return `${adminLabels[adminSection]} · Studio Admin — Maya's Flower Shop`;
