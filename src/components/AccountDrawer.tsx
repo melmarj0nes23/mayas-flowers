@@ -10,7 +10,6 @@ interface AccountDrawerProps {
   selectedBranchId: BranchId;
   onSelectBranch: (id: BranchId) => void;
   onNavigate?: (route: StorefrontRoute) => void;
-  onOpenAdmin?: () => void;
   onClose: () => void;
 }
 
@@ -20,7 +19,6 @@ export function AccountDrawer({
   selectedBranchId,
   onSelectBranch,
   onNavigate,
-  onOpenAdmin,
   onClose,
 }: AccountDrawerProps) {
   const { isSignedIn, user, signOut } = useAppAuth();
@@ -197,23 +195,6 @@ export function AccountDrawer({
                       Sign In
                     </a>
                   </div>
-                </div>
-              )}
-
-              {onOpenAdmin && (
-                <div className="mt-5 pt-4 border-t border-[#E9DED3]/70">
-                  <a
-                    href={ROUTE_REGISTRY.admin.path}
-                    onClick={(e) => {
-                      if (shouldInterceptNavClick(e)) {
-                        e.preventDefault();
-                        onOpenAdmin();
-                      }
-                    }}
-                    className="inline-block text-[13px] tracking-[0.12em] uppercase text-[#777C68] hover:text-[#493D36] border-b border-[#C9AFA3] pb-0.5 transition-colors"
-                  >
-                    Open Studio Admin
-                  </a>
                 </div>
               )}
             </div>

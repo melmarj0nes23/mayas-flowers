@@ -302,10 +302,6 @@ export default function App() {
         selectedBranchId={selectedBranchId}
         onSelectBranch={setSelectedBranchId}
         onNavigate={handleNavigate}
-        onOpenAdmin={() => {
-          setAccountOpen(false);
-          syncUrlAndNavigate('admin', 'all', 'overview');
-        }}
         onClose={() => setAccountOpen(false)}
       />
 
