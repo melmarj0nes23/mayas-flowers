@@ -167,7 +167,7 @@ export function ClerkAuthPageView({
 
           {/* Architectural Clerk Auth Frame (above Studio Branches on mobile, aligned down to image bottom line on desktop) */}
           <div className="order-2 lg:order-none lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-end lg:mb-[28px]">
-            <div className="w-full bg-[#FFFFFF] border border-[#E9DED3] p-6 sm:p-10 lg:p-12 overflow-x-hidden">
+            <div className="maya-auth-card w-full bg-[#FFFFFF] border border-[#E9DED3] p-6 sm:p-10 lg:p-12 overflow-x-hidden">
               {clerkLoading ? (
                 <div className="w-full space-y-4 py-4">
                   <div className="h-7 w-1/2 bg-[#E9DED3]/60 animate-pulse" />

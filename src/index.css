@@ -61,4 +61,55 @@
   textarea {
     font-size: 16px;
   }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) {
+    text-align: center;
+  }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-header,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-formHeader,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-form,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-main,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-otpCodeField,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-footer,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-footerAction {
+    align-items: center;
+    text-align: center;
+  }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-headerTitle,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-headerSubtitle,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-formHeaderTitle,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-formHeaderSubtitle,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-otpCodeFieldErrorText,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-otpCodeFieldSuccessText {
+    text-align: center;
+  }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-identityPreview {
+    margin-left: auto;
+    margin-right: auto;
+    justify-content: center;
+    gap: 0.5rem;
+    text-align: center;
+  }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-identityPreviewText {
+    text-align: center;
+  }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-otpCodeFieldInputs {
+    justify-content: center;
+  }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-formResendCodeLink {
+    align-self: center;
+    text-align: center;
+  }
+
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-footer,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-footerAction,
+  .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) .cl-backRow {
+    justify-content: center;
+  }
 }
