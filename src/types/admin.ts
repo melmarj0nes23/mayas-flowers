@@ -13,6 +13,8 @@ export type AdminSection =
 
 export type StudioRole = 'super_admin' | 'admin' | 'staff' | 'customer';
 
+export type FulfillmentType = 'delivery' | 'pickup' | 'walk_in';
+
 export type OrderStatus =
   | 'pending'
   | 'confirmed'
@@ -79,7 +81,7 @@ export interface AdminOrder {
   customerPhone: string;
   recipientName: string;
   recipientPhone: string;
-  fulfillmentType: 'delivery' | 'pickup';
+  fulfillmentType: FulfillmentType;
   deliveryAddress: string | null;
   scheduledDate: string;
   cardMessage: string | null;

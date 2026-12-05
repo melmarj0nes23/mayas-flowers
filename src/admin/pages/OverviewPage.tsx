@@ -14,6 +14,7 @@ import type { BranchId } from '../../types/storefront';
 import {
   adminApi,
   formatBranchLabel,
+  formatFulfillmentLabel,
   formatPhp,
   formatShortDate,
 } from '../api/adminClient';
@@ -264,12 +265,13 @@ export function OverviewPage({
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="font-medium text-[#493D36]">
-                        {order.customerName}
+                        {order.customerName ||
+                          (order.fulfillmentType === 'walk_in'
+                            ? 'Walk-in Customer'
+                            : 'Studio Customer')}
                       </div>
                       <div className="text-xs text-[#6A5E56]">
-                        {order.fulfillmentType === 'pickup'
-                          ? 'Branch Pickup'
-                          : 'Delivery'}
+                        {formatFulfillmentLabel(order.fulfillmentType)}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">

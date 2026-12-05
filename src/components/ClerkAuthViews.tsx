@@ -237,6 +237,7 @@ interface CustomerAccountViewProps {
   selectedBranchId: BranchId;
   onSelectBranch: (id: BranchId) => void;
   onNavigate: (route: StorefrontRoute) => void;
+  onTrackOrder?: (receiptNumber: string) => void;
   bagItems: BagItem[];
   onUpdateBagQuantity: (productId: string, delta: number) => void;
   onRemoveBagItem: (productId: string) => void;
@@ -256,6 +257,7 @@ export function CustomerAccountView({
   selectedBranchId,
   onSelectBranch,
   onNavigate,
+  onTrackOrder,
   bagItems,
   onUpdateBagQuantity,
   onRemoveBagItem,
@@ -640,17 +642,33 @@ export function CustomerAccountView({
                         {order.receiptNumber}
                       </p>
                       <p className="text-xs text-[#6A5E56]">
-                        For {order.recipientName} · {order.fulfillmentType} (
-                        {order.scheduledDate})
+                        {order.recipientName ? `For ${order.recipientName} · ` : ''}
+                        {order.fulfillmentType === 'walk_in'
+                          ? 'Walk-in'
+                          : order.fulfillmentType === 'pickup'
+                            ? 'Branch Pickup'
+                            : 'Delivery'}
+                        {order.scheduledDate ? ` (${order.scheduledDate})` : ''}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right flex flex-col items-end gap-1">
                       <p className="font-medium tabular-nums text-[#493D36]">
                         {formatPhpCentavos(order.totalCentavos)}
                       </p>
-                      <p className="text-xs uppercase tracking-[0.1em] text-[#777C68]">
-                        {order.orderStatus.replace(/_/g, ' ')}
-                      </p>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs uppercase tracking-[0.1em] text-[#777C68]">
+                          {order.orderStatus.replace(/_/g, ' ')}
+                        </span>
+                        {onTrackOrder && (
+                          <button
+                            type="button"
+                            onClick={() => onTrackOrder(order.receiptNumber)}
+                            className="text-[11px] uppercase tracking-[0.12em] text-[#493D36] border-b border-[#493D36]/40 hover:border-[#493D36] hover:text-[#777C68] transition-colors"
+                          >
+                            Track
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}

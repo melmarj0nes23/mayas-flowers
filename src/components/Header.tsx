@@ -19,6 +19,7 @@ const NAV_ITEMS: { id: StorefrontRoute; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'shop', label: 'Shop Flowers' },
   { id: 'occasions', label: 'Occasions' },
+  { id: 'track', label: 'Track Order' },
   { id: 'about', label: 'About Us' },
   { id: 'contact', label: 'Contact' },
 ];

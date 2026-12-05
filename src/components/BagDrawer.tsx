@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
-  Check,
   CheckCircle2,
   MessageCircle,
   MessageSquare,
@@ -48,29 +47,35 @@ function normalizePhoneForUri(rawPhone: string): string {
   return cleaned;
 }
 
-function buildMessengerUrl(facebookUrl: string, text: string): string {
-  const encodedText = encodeURIComponent(text);
+function extractFacebookRecipient(facebookUrl: string): string | null {
   try {
     const parsed = new URL(facebookUrl);
     const host = parsed.hostname.toLowerCase();
+    const segments = parsed.pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+
     if (host === 'm.me' || host.endsWith('.m.me')) {
-      const target = parsed.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
-      if (target) {
-        return `https://m.me/${encodeURIComponent(target)}?text=${encodedText}`;
-      }
+      return segments[0] ?? null;
+    }
+    if (host.includes('messenger.com') && segments[0] === 't' && segments[1]) {
+      return segments[1];
     }
     const profileId = parsed.searchParams.get('id')?.trim();
     if (profileId) {
-      return `https://m.me/${encodeURIComponent(profileId)}?text=${encodedText}`;
+      return profileId;
     }
-    const firstSegment = parsed.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
-    if (firstSegment && firstSegment !== 'profile.php') {
-      return `https://m.me/${encodeURIComponent(firstSegment)}?text=${encodedText}`;
+    if (segments[0] && segments[0] !== 'profile.php') {
+      return segments[0];
     }
   } catch {
-    // Fallback below
+    return null;
   }
-  return facebookUrl;
+  return null;
+}
+
+function buildMessengerWebUrl(facebookUrl: string, text: string): string {
+  const recipient = extractFacebookRecipient(facebookUrl);
+  if (!recipient) return facebookUrl;
+  return `https://www.messenger.com/t/${encodeURIComponent(recipient)}?text=${encodeURIComponent(text)}`;
 }
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
@@ -127,7 +132,6 @@ export function BagDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
-  const [directActionNotice, setDirectActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -142,11 +146,9 @@ export function BagDrawer({
     if (!open) {
       setView('bag');
       setSubmitError(null);
-      setDirectActionNotice(null);
       return;
     }
     setView(initialView);
-    setDirectActionNotice(null);
     if (user) {
       setCustomerName((prev) => prev || user.fullName || user.firstName || '');
       setEmail((prev) => prev || user.email || '');
@@ -289,20 +291,67 @@ export function BagDrawer({
     typeof navigator !== 'undefined' &&
     (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  const isAndroidDevice =
+    typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
   const smsHref = `sms:${normalizedPhone}${isIosDevice ? '&' : '?'}body=${encodeURIComponent(
     formattedInquiryMessage
   )}`;
-  const messengerHref = buildMessengerUrl(
+  const messengerRecipient = extractFacebookRecipient(selectedBranch.facebookUrl);
+  const messengerWebHref = buildMessengerWebUrl(
     selectedBranch.facebookUrl,
     formattedInquiryMessage
   );
+  const messengerHref = (() => {
+    if (!messengerRecipient) return messengerWebHref;
+    const encodedRecipient = encodeURIComponent(messengerRecipient);
+    if (isIosDevice) {
+      return `fb-messenger://user-thread/${encodedRecipient}`;
+    }
+    if (isAndroidDevice) {
+      return `intent://user/${encodedRecipient}#Intent;scheme=fb-messenger;package=com.facebook.orca;S.browser_fallback_url=${encodeURIComponent(
+        messengerWebHref
+      )};end`;
+    }
+    return messengerWebHref;
+  })();
 
-  const handleCopyBeforeHandoff = (channel: 'Messages' | 'Messenger') => {
+  const handleCopyBeforeText = () => {
     void copyTextToClipboard(formattedInquiryMessage);
-    setDirectActionNotice(
-      `Inquiry copied & pre-filled — opening ${channel}...`
-    );
+  };
+
+  const handleMessengerClick = () => {
+    void copyTextToClipboard(formattedInquiryMessage);
+
+    if (isIosDevice && messengerRecipient) {
+      let appSwitched = false;
+      const cleanup = () => {
+        appSwitched = true;
+        window.clearTimeout(fallbackTimer);
+        document.removeEventListener('visibilitychange', onHide);
+        window.removeEventListener('pagehide', onHide);
+        window.removeEventListener('blur', onHide);
+      };
+      const onHide = () => {
+        if (document.hidden || document.visibilityState === 'hidden') {
+          cleanup();
+        } else {
+          cleanup();
+        }
+      };
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('pagehide', onHide);
+      window.addEventListener('blur', onHide);
+
+      const fallbackTimer = window.setTimeout(() => {
+        document.removeEventListener('visibilitychange', onHide);
+        window.removeEventListener('pagehide', onHide);
+        window.removeEventListener('blur', onHide);
+        if (!appSwitched && !document.hidden) {
+          window.location.href = messengerWebHref;
+        }
+      }, 1500);
+    }
   };
 
   return (
@@ -607,16 +656,9 @@ export function BagDrawer({
                 <span className="h-px flex-1 bg-[#493D36]/15" aria-hidden="true" />
               </div>
 
-              {directActionNotice && (
-                <div className="px-3 py-2 bg-[#FFFFFF] border border-[#777C68]/40 text-[12px] text-[#493D36] flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-[#777C68] shrink-0" aria-hidden="true" />
-                  <span>{directActionNotice}</span>
-                </div>
-              )}
-
               <a
                 href={smsHref}
-                onClick={() => handleCopyBeforeHandoff('Messages')}
+                onClick={handleCopyBeforeText}
                 className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 bg-[#FFFFFF] border border-[#493D36]/30 text-[#493D36] text-[12px] tracking-[0.15em] uppercase font-medium hover:border-[#493D36] hover:bg-[#F7F4EF] transition-colors"
               >
                 <MessageSquare className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
@@ -625,9 +667,9 @@ export function BagDrawer({
 
               <a
                 href={messengerHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => handleCopyBeforeHandoff('Messenger')}
+                target={isIosDevice || isAndroidDevice ? undefined : '_blank'}
+                rel={isIosDevice || isAndroidDevice ? undefined : 'noopener noreferrer'}
+                onClick={handleMessengerClick}
                 className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 bg-[#FFFFFF] border border-[#493D36]/30 text-[#493D36] text-[12px] tracking-[0.15em] uppercase font-medium hover:border-[#493D36] hover:bg-[#F7F4EF] transition-colors"
               >
                 <MessageCircle className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />

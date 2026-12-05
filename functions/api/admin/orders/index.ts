@@ -108,47 +108,43 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonError('Valid JSON request body is required.', 400);
   }
 
-  const branchId = body.branchId;
-  if (!isValidBranchId(branchId)) {
-    return jsonError('Valid branchId (calaca or lemery) is required.', 400);
-  }
+  const branchId = isValidBranchId(body.branchId) ? body.branchId : 'calaca';
+
+  const fulfillmentType: 'delivery' | 'pickup' | 'walk_in' =
+    body.fulfillmentType === 'pickup'
+      ? 'pickup'
+      : body.fulfillmentType === 'walk_in'
+        ? 'walk_in'
+        : 'delivery';
 
   const customerName = cleanString(body.customerName, 160);
   const customerEmail = cleanString(body.customerEmail, 200).toLowerCase();
   const customerPhone = cleanString(body.customerPhone, 40);
   const recipientName = cleanString(body.recipientName, 160) || customerName;
   const recipientPhone = cleanString(body.recipientPhone, 40) || customerPhone;
-  const fulfillmentType =
-    body.fulfillmentType === 'pickup' ? 'pickup' : 'delivery';
-  const deliveryAddress = cleanNullableString(body.deliveryAddress, 400);
+  const deliveryAddress =
+    fulfillmentType === 'delivery'
+      ? cleanNullableString(body.deliveryAddress, 400)
+      : null;
   const scheduledDate = cleanString(body.scheduledDate, 40);
   const cardMessage = cleanNullableString(body.cardMessage, 600);
   const notes = cleanNullableString(body.notes, 800);
 
-  if (!customerName || !customerEmail || !isValidEmail(customerEmail)) {
-    return jsonError('Customer name and valid email are required.', 400);
-  }
-  if (!customerPhone) {
-    return jsonError('Customer phone number is required.', 400);
-  }
-  if (!scheduledDate) {
-    return jsonError('Scheduled fulfillment date is required.', 400);
-  }
-  if (fulfillmentType === 'delivery' && !deliveryAddress) {
-    return jsonError('Delivery address is required for delivery orders.', 400);
+  if (customerEmail && !isValidEmail(customerEmail)) {
+    return jsonError('Customer email format is invalid.', 400);
   }
 
   const rawFee =
-    fulfillmentType === 'pickup'
-      ? 0
-      : sanitizeCentavos(body.deliveryFeeCentavos ?? 0);
+    fulfillmentType === 'delivery'
+      ? sanitizeCentavos(body.deliveryFeeCentavos ?? 0)
+      : 0;
   if (rawFee === null) {
     return jsonError('Invalid delivery fee centavos.', 400);
   }
 
-  if (!Array.isArray(body.items) || body.items.length === 0) {
-    return jsonError('At least one bouquet item is required.', 400);
-  }
+  const rawItems = Array.isArray(body.items)
+    ? (body.items as OrderItemInput[])
+    : [];
 
   const resolvedItems: Array<{
     productId: string | null;
@@ -158,16 +154,23 @@ export const onRequestPost: PagesFunction = async (context) => {
     lineTotalCentavos: number;
   }> = [];
 
-  for (const rawItem of body.items as OrderItemInput[]) {
+  for (const rawItem of rawItems) {
+    const productId = cleanNullableString(rawItem.productId, 120);
+    const customName = cleanString(rawItem.productNameSnapshot, 180);
+
+    // Skip blank/unselected item rows from admin drafts
+    if (!productId && !customName) {
+      continue;
+    }
+
     const qty =
       typeof rawItem.quantity === 'number' && Number.isInteger(rawItem.quantity)
         ? rawItem.quantity
-        : 0;
+        : 1;
     if (qty <= 0 || qty > 100) {
       return jsonError('Each item quantity must be between 1 and 100.', 400);
     }
 
-    const productId = cleanNullableString(rawItem.productId, 120);
     if (productId) {
       const dbProduct = await db
         .prepare('SELECT id, name, price_centavos FROM products WHERE id = ?')
@@ -185,13 +188,9 @@ export const onRequestPost: PagesFunction = async (context) => {
         lineTotalCentavos: dbProduct.price_centavos * qty,
       });
     } else {
-      const customName = cleanString(rawItem.productNameSnapshot, 180);
-      const customPrice = sanitizeCentavos(rawItem.unitPriceCentavos);
-      if (!customName || customPrice === null || customPrice <= 0) {
-        return jsonError(
-          'Custom items require a name and positive unit price.',
-          400
-        );
+      const customPrice = sanitizeCentavos(rawItem.unitPriceCentavos ?? 0);
+      if (customPrice === null) {
+        return jsonError('Custom item unit price must be a valid amount.', 400);
       }
       resolvedItems.push({
         productId: null,
@@ -209,29 +208,33 @@ export const onRequestPost: PagesFunction = async (context) => {
   );
   const totalCentavos = subtotalCentavos + rawFee;
 
-  // Upsert customer record by email
-  let customerRow = await db
-    .prepare('SELECT id FROM customers WHERE lower(email) = ?')
-    .bind(customerEmail)
-    .first<{ id: string }>();
+  // Upsert customer record only when an email address was provided
+  let customerId: string | null = null;
+  if (customerEmail) {
+    const customerRow = await db
+      .prepare('SELECT id FROM customers WHERE lower(email) = ?')
+      .bind(customerEmail)
+      .first<{ id: string }>();
 
-  let customerId = customerRow?.id;
-  if (!customerId) {
-    customerId = newId();
-    await db
-      .prepare(
-        `INSERT INTO customers (id, name, email, phone, preferred_branch_id, address)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .bind(
-        customerId,
-        customerName,
-        customerEmail,
-        customerPhone,
-        branchId,
-        deliveryAddress
-      )
-      .run();
+    customerId = customerRow?.id ?? null;
+    if (!customerId) {
+      customerId = newId();
+      await db
+        .prepare(
+          `INSERT INTO customers (id, name, email, phone, preferred_branch_id, address)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          customerId,
+          customerName ||
+            (fulfillmentType === 'walk_in' ? 'Walk-in Customer' : customerEmail),
+          customerEmail,
+          customerPhone || null,
+          branchId,
+          deliveryAddress
+        )
+        .run();
+    }
   }
 
   const orderId = newId();
@@ -293,7 +296,13 @@ export const onRequestPost: PagesFunction = async (context) => {
         `INSERT INTO order_status_history (id, order_id, from_status, to_status, note)
          VALUES (?, ?, NULL, 'pending', ?)`
       )
-      .bind(newId(), orderId, 'Studio order recorded.'),
+      .bind(
+        newId(),
+        orderId,
+        fulfillmentType === 'walk_in'
+          ? 'Walk-in studio order recorded.'
+          : 'Studio order recorded.'
+      ),
   ];
 
   await db.batch(statements);
@@ -303,7 +312,9 @@ export const onRequestPost: PagesFunction = async (context) => {
     action: 'order_created',
     entityType: 'order',
     entityId: orderId,
-    summary: `Created order ${receiptNumber} for ${customerName}.`,
+    summary: customerName
+      ? `Created order ${receiptNumber} for ${customerName}.`
+      : `Created ${fulfillmentType === 'walk_in' ? 'walk-in ' : ''}order ${receiptNumber}.`,
   });
 
   const created = await db

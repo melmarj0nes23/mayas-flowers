@@ -122,6 +122,20 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
             <ul className="space-y-2.5 text-[15px] text-[#493D36]/80">
               <li>
                 <a
+                  href={ROUTE_REGISTRY.track.path}
+                  onClick={(e) => {
+                    if (shouldInterceptNavClick(e)) {
+                      e.preventDefault();
+                      onNavigate('track');
+                    }
+                  }}
+                  className="hover:text-[#493D36] transition-colors inline-block"
+                >
+                  Track Order
+                </a>
+              </li>
+              <li>
+                <a
                   href={ROUTE_REGISTRY.contact.path}
                   onClick={(e) => {
                     if (shouldInterceptNavClick(e)) {

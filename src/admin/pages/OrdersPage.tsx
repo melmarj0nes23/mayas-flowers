@@ -10,12 +10,14 @@ import {
 import type {
   AdminOrder,
   AdminProduct,
+  FulfillmentType,
   OrderStatus,
 } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
 import {
   adminApi,
   formatBranchLabel,
+  formatFulfillmentLabel,
   formatPhp,
   formatShortDate,
   parsePesoInputToCentavos,
@@ -64,9 +66,8 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
   const [customerPhone, setCustomerPhone] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
-  const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>(
-    'delivery'
-  );
+  const [fulfillmentType, setFulfillmentType] =
+    useState<FulfillmentType>('delivery');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [scheduledDate, setScheduledDate] = useState(
     new Date().toISOString().slice(0, 10)
@@ -142,20 +143,20 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
   const openCreateModal = () => {
     setNewBranchId(branchId === 'all' ? 'calaca' : branchId);
     setCreateError(null);
-    const firstProduct = products[0];
-    setDraftItems(
-      firstProduct ? [{ productId: firstProduct.id, quantity: 1 }] : []
-    );
+    setDraftItems(products.length > 0 ? [{ productId: '', quantity: 1 }] : []);
     setCreateOpen(true);
   };
 
   const handleCreateOrder = async (e: FormEvent) => {
     e.preventDefault();
     setCreateError(null);
-    if (draftItems.length === 0) {
-      setCreateError('Select at least one bouquet item.');
-      return;
-    }
+
+    const selectedItems = draftItems
+      .filter((item) => item.productId.trim().length > 0)
+      .map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+      }));
 
     setCreating(true);
     try {
@@ -169,17 +170,14 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
         fulfillmentType,
         deliveryAddress:
           fulfillmentType === 'delivery' ? deliveryAddress.trim() : '',
-        scheduledDate,
+        scheduledDate: scheduledDate.trim(),
         cardMessage: cardMessage.trim(),
         deliveryFeeCentavos:
           fulfillmentType === 'delivery'
             ? parsePesoInputToCentavos(deliveryFeePesos)
             : 0,
         notes: orderNotes.trim(),
-        items: draftItems.map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-        })),
+        items: selectedItems,
       });
 
       setCreateOpen(false);
@@ -297,10 +295,15 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="font-medium text-[#493D36]">
-                        {order.customerName}
+                        {order.customerName ||
+                          (order.fulfillmentType === 'walk_in'
+                            ? 'Walk-in Customer'
+                            : 'Studio Customer')}
                       </div>
                       <div className="text-xs text-[#6A5E56]">
-                        To: {order.recipientName} ({order.fulfillmentType})
+                        {order.recipientName
+                          ? `To: ${order.recipientName} (${formatFulfillmentLabel(order.fulfillmentType)})`
+                          : formatFulfillmentLabel(order.fulfillmentType)}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
@@ -382,25 +385,40 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                       Customer
                     </p>
                     <p className="font-medium text-[#493D36]">
-                      {selectedOrder.customerName}
+                      {selectedOrder.customerName ||
+                        (selectedOrder.fulfillmentType === 'walk_in'
+                          ? 'Walk-in Customer'
+                          : '—')}
                     </p>
-                    <p className="text-[#6A5E56] break-all">{selectedOrder.customerEmail}</p>
-                    <p className="text-[#6A5E56]">{selectedOrder.customerPhone}</p>
+                    {selectedOrder.customerEmail && (
+                      <p className="text-[#6A5E56] break-all">
+                        {selectedOrder.customerEmail}
+                      </p>
+                    )}
+                    {selectedOrder.customerPhone && (
+                      <p className="text-[#6A5E56]">
+                        {selectedOrder.customerPhone}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                       Recipient &amp; Schedule
                     </p>
                     <p className="font-medium text-[#493D36]">
-                      {selectedOrder.recipientName}
+                      {selectedOrder.recipientName || '—'}
                     </p>
-                    <p className="text-[#6A5E56]">{selectedOrder.recipientPhone}</p>
+                    {selectedOrder.recipientPhone && (
+                      <p className="text-[#6A5E56]">
+                        {selectedOrder.recipientPhone}
+                      </p>
+                    )}
                     <p className="text-[#6A5E56]">
                       {formatBranchLabel(selectedOrder.branchId)} ·{' '}
-                      {selectedOrder.fulfillmentType === 'pickup'
-                        ? 'Pickup'
-                        : 'Delivery'}{' '}
-                      ({formatShortDate(selectedOrder.scheduledDate)})
+                      {formatFulfillmentLabel(selectedOrder.fulfillmentType)}
+                      {selectedOrder.scheduledDate
+                        ? ` (${formatShortDate(selectedOrder.scheduledDate)})`
+                        : ''}
                     </p>
                   </div>
                   {selectedOrder.deliveryAddress && (
@@ -431,25 +449,31 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                     Arrangements
                   </div>
                   <div className="divide-y divide-[#E9DED3] text-sm">
-                    {(selectedOrder.items ?? []).map((item) => (
-                      <div
-                        key={item.id}
-                        className="px-4 py-3 flex items-center justify-between"
-                      >
-                        <div>
-                          <p className="font-medium text-[#493D36]">
-                            {item.productNameSnapshot}
-                          </p>
-                          <p className="text-xs text-[#6A5E56] tabular-nums">
-                            {item.quantity} &times;{' '}
-                            {formatPhp(item.unitPriceCentavos)}
+                    {(selectedOrder.items ?? []).length === 0 ? (
+                      <div className="px-4 py-3 text-xs text-[#6A5E56]">
+                        No arrangements logged on this order.
+                      </div>
+                    ) : (
+                      (selectedOrder.items ?? []).map((item) => (
+                        <div
+                          key={item.id}
+                          className="px-4 py-3 flex items-center justify-between"
+                        >
+                          <div>
+                            <p className="font-medium text-[#493D36]">
+                              {item.productNameSnapshot}
+                            </p>
+                            <p className="text-xs text-[#6A5E56] tabular-nums">
+                              {item.quantity} &times;{' '}
+                              {formatPhp(item.unitPriceCentavos)}
+                            </p>
+                          </div>
+                          <p className="font-medium tabular-nums">
+                            {formatPhp(item.lineTotalCentavos)}
                           </p>
                         </div>
-                        <p className="font-medium tabular-nums">
-                          {formatPhp(item.lineTotalCentavos)}
-                        </p>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                   <div className="px-4 py-3 bg-[#F7F4EF]/60 border-t border-[#E9DED3] space-y-1 text-sm">
                     <div className="flex justify-between text-[#6A5E56]">
@@ -561,9 +585,14 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
           />
           <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[90dvh] overflow-y-auto p-5 sm:p-8 z-10">
             <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
-              <h2 className="font-serif text-2xl text-[#493D36]">
-                Create Studio Order
-              </h2>
+              <div>
+                <h2 className="font-serif text-2xl text-[#493D36]">
+                  Create Studio Order
+                </h2>
+                <p className="text-xs text-[#6A5E56] mt-0.5">
+                  All fields are optional — fill in what you have or skip any detail.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
@@ -581,7 +610,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
 
             <form onSubmit={handleCreateOrder} className="space-y-4 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Branch
                   </label>
@@ -594,31 +623,31 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                     <option value="lemery">Lemery Branch</option>
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Fulfillment
                   </label>
                   <select
                     value={fulfillmentType}
                     onChange={(e) =>
-                      setFulfillmentType(e.target.value as 'delivery' | 'pickup')
+                      setFulfillmentType(e.target.value as FulfillmentType)
                     }
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   >
                     <option value="delivery">Delivery</option>
                     <option value="pickup">Branch Pickup</option>
+                    <option value="walk_in">Walk-in</option>
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Scheduled Date
                   </label>
                   <input
                     type="date"
-                    required
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                    className="w-full min-w-0 max-w-full appearance-none px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
               </div>
@@ -626,35 +655,34 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Customer Name *
+                    Customer Name
                   </label>
                   <input
                     type="text"
-                    required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Optional"
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Customer Email *
+                    Customer Email
                   </label>
                   <input
                     type="email"
-                    required
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="Optional"
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Customer Phone *
+                    Customer Phone
                   </label>
                   <input
                     type="text"
-                    required
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="09XX XXX XXXX"
@@ -694,11 +722,10 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
                     <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                      Delivery Address *
+                      Delivery Address
                     </label>
                     <input
                       type="text"
-                      required
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       placeholder="Barangay, Municipality, Batangas"
@@ -725,7 +752,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
               <div className="border border-[#E9DED3] p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase tracking-[0.14em] text-[#6A5E56]">
-                    Bouquet Items
+                    Bouquet Items (Optional)
                   </span>
                   {products.length > 0 && (
                     <button
@@ -733,7 +760,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                       onClick={() =>
                         setDraftItems((prev) => [
                           ...prev,
-                          { productId: products[0].id, quantity: 1 },
+                          { productId: '', quantity: 1 },
                         ])
                       }
                       className="text-xs font-medium text-[#777C68] hover:text-[#493D36]"
@@ -743,9 +770,14 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                   )}
                 </div>
                 {products.length === 0 ? (
-                  <p className="text-xs text-[#8F4A43]">
-                    No active products found. Add or activate an arrangement on
-                    the Products page first.
+                  <p className="text-xs text-[#6A5E56]">
+                    No active catalog products yet — you can still save this order
+                    without items and add details later.
+                  </p>
+                ) : draftItems.length === 0 ? (
+                  <p className="text-xs text-[#6A5E56]">
+                    No bouquet selected. Click &ldquo;+ Add Arrangement&rdquo; to
+                    attach catalog items, or save directly without items.
                   </p>
                 ) : (
                   draftItems.map((item, idx) => (
@@ -761,6 +793,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                         }
                         className="flex-1 min-w-0 px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                       >
+                        <option value="">— Skip / Select an arrangement —</option>
                         {products.map((prod) => (
                           <option key={prod.id} value={prod.id}>
                             {prod.name} — {formatPhp(prod.priceCentavos)}
@@ -789,19 +822,18 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                         }
                         className="w-20 px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] tabular-nums"
                       />
-                      {draftItems.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDraftItems((prev) =>
-                              prev.filter((_, i) => i !== idx)
-                            )
-                          }
-                          className="p-2 text-[#6A5E56] hover:text-[#8F4A43]"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftItems((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        className="p-2 text-[#6A5E56] hover:text-[#8F4A43]"
+                        aria-label="Remove arrangement row"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   ))
                 )}
@@ -841,7 +873,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                 </button>
                 <button
                   type="submit"
-                  disabled={creating || products.length === 0}
+                  disabled={creating}
                   className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
                 >
                   {creating ? 'Creating Order...' : 'Save Studio Order'}

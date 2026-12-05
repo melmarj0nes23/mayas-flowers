@@ -21,6 +21,7 @@ import {
   ClerkAuthPageView,
   CustomerAccountView,
 } from './components/ClerkAuthViews';
+import { TrackOrderPage } from './components/TrackOrderPage';
 import {
   BRANCHES,
   DEFAULT_LANDING_CONTENT,
@@ -159,6 +160,13 @@ export default function App() {
   const [activeProductSlug, setActiveProductSlug] = useState<string | null>(
     initialLocation.productSlug
   );
+  const [trackReceipt, setTrackReceipt] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('receipt')?.trim();
+    if (fromQuery) return fromQuery.toUpperCase();
+    const match = window.location.pathname.match(/^\/track\/([^/]+)/i);
+    return match ? decodeURIComponent(match[1]).trim().toUpperCase() : null;
+  });
 
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
@@ -452,7 +460,23 @@ export default function App() {
   );
 
   const handleNavigate = (route: StorefrontRoute) => {
+    if (route === 'track') {
+      setTrackReceipt(null);
+    }
     syncUrlAndNavigate(route, 'all');
+  };
+
+  const handleTrackReceipt = (receiptNumber: string) => {
+    const cleaned = receiptNumber.trim().toUpperCase();
+    const targetUrl = cleaned
+      ? `/track?receipt=${encodeURIComponent(cleaned)}`
+      : '/track';
+    window.history.pushState({ route: 'track', receipt: cleaned }, '', targetUrl);
+    setActiveProduct(null);
+    returnPathBeforeModalRef.current = null;
+    setTrackReceipt(cleaned || null);
+    setActiveRoute('track');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectOccasion = (occasion: OccasionSlug) => {
@@ -634,6 +658,14 @@ export default function App() {
           />
         )}
 
+        {activeRoute === 'track' && (
+          <TrackOrderPage
+            branches={branches}
+            initialReceipt={trackReceipt}
+            onContactStudio={() => handleNavigate('contact')}
+          />
+        )}
+
         {(activeRoute === 'sign-in' || activeRoute === 'sign-up') && (
           <ClerkAuthPageView
             mode={activeRoute}
@@ -647,6 +679,7 @@ export default function App() {
             selectedBranchId={selectedBranchId}
             onSelectBranch={(id) => handleSelectBranch(id, false)}
             onNavigate={handleNavigate}
+            onTrackOrder={handleTrackReceipt}
             bagItems={bagItems}
             onUpdateBagQuantity={handleUpdateQuantity}
             onRemoveBagItem={handleRemoveBagItem}

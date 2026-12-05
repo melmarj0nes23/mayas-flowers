@@ -87,7 +87,7 @@ const SCHEMA_STATEMENTS: string[] = [
     customer_phone TEXT NOT NULL,
     recipient_name TEXT NOT NULL,
     recipient_phone TEXT NOT NULL,
-    fulfillment_type TEXT NOT NULL CHECK (fulfillment_type IN ('delivery', 'pickup')),
+    fulfillment_type TEXT NOT NULL CHECK (fulfillment_type IN ('delivery', 'pickup', 'walk_in')),
     delivery_address TEXT,
     scheduled_date TEXT NOT NULL,
     card_message TEXT,
@@ -309,6 +309,98 @@ const SCHEMA_STATEMENTS: string[] = [
     )`,
 ];
 
+async function ensureOrdersWalkInSupport(db: D1Database): Promise<void> {
+  const tableDef = await db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'orders'")
+    .first<{ sql: string }>();
+
+  if (!tableDef?.sql || tableDef.sql.includes("'walk_in'")) {
+    return;
+  }
+
+  await db.batch([
+    db.prepare('PRAGMA defer_foreign_keys = ON'),
+    db.prepare('DROP TABLE IF EXISTS _mig_orders'),
+    db.prepare('DROP TABLE IF EXISTS _mig_order_items'),
+    db.prepare('DROP TABLE IF EXISTS _mig_order_status_history'),
+    db.prepare('DROP TABLE IF EXISTS _mig_payments'),
+    db.prepare(
+      `CREATE TABLE _mig_orders (
+        id TEXT PRIMARY KEY,
+        receipt_number TEXT NOT NULL UNIQUE,
+        branch_id TEXT NOT NULL REFERENCES branches(id) ON DELETE RESTRICT,
+        customer_id TEXT REFERENCES customers(id) ON DELETE SET NULL,
+        customer_name TEXT NOT NULL,
+        customer_email TEXT NOT NULL,
+        customer_phone TEXT NOT NULL,
+        recipient_name TEXT NOT NULL,
+        recipient_phone TEXT NOT NULL,
+        fulfillment_type TEXT NOT NULL CHECK (fulfillment_type IN ('delivery', 'pickup', 'walk_in')),
+        delivery_address TEXT,
+        scheduled_date TEXT NOT NULL,
+        card_message TEXT,
+        order_status TEXT NOT NULL DEFAULT 'pending' CHECK (
+          order_status IN ('pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'completed', 'cancelled')
+        ),
+        payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (
+          payment_status IN ('unpaid', 'pending_verification', 'deposit_paid', 'partially_paid', 'paid', 'refunded', 'voided')
+        ),
+        subtotal_centavos INTEGER NOT NULL CHECK (subtotal_centavos >= 0),
+        delivery_fee_centavos INTEGER NOT NULL DEFAULT 0 CHECK (delivery_fee_centavos >= 0),
+        total_centavos INTEGER NOT NULL CHECK (total_centavos >= 0),
+        amount_paid_centavos INTEGER NOT NULL DEFAULT 0 CHECK (amount_paid_centavos >= 0),
+        balance_due_centavos INTEGER NOT NULL CHECK (balance_due_centavos >= 0),
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      )`
+    ),
+    db.prepare(
+      `INSERT INTO _mig_orders (
+        id, receipt_number, branch_id, customer_id,
+        customer_name, customer_email, customer_phone,
+        recipient_name, recipient_phone, fulfillment_type,
+        delivery_address, scheduled_date, card_message,
+        order_status, payment_status,
+        subtotal_centavos, delivery_fee_centavos, total_centavos,
+        amount_paid_centavos, balance_due_centavos, notes,
+        created_at, updated_at
+      )
+      SELECT
+        id, receipt_number, branch_id, customer_id,
+        customer_name, customer_email, customer_phone,
+        recipient_name, recipient_phone, fulfillment_type,
+        delivery_address, scheduled_date, card_message,
+        order_status, payment_status,
+        subtotal_centavos, delivery_fee_centavos, total_centavos,
+        amount_paid_centavos, balance_due_centavos, notes,
+        created_at, updated_at
+      FROM orders`
+    ),
+    db.prepare('CREATE TABLE _mig_order_items AS SELECT * FROM order_items'),
+    db.prepare(
+      'CREATE TABLE _mig_order_status_history AS SELECT * FROM order_status_history'
+    ),
+    db.prepare('CREATE TABLE _mig_payments AS SELECT * FROM payments'),
+    db.prepare('DROP TABLE orders'),
+    db.prepare('ALTER TABLE _mig_orders RENAME TO orders'),
+    db.prepare(
+      'CREATE INDEX IF NOT EXISTS idx_orders_branch_status ON orders(branch_id, order_status, created_at)'
+    ),
+    db.prepare(
+      'CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id, created_at)'
+    ),
+    db.prepare('INSERT OR IGNORE INTO order_items SELECT * FROM _mig_order_items'),
+    db.prepare(
+      'INSERT OR IGNORE INTO order_status_history SELECT * FROM _mig_order_status_history'
+    ),
+    db.prepare('INSERT OR IGNORE INTO payments SELECT * FROM _mig_payments'),
+    db.prepare('DROP TABLE _mig_order_items'),
+    db.prepare('DROP TABLE _mig_order_status_history'),
+    db.prepare('DROP TABLE _mig_payments'),
+  ]);
+}
+
 async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
   const tablesRes = await db
     .prepare(
@@ -321,35 +413,9 @@ async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
   );
   const allTablesExist = REQUIRED_TABLES.every((t) => existingTables.has(t));
 
-  if (allTablesExist) {
-    const colsRes = await db
-      .prepare('PRAGMA table_info(customers)')
-      .all<{ name: string }>();
-    const existingCols = new Set((colsRes.results ?? []).map((col) => col.name));
-    const alters: ReturnType<D1Database['prepare']>[] = [];
-    if (!existingCols.has('clerk_user_id')) {
-      alters.push(
-        db.prepare('ALTER TABLE customers ADD COLUMN clerk_user_id TEXT'),
-        db.prepare(
-          'CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_clerk_user_id ON customers(clerk_user_id) WHERE clerk_user_id IS NOT NULL'
-        )
-      );
-    }
-    if (!existingCols.has('saved_bag_json')) {
-      alters.push(
-        db.prepare(
-          "ALTER TABLE customers ADD COLUMN saved_bag_json TEXT NOT NULL DEFAULT '[]'"
-        )
-      );
-    }
-    if (alters.length > 0) {
-      await db.batch(alters);
-    }
-    schemaInitialized = true;
-    return;
+  if (!allTablesExist) {
+    await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
   }
-
-  await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
 
   // Ensure clerk_user_id and saved_bag_json exist if an older customers table existed
   const colsRes = await db
@@ -375,6 +441,8 @@ async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
   if (alters.length > 0) {
     await db.batch(alters);
   }
+
+  await ensureOrdersWalkInSupport(db);
 
   schemaInitialized = true;
 }

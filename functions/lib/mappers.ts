@@ -57,7 +57,12 @@ export function mapOrderRow(row: DbOrderRow): AdminOrder {
     customerPhone: row.customer_phone,
     recipientName: row.recipient_name,
     recipientPhone: row.recipient_phone,
-    fulfillmentType: row.fulfillment_type === 'pickup' ? 'pickup' : 'delivery',
+    fulfillmentType:
+      row.fulfillment_type === 'pickup'
+        ? 'pickup'
+        : row.fulfillment_type === 'walk_in'
+          ? 'walk_in'
+          : 'delivery',
     deliveryAddress: row.delivery_address,
     scheduledDate: row.scheduled_date,
     cardMessage: row.card_message,

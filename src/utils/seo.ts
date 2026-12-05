@@ -182,6 +182,11 @@ export function syncClientSeo(params: {
     description =
       "Visit or message Maya's Flower Shop in Calaca (San Rafael St.) and Lemery (66 General Luna St.), Batangas for bespoke bouquets and same-day orders.";
     canonicalUrl = `${origin}/contact`;
+  } else if (route === 'track') {
+    title = "Track Your Order — Maya's Flower Shop · Calaca & Lemery, Batangas";
+    description =
+      "Track the live preparation, studio pickup, or delivery progress of your Maya's Flower Shop order using your receipt number.";
+    canonicalUrl = `${origin}/track`;
   } else if (route === 'home') {
     canonicalUrl = `${origin}/`;
     title = `Maya's Flower Shop — ${landingContent.hero.headline.replace(/\.$/, '')} | Calaca & Lemery, Batangas`;

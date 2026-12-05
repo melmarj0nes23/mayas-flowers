@@ -350,8 +350,12 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
                   >
                     {orders.map((ord) => (
                       <option key={ord.id} value={ord.id}>
-                        {ord.receiptNumber} · {ord.customerName} (Due:{' '}
-                        {formatPhp(ord.balanceDueCentavos)})
+                        {ord.receiptNumber} ·{' '}
+                        {ord.customerName ||
+                          (ord.fulfillmentType === 'walk_in'
+                            ? 'Walk-in Customer'
+                            : 'Studio Customer')}{' '}
+                        (Due: {formatPhp(ord.balanceDueCentavos)})
                       </option>
                     ))}
                   </select>

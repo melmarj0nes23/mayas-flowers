@@ -11,6 +11,7 @@ import type {
   AdminSettingsResponse,
   AdminUserRole,
   ExpenseStatus,
+  FulfillmentType,
   InquiryStatus,
   OrderStatus,
   PaymentKind,
@@ -51,6 +52,14 @@ export function formatBranchLabel(branchId: string | null | undefined): string {
   if (branchId === 'calaca') return 'Calaca';
   if (branchId === 'lemery') return 'Lemery';
   return 'All Branches';
+}
+
+export function formatFulfillmentLabel(
+  fulfillmentType: FulfillmentType | string | null | undefined
+): string {
+  if (fulfillmentType === 'walk_in') return 'Walk-in';
+  if (fulfillmentType === 'pickup') return 'Branch Pickup';
+  return 'Delivery';
 }
 
 export function formatShortDate(iso: string | null | undefined): string {
@@ -173,19 +182,19 @@ export const adminApi = {
   },
 
   createOrder(payload: {
-    branchId: BranchId;
-    customerName: string;
-    customerEmail: string;
-    customerPhone: string;
-    recipientName: string;
-    recipientPhone: string;
-    fulfillmentType: 'delivery' | 'pickup';
-    deliveryAddress: string;
-    scheduledDate: string;
-    cardMessage: string;
-    deliveryFeeCentavos: number;
-    notes: string;
-    items: Array<{
+    branchId?: BranchId;
+    customerName?: string;
+    customerEmail?: string;
+    customerPhone?: string;
+    recipientName?: string;
+    recipientPhone?: string;
+    fulfillmentType?: FulfillmentType;
+    deliveryAddress?: string;
+    scheduledDate?: string;
+    cardMessage?: string;
+    deliveryFeeCentavos?: number;
+    notes?: string;
+    items?: Array<{
       productId: string | null;
       productNameSnapshot?: string;
       unitPriceCentavos?: number;

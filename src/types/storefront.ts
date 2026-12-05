@@ -53,6 +53,7 @@ export type StorefrontRoute =
   | 'occasions'
   | 'about'
   | 'contact'
+  | 'track'
   | 'sign-in'
   | 'sign-up'
   | 'account'

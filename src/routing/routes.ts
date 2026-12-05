@@ -45,6 +45,11 @@ export const ROUTE_REGISTRY: Record<StorefrontRoute, RouteDefinition> = {
     path: '/contact',
     title: "Visit Calaca & Lemery Studios — Maya's Flower Shop, Batangas",
   },
+  track: {
+    id: 'track',
+    path: '/track',
+    title: "Track Your Order — Maya's Flower Shop · Calaca & Lemery, Batangas",
+  },
   'sign-in': {
     id: 'sign-in',
     path: '/sign-in',
@@ -205,6 +210,15 @@ export function resolveLocation(
   if (normalized === '/contact') {
     return {
       route: 'contact',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
+  }
+
+  if (normalized === '/track' || normalized.startsWith('/track/')) {
+    return {
+      route: 'track',
       occasionFilter: 'all',
       productSlug: null,
       adminSection: 'overview',
