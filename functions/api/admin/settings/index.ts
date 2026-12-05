@@ -1,4 +1,6 @@
 import type { AdminSettingsResponse } from '../../../../src/types/admin';
+import type { OccasionSlug } from '../../../../src/types/storefront';
+import { DEFAULT_LANDING_CONTENT } from '../../../../src/data/sampleStorefrontData';
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminRole } from '../../../lib/auth';
 import { ensureD1Schema } from '../../../lib/bootstrapSchema';
@@ -16,6 +18,7 @@ import {
 import {
   buildLandingContentFromMap,
   LANDING_SETTING_KEYS,
+  OCCASION_SETTING_KEY_MAP,
 } from '../../../lib/landingContent';
 import { mapBranchRow, type DbBranchRow } from '../../../lib/mappers';
 import { sanitizeCentavos } from '../../../lib/money';
@@ -112,6 +115,15 @@ export const onRequestPatch: PagesFunction = async (context) => {
       imageSrc?: unknown;
       imageAlt?: unknown;
     };
+    occasionCovers?: Partial<
+      Record<
+        OccasionSlug,
+        {
+          imageSrc?: unknown;
+          imageAlt?: unknown;
+        }
+      >
+    >;
     branch?: {
       id?: unknown;
       name?: unknown;
@@ -294,6 +306,60 @@ export const onRequestPatch: PagesFunction = async (context) => {
       entityId: 'our_craft',
       summary: `Updated landing page Our Craft section ("${headline}").`,
     });
+  }
+
+  if (body.occasionCovers && typeof body.occasionCovers === 'object') {
+    const slugs: OccasionSlug[] = [
+      'birthday',
+      'anniversary',
+      'just-because',
+      'sympathy',
+    ];
+    const statements: ReturnType<typeof db.prepare>[] = [];
+    const updatedLabels: string[] = [];
+
+    for (const slug of slugs) {
+      const entry = body.occasionCovers[slug];
+      if (!entry || typeof entry !== 'object') continue;
+      const imageSrc = sanitizePublicImageUrl(entry.imageSrc);
+      if (!imageSrc) {
+        return jsonError(
+          `Please provide a valid HTTPS or local asset image URL for the "${slug}" occasion cover.`,
+          400
+        );
+      }
+      const fallbackAlt = DEFAULT_LANDING_CONTENT.occasionCovers[slug].imageAlt;
+      const imageAlt = cleanString(entry.imageAlt, 240) || fallbackAlt;
+      const keys = OCCASION_SETTING_KEY_MAP[slug];
+
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO app_settings (key, value, updated_at)
+             VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+          )
+          .bind(keys.urlKey, imageSrc),
+        db
+          .prepare(
+            `INSERT INTO app_settings (key, value, updated_at)
+             VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+          )
+          .bind(keys.altKey, imageAlt)
+      );
+      updatedLabels.push(slug);
+    }
+
+    if (statements.length > 0) {
+      await db.batch(statements);
+      await writeAuditLog(db, {
+        action: 'landing_occasion_covers_updated',
+        entityType: 'app_settings',
+        entityId: 'occasion_covers',
+        summary: `Updated Shop by Occasion cover photos (${updatedLabels.join(', ')}).`,
+      });
+    }
   }
 
   if (body.branch) {

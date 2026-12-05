@@ -37,8 +37,12 @@ interface ClerkAuthPageViewProps {
 const EMBEDDED_CLERK_ELEMENTS = {
   rootBox: 'w-full',
   cardBox: 'w-full shadow-none border-0 rounded-none bg-transparent',
-  card: 'w-full shadow-none border-0 rounded-none bg-transparent p-0',
-  footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-4',
+  card: 'w-full shadow-none border-0 rounded-none bg-transparent p-0 gap-6',
+  header: 'text-left items-start gap-1.5',
+  headerTitle:
+    'font-serif text-[32px] font-normal text-[#493D36] tracking-[-0.01em] leading-[1.12] text-left',
+  headerSubtitle: 'text-[14px] text-[#493D36]/75 leading-relaxed text-left',
+  footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-2',
 };
 
 export function ClerkAuthPageView({
@@ -192,16 +196,9 @@ export function ClerkAuthPageView({
                 </div>
               ) : (
                 <div className="w-full max-w-[420px] mx-auto">
-                  <div className="pb-5 mb-6 border-b border-[#E9DED3]">
-                    <p className="text-[11px] tracking-[0.2em] uppercase text-[#777C68] mb-1">
-                      {isSignUp ? 'Client Registration' : 'Member Access'}
-                    </p>
-                    <p className="text-[14px] text-[#493D36]/75">
-                      {isSignUp
-                        ? 'Create your account below using Google or your email address.'
-                        : 'Sign in below to access your Batangas client studio.'}
-                    </p>
-                  </div>
+                  <p className="text-[11px] tracking-[0.2em] uppercase text-[#777C68] mb-2">
+                    {isSignUp ? 'Client Registration' : 'Member Access'}
+                  </p>
 
                   {isSignUp ? (
                     <SignUp
@@ -209,7 +206,10 @@ export function ClerkAuthPageView({
                       path="/sign-up"
                       signInUrl="/sign-in"
                       forceRedirectUrl="/account"
-                      appearance={{ elements: EMBEDDED_CLERK_ELEMENTS }}
+                      appearance={{
+                        options: { elevation: 'flush' },
+                        elements: EMBEDDED_CLERK_ELEMENTS,
+                      }}
                     />
                   ) : (
                     <SignIn
@@ -217,7 +217,10 @@ export function ClerkAuthPageView({
                       path="/sign-in"
                       signUpUrl="/sign-up"
                       forceRedirectUrl="/account"
-                      appearance={{ elements: EMBEDDED_CLERK_ELEMENTS }}
+                      appearance={{
+                        options: { elevation: 'flush' },
+                        elements: EMBEDDED_CLERK_ELEMENTS,
+                      }}
                     />
                   )}
                 </div>

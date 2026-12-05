@@ -170,6 +170,7 @@ export default function App() {
   );
   const [customerPhone, setCustomerPhone] = useState('');
   const [inquiryRefreshKey, setInquiryRefreshKey] = useState(0);
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
 
   const hydratedUserIdRef = useRef<string | null>(null);
   const skipNextRemoteBagSyncRef = useRef(false);
@@ -206,7 +207,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [catalogRefreshKey]);
 
   // Always persist bag locally so reloads keep the customer's curated selection
   useEffect(() => {
@@ -532,7 +533,10 @@ export default function App() {
         onSelectSection={(section) =>
           syncUrlAndNavigate('admin', 'all', section)
         }
-        onExitToStorefront={() => syncUrlAndNavigate('home')}
+        onExitToStorefront={() => {
+          setCatalogRefreshKey((k) => k + 1);
+          syncUrlAndNavigate('home');
+        }}
       />
     );
   }

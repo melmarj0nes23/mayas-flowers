@@ -8,6 +8,7 @@ import { ensureD1Schema } from '../lib/bootstrapSchema';
 import { jsonError, jsonOk, requireDb, type PagesFunction } from '../lib/cloudflare';
 import {
   buildLandingContentFromMap,
+  buildOccasionsFromMap,
   LANDING_SETTING_KEYS,
 } from '../lib/landingContent';
 import { mapProductRow, type DbProductRow } from '../lib/mappers';
@@ -105,6 +106,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     settingsMap.set(row.key, row.value);
   }
   const landingContent = buildLandingContentFromMap(settingsMap);
+  const occasions = buildOccasionsFromMap(settingsMap);
 
-  return jsonOk({ branches, products, landingContent });
+  return jsonOk({ branches, occasions, products, landingContent });
 };

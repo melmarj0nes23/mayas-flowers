@@ -39,6 +39,28 @@ export const DEFAULT_LANDING_CONTENT: LandingContentSettings = {
     imageSrc: BRAND_STORY_MEDIA.imageSrc,
     imageAlt: BRAND_STORY_MEDIA.imageAlt,
   },
+  occasionCovers: {
+    birthday: {
+      imageSrc: '/src/assets/images/product_garden_dreams_1796464757406.jpg',
+      imageAlt:
+        'Soft peach garden roses, cream ranunculus, and chamomile arranged for birthdays',
+    },
+    anniversary: {
+      imageSrc: '/src/assets/images/product_blush_romance_1796464756152.jpg',
+      imageAlt:
+        'Blush peonies, dahlias, and spray roses curated for anniversaries',
+    },
+    'just-because': {
+      imageSrc: '/src/assets/images/hero_maya_bouquet_1796464756037.jpg',
+      imageAlt:
+        'Blush and cream garden roses with sage eucalyptus for everyday gifting',
+    },
+    sympathy: {
+      imageSrc: '/src/assets/images/product_pure_elegance_1796464757027.jpg',
+      imageAlt:
+        'White phalaenopsis orchids and ivory roses for sympathy tributes',
+    },
+  },
 };
 
 export const BRANCHES: BranchInfo[] = [

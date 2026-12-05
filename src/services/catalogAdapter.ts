@@ -7,12 +7,14 @@ import {
 import type {
   BranchInfo,
   LandingContentSettings,
+  OccasionCategory,
   Product,
   StorefrontCatalogAdapter,
 } from '../types/storefront';
 
 interface CatalogApiResponse {
   branches?: BranchInfo[];
+  occasions?: OccasionCategory[];
   products?: Product[];
   landingContent?: LandingContentSettings;
 }
@@ -54,6 +56,10 @@ export const sampleCatalogAdapter: StorefrontCatalogAdapter = {
     return BRANCHES;
   },
   async getOccasions() {
+    const live = await fetchLiveCatalog();
+    if (live?.occasions && live.occasions.length > 0) {
+      return live.occasions;
+    }
     return OCCASIONS;
   },
   async getProducts() {

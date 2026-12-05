@@ -153,35 +153,42 @@ function ClerkBridge({ children }: { children: ReactNode }) {
 }
 
 const CLERK_APPEARANCE = {
+  cssLayerName: 'clerk',
+  options: {
+    elevation: 'flush' as const,
+  },
   variables: {
     colorPrimary: '#493D36',
-    colorText: '#493D36',
-    colorTextSecondary: '#6A5E56',
+    colorForeground: '#493D36',
+    colorMutedForeground: '#6A5E56',
     colorBackground: '#FFFFFF',
-    colorInputBackground: '#F7F4EF',
-    colorInputText: '#493D36',
+    colorInput: '#F7F4EF',
+    colorInputForeground: '#493D36',
+    colorBorder: '#E9DED3',
+    colorRing: '#493D36',
+    colorShadow: 'transparent',
     borderRadius: '0px',
     fontFamily: '"DM Sans", system-ui, -apple-system, sans-serif',
   },
   elements: {
     rootBox: 'w-full',
-    cardBox: 'w-full shadow-none border border-[#E9DED3] rounded-none bg-white',
-    card: 'w-full shadow-none rounded-none border-0 bg-white',
+    cardBox: 'w-full shadow-none border-0 rounded-none bg-transparent',
+    card: 'w-full shadow-none rounded-none border-0 bg-transparent p-0',
     headerTitle:
-      'font-serif text-[30px] font-normal text-[#493D36] tracking-normal leading-[1.15]',
+      'font-serif text-[32px] font-normal text-[#493D36] tracking-[-0.01em] leading-[1.12]',
     headerSubtitle: 'text-[14px] text-[#493D36]/75 leading-relaxed',
     socialButtonsBlockButton:
-      'rounded-none border border-[#E9DED3] bg-[#F7F4EF]/60 hover:bg-[#F7F4EF] hover:border-[#493D36] text-[#493D36] shadow-none transition-colors',
+      'rounded-none border border-[#E9DED3] bg-[#F7F4EF]/70 hover:bg-[#F7F4EF] hover:border-[#493D36] text-[#493D36] shadow-none transition-colors h-11',
     socialButtonsBlockButtonText: 'text-[13px] font-medium text-[#493D36]',
     dividerLine: 'bg-[#E9DED3]',
     dividerText: 'text-[11px] uppercase tracking-[0.16em] text-[#777C68]',
     formFieldLabel:
       'text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] font-normal',
     formFieldInput:
-      'rounded-none border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[15px] focus:border-[#493D36] shadow-none',
+      'rounded-none border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[15px] focus:border-[#493D36] focus:ring-0 shadow-none h-11',
     formButtonPrimary:
       'rounded-none bg-[#493D36] hover:bg-[#3A302A] text-[#F7F4EF] tracking-[0.15em] uppercase text-[13px] font-medium py-3 shadow-none transition-colors',
-    footer: 'bg-transparent border-t border-[#E9DED3]',
+    footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-4',
     footerAction: 'bg-transparent',
     footerActionText: 'text-[13px] text-[#493D36]/70',
     footerActionLink:

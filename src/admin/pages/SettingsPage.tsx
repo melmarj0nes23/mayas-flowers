@@ -17,13 +17,42 @@ import {
 } from 'lucide-react';
 import { DEFAULT_LANDING_CONTENT } from '../../data/sampleStorefrontData';
 import type { AdminBranchSetting, AdminSettingsResponse } from '../../types/admin';
-import type { HeroContent, OurCraftContent } from '../../types/storefront';
+import type {
+  HeroContent,
+  OccasionCoversMap,
+  OccasionSlug,
+  OurCraftContent,
+} from '../../types/storefront';
 import { adminApi, parsePesoInputToCentavos } from '../api/adminClient';
 import { formatKb, optimizeImageForR2 } from '../utils/imageOptimizer';
+
+const OCCASION_EDITOR_ITEMS: Array<{ id: OccasionSlug; title: string; subtitle: string }> = [
+  {
+    id: 'birthday',
+    title: 'Birthday',
+    subtitle: 'Featured cover tile for birthday arrangements.',
+  },
+  {
+    id: 'anniversary',
+    title: 'Anniversary',
+    subtitle: 'Featured cover tile for romantic & anniversary bouquets.',
+  },
+  {
+    id: 'just-because',
+    title: 'Just Because',
+    subtitle: 'Featured cover tile for everyday & spontaneous florals.',
+  },
+  {
+    id: 'sympathy',
+    title: 'Sympathy',
+    subtitle: 'Featured cover tile for serene tribute & sympathy arrangements.',
+  },
+];
 
 interface LandingMediaUploaderProps {
   label: string;
   aspectClassName: string;
+  previewWidthClassName?: string;
   imageSrc: string;
   imageAlt: string;
   defaultImageSrc: string;
@@ -35,6 +64,7 @@ interface LandingMediaUploaderProps {
 function LandingMediaUploader({
   label,
   aspectClassName,
+  previewWidthClassName = 'md:w-56',
   imageSrc,
   imageAlt,
   defaultImageSrc,
@@ -126,7 +156,7 @@ function LandingMediaUploader({
       >
         <div className="flex flex-col md:flex-row gap-4 items-start">
           <div
-            className={`w-full md:w-56 ${aspectClassName} bg-[#EFE9E0] border border-[#E9DED3] shrink-0 overflow-hidden flex items-center justify-center`}
+            className={`w-full ${previewWidthClassName} ${aspectClassName} bg-[#EFE9E0] border border-[#E9DED3] shrink-0 overflow-hidden flex items-center justify-center`}
           >
             {imageSrc ? (
               <img
@@ -237,8 +267,12 @@ export function SettingsPage() {
   const [ourCraftForm, setOurCraftForm] = useState<OurCraftContent>(
     DEFAULT_LANDING_CONTENT.ourCraft
   );
+  const [occasionCoversForm, setOccasionCoversForm] = useState<OccasionCoversMap>(
+    DEFAULT_LANDING_CONTENT.occasionCovers
+  );
 
   const [savingHero, setSavingHero] = useState(false);
+  const [savingOccasions, setSavingOccasions] = useState(false);
   const [savingOurCraft, setSavingOurCraft] = useState(false);
   const [savingShop, setSavingShop] = useState(false);
   const [savingBranchId, setSavingBranchId] = useState<string | null>(null);
@@ -254,6 +288,10 @@ export function SettingsPage() {
       setHeroForm(data.landingContent?.hero ?? DEFAULT_LANDING_CONTENT.hero);
       setOurCraftForm(
         data.landingContent?.ourCraft ?? DEFAULT_LANDING_CONTENT.ourCraft
+      );
+      setOccasionCoversForm(
+        data.landingContent?.occasionCovers ??
+          DEFAULT_LANDING_CONTENT.occasionCovers
       );
     } catch (err) {
       setError(
@@ -325,6 +363,46 @@ export function SettingsPage() {
       );
     } finally {
       setSavingOurCraft(false);
+    }
+  };
+
+  const handleSaveOccasionCovers = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavedMessage(null);
+    setError(null);
+    setSavingOccasions(true);
+    try {
+      const updated = await adminApi.updateSettings({
+        occasionCovers: {
+          birthday: {
+            imageSrc: occasionCoversForm.birthday.imageSrc.trim(),
+            imageAlt: occasionCoversForm.birthday.imageAlt.trim(),
+          },
+          anniversary: {
+            imageSrc: occasionCoversForm.anniversary.imageSrc.trim(),
+            imageAlt: occasionCoversForm.anniversary.imageAlt.trim(),
+          },
+          'just-because': {
+            imageSrc: occasionCoversForm['just-because'].imageSrc.trim(),
+            imageAlt: occasionCoversForm['just-because'].imageAlt.trim(),
+          },
+          sympathy: {
+            imageSrc: occasionCoversForm.sympathy.imageSrc.trim(),
+            imageAlt: occasionCoversForm.sympathy.imageAlt.trim(),
+          },
+        },
+      });
+      setSettings(updated);
+      setOccasionCoversForm(updated.landingContent.occasionCovers);
+      setSavedMessage('Shop by Occasion cover photos saved to D1.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save Shop by Occasion cover photos.'
+      );
+    } finally {
+      setSavingOccasions(false);
     }
   };
 
@@ -643,6 +721,78 @@ export function SettingsPage() {
             <Save className="w-4 h-4" />
             <span>
               {savingOurCraft ? 'Saving Our Craft...' : 'Save Our Craft Section'}
+            </span>
+          </button>
+        </form>
+      </section>
+
+      {/* Landing Page: Shop by Occasion Cover Photos */}
+      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
+        <div className="border-b border-[#E9DED3] pb-4 mb-6">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68] mb-1">
+            Landing Page Collections
+          </p>
+          <h2 className="font-serif text-2xl text-[#493D36] mb-1">
+            Shop by Occasion Cover Photos
+          </h2>
+          <p className="text-sm text-[#6A5E56]">
+            Upload custom cover photos for Birthday, Anniversary, Just Because, and Sympathy tiles on the landing page and Occasions directory. Images are automatically compressed under 250 KB in Cloudflare R2.
+          </p>
+        </div>
+
+        <form onSubmit={handleSaveOccasionCovers} className="space-y-6 text-sm">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {OCCASION_EDITOR_ITEMS.map((item) => {
+              const current = occasionCoversForm[item.id];
+              const defaults = DEFAULT_LANDING_CONTENT.occasionCovers[item.id];
+              return (
+                <div
+                  key={item.id}
+                  className="p-4 sm:p-5 bg-[#FAF8F4] border border-[#E9DED3] space-y-3"
+                >
+                  <div className="border-b border-[#E9DED3] pb-2.5">
+                    <h3 className="font-serif text-xl text-[#493D36]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[#6A5E56]">{item.subtitle}</p>
+                  </div>
+
+                  <LandingMediaUploader
+                    label={`${item.title} Cover`}
+                    aspectClassName="aspect-[3/4]"
+                    previewWidthClassName="md:w-36"
+                    imageSrc={current.imageSrc}
+                    imageAlt={current.imageAlt}
+                    defaultImageSrc={defaults.imageSrc}
+                    defaultImageAlt={defaults.imageAlt}
+                    onChangeImage={(nextSrc) =>
+                      setOccasionCoversForm((prev) => ({
+                        ...prev,
+                        [item.id]: { ...prev[item.id], imageSrc: nextSrc },
+                      }))
+                    }
+                    onChangeAlt={(nextAlt) =>
+                      setOccasionCoversForm((prev) => ({
+                        ...prev,
+                        [item.id]: { ...prev[item.id], imageAlt: nextAlt },
+                      }))
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingOccasions}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+          >
+            <Save className="w-4 h-4" />
+            <span>
+              {savingOccasions
+                ? 'Saving Occasion Covers...'
+                : 'Save Occasion Cover Photos'}
             </span>
           </button>
         </form>

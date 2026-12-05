@@ -78,9 +78,17 @@ export interface OurCraftContent {
   imageAlt: string;
 }
 
+export interface OccasionCoverContent {
+  imageSrc: string;
+  imageAlt: string;
+}
+
+export type OccasionCoversMap = Record<OccasionSlug, OccasionCoverContent>;
+
 export interface LandingContentSettings {
   hero: HeroContent;
   ourCraft: OurCraftContent;
+  occasionCovers: OccasionCoversMap;
 }
 
 /**

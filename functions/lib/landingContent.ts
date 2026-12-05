@@ -1,6 +1,36 @@
-import { DEFAULT_LANDING_CONTENT } from '../../src/data/sampleStorefrontData';
-import type { LandingContentSettings } from '../../src/types/storefront';
+import {
+  DEFAULT_LANDING_CONTENT,
+  OCCASIONS,
+} from '../../src/data/sampleStorefrontData';
+import type {
+  LandingContentSettings,
+  OccasionCategory,
+  OccasionCoversMap,
+  OccasionSlug,
+} from '../../src/types/storefront';
 import { sanitizePublicImageUrl } from './cloudflare';
+
+export const OCCASION_SETTING_KEY_MAP: Record<
+  OccasionSlug,
+  { urlKey: string; altKey: string }
+> = {
+  birthday: {
+    urlKey: 'occasion_birthday_image_url',
+    altKey: 'occasion_birthday_image_alt',
+  },
+  anniversary: {
+    urlKey: 'occasion_anniversary_image_url',
+    altKey: 'occasion_anniversary_image_alt',
+  },
+  'just-because': {
+    urlKey: 'occasion_just_because_image_url',
+    altKey: 'occasion_just_because_image_alt',
+  },
+  sympathy: {
+    urlKey: 'occasion_sympathy_image_url',
+    altKey: 'occasion_sympathy_image_alt',
+  },
+};
 
 export const LANDING_SETTING_KEYS = [
   'hero_eyebrow',
@@ -15,7 +45,54 @@ export const LANDING_SETTING_KEYS = [
   'our_craft_cta_label',
   'our_craft_image_url',
   'our_craft_image_alt',
+  'occasion_birthday_image_url',
+  'occasion_birthday_image_alt',
+  'occasion_anniversary_image_url',
+  'occasion_anniversary_image_alt',
+  'occasion_just_because_image_url',
+  'occasion_just_because_image_alt',
+  'occasion_sympathy_image_url',
+  'occasion_sympathy_image_alt',
 ] as const;
+
+export function buildOccasionCoversFromMap(
+  settingsMap: Map<string, string>
+): OccasionCoversMap {
+  const resolveCover = (slug: OccasionSlug) => {
+    const keys = OCCASION_SETTING_KEY_MAP[slug];
+    const defaults = DEFAULT_LANDING_CONTENT.occasionCovers[slug];
+    return {
+      imageSrc:
+        sanitizePublicImageUrl(settingsMap.get(keys.urlKey)) ?? defaults.imageSrc,
+      imageAlt: settingsMap.get(keys.altKey) || defaults.imageAlt,
+    };
+  };
+
+  return {
+    birthday: resolveCover('birthday'),
+    anniversary: resolveCover('anniversary'),
+    'just-because': resolveCover('just-because'),
+    sympathy: resolveCover('sympathy'),
+  };
+}
+
+export function buildOccasionsFromMap(
+  settingsMap: Map<string, string>
+): OccasionCategory[] {
+  const covers = buildOccasionCoversFromMap(settingsMap);
+  return OCCASIONS.map((occasion) => {
+    const custom = covers[occasion.id];
+    const isCustomImage = custom.imageSrc !== occasion.imageSrc;
+    return {
+      ...occasion,
+      imageSrc: custom.imageSrc,
+      imageAlt: custom.imageAlt,
+      cropClassName: isCustomImage
+        ? 'object-center group-hover:scale-[1.03]'
+        : occasion.cropClassName,
+    };
+  });
+}
 
 export function buildLandingContentFromMap(
   settingsMap: Map<string, string>
@@ -60,5 +137,6 @@ export function buildLandingContentFromMap(
         settingsMap.get('our_craft_image_alt') ||
         DEFAULT_LANDING_CONTENT.ourCraft.imageAlt,
     },
+    occasionCovers: buildOccasionCoversFromMap(settingsMap),
   };
 }

@@ -17,7 +17,12 @@ import type {
   PaymentMethod,
   StudioRole,
 } from '../../types/admin';
-import type { BranchId, HeroContent, OurCraftContent } from '../../types/storefront';
+import type {
+  BranchId,
+  HeroContent,
+  OccasionCoversMap,
+  OurCraftContent,
+} from '../../types/storefront';
 
 let dynamicTokenResolver: (() => Promise<string | null>) | null = null;
 
@@ -461,6 +466,7 @@ export const adminApi = {
     tagline?: string;
     hero?: HeroContent;
     ourCraft?: OurCraftContent;
+    occasionCovers?: Partial<OccasionCoversMap>;
     branch?: {
       id: BranchId;
       name: string;
