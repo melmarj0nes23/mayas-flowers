@@ -58,10 +58,10 @@ export function ClerkAuthPageView({
   const editorialMedia = isSignUp ? BRAND_STORY_MEDIA : HERO_MEDIA;
 
   return (
-    <section className="bg-[#F7F4EF] py-10 sm:py-14 lg:py-20 min-h-[78vh]">
+    <section className="bg-[#F7F4EF] pt-6 pb-12 sm:pt-8 sm:pb-16 lg:pt-10 lg:pb-20 min-h-[78vh]">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
         {/* Quiet Editorial Top Bar */}
-        <div className="border-b border-[#E9DED3] pb-5 mb-10 lg:mb-14 flex flex-wrap items-center justify-between gap-4">
+        <div className="border-b border-[#E9DED3] pb-4 mb-6 sm:mb-8 lg:mb-10 flex flex-wrap items-center justify-between gap-4">
           <a
             href={ROUTE_REGISTRY.home.path}
             onClick={(e) => {
@@ -381,7 +381,7 @@ export function CustomerAccountView({
 
   if (!isLoaded) {
     return (
-      <section className="bg-[#F7F4EF] py-20 min-h-[70vh]">
+      <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 min-h-[70vh]">
         <div className="max-w-3xl mx-auto px-6">
           <div className="h-48 bg-white border border-[#E9DED3] animate-pulse" />
         </div>
@@ -391,7 +391,7 @@ export function CustomerAccountView({
 
   if (!isSignedIn) {
     return (
-      <section className="bg-[#F7F4EF] py-20 min-h-[70vh]">
+      <section className="bg-[#F7F4EF] pt-10 pb-16 sm:pt-12 sm:pb-20 min-h-[70vh]">
         <div className="max-w-xl mx-auto px-6 text-center bg-white border border-[#E9DED3] p-6 sm:p-10">
           <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
             Client Studio
@@ -435,9 +435,9 @@ export function CustomerAccountView({
   }
 
   return (
-    <section className="bg-[#F7F4EF] py-16 sm:py-20 min-h-[75vh]">
-      <div className="max-w-[1120px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
-        <div className="border-b border-[#E9DED3] pb-8 flex flex-wrap items-center justify-between gap-4">
+    <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 min-h-[75vh]">
+      <div className="max-w-[1120px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+        <div className="border-b border-[#E9DED3] pb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-2">
               Client Account

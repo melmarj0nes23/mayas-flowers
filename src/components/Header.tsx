@@ -68,7 +68,7 @@ export function Header({
   };
 
   return (
-    <header className="w-full bg-[#F7F4EF] text-[#493D36] relative z-30">
+    <header className="sticky top-0 z-30 w-full bg-[#F7F4EF]/95 backdrop-blur-sm text-[#493D36]">
       {/* Primary Navigation Row */}
       <div className="border-b border-[#E9DED3]">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-[68px] lg:h-[76px] flex items-center justify-between gap-6 lg:gap-8">
@@ -172,8 +172,8 @@ export function Header({
       </div>
 
       {/* Discreet Branch Selector Bar */}
-      <div className="border-b border-[#E9DED3]/80 bg-[#F7F4EF]">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-10 flex items-center justify-between text-[13px] text-[#493D36]/80">
+      <div className="border-b border-[#E9DED3]/80 bg-[#F7F4EF]/95">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-10 flex items-center justify-center sm:justify-between text-[13px] text-[#493D36]/80">
           <div className="relative flex items-center min-w-0" ref={branchDropdownRef}>
             <button
               type="button"
@@ -197,7 +197,7 @@ export function Header({
               <div
                 role="listbox"
                 aria-label="Select studio branch"
-                className="absolute left-0 top-full mt-1 w-[min(18rem,calc(100vw-2.5rem))] bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
+                className="absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 top-full mt-1 w-[min(18rem,calc(100vw-2.5rem))] bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
               >
                 {branches.map((branch) => {
                   const isSelected = branch.id === selectedBranchId;

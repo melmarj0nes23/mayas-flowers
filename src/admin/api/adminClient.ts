@@ -213,6 +213,7 @@ export const adminApi = {
 
   createProduct(payload: {
     name: string;
+    slug?: string;
     shortDescription: string;
     fullDescription: string;
     priceCentavos: number;
@@ -236,6 +237,7 @@ export const adminApi = {
     id: string,
     payload: Partial<{
       name: string;
+      slug: string;
       shortDescription: string;
       fullDescription: string;
       priceCentavos: number;

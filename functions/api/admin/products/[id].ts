@@ -15,6 +15,14 @@ import { sanitizeCentavos } from '../../../lib/money';
 
 const MAX_BEST_SELLERS = 10;
 
+function toSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
 export const onRequestPatch: PagesFunction = async (context) => {
   const db = requireDb(context.env);
   if (!db) {
@@ -38,6 +46,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
 
   const body = await parseJsonBody<{
     name?: unknown;
+    slug?: unknown;
     shortDescription?: unknown;
     fullDescription?: unknown;
     priceCentavos?: unknown;
@@ -73,6 +82,28 @@ export const onRequestPatch: PagesFunction = async (context) => {
 
   if (!name || !shortDescription || priceCentavos === null) {
     return jsonError('Invalid product name, description, or price.', 400);
+  }
+
+  let slug = existing.slug;
+  if (body.slug !== undefined) {
+    const requestedSlug = toSlug(cleanString(body.slug, 80));
+    if (!requestedSlug) {
+      return jsonError('URL slug cannot be empty.', 400);
+    }
+    if (requestedSlug !== existing.slug) {
+      const conflict = await db
+        .prepare('SELECT id FROM products WHERE slug = ? AND id != ?')
+        .bind(requestedSlug, productId)
+        .first<{ id: string }>();
+      if (conflict) {
+        return jsonError(
+          `The URL slug "${requestedSlug}" is already used by another arrangement.`,
+          409,
+          'SLUG_CONFLICT'
+        );
+      }
+      slug = requestedSlug;
+    }
   }
 
   let imageUrl = existing.image_url;
@@ -148,7 +179,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
   await db
     .prepare(
       `UPDATE products SET
-        name = ?, short_description = ?, full_description = ?,
+        slug = ?, name = ?, short_description = ?, full_description = ?,
         price_centavos = ?, image_url = ?, image_alt = ?,
         occasions_json = ?, available_branches_json = ?,
         stems_note = ?, wrapping_note = ?, dimensions_note = ?,
@@ -157,6 +188,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
        WHERE id = ?`
     )
     .bind(
+      slug,
       name,
       shortDescription,
       fullDescription,

@@ -32,7 +32,7 @@ export function BrandStorySection({
           </div>
 
           {/* Editorial Brand Copy */}
-          <div className="lg:col-span-5 max-w-lg">
+          <div className="lg:col-span-5 max-w-lg mx-auto sm:mx-0 text-center sm:text-left">
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-4">
               {content.eyebrow}
             </p>

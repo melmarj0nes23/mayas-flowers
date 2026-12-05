@@ -49,6 +49,7 @@ export interface BagItem {
 export type StorefrontRoute =
   | 'home'
   | 'shop'
+  | 'product'
   | 'occasions'
   | 'about'
   | 'contact'

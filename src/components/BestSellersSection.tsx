@@ -17,10 +17,10 @@ export function BestSellersSection({
     <section
       id="best-sellers-section"
       aria-labelledby="best-sellers-heading"
-      className="bg-[#F7F4EF] pt-4 pb-20 sm:pb-24 lg:pb-28 border-t border-[#E9DED3]/70"
+      className="bg-[#F7F4EF] pb-16 sm:pb-20 lg:pb-24 border-t border-[#E9DED3]/70"
     >
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 sm:pt-20 lg:pt-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 lg:mb-12">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pt-12 sm:pt-16 lg:pt-20">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10 text-center sm:text-left">
           <h2
             id="best-sellers-heading"
             className="font-serif text-[34px] sm:text-[42px] lg:text-[46px] font-normal leading-[1.14] text-[#493D36]"

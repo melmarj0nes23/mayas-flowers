@@ -14,10 +14,10 @@ export function OccasionsSection({
     <section
       id="occasions-section"
       aria-labelledby="occasions-heading"
-      className="bg-[#F7F4EF] py-16 sm:py-20 lg:py-24"
+      className="bg-[#F7F4EF] py-12 sm:py-16 lg:py-20"
     >
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 lg:mb-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10 text-center sm:text-left">
           <div>
             <h2
               id="occasions-heading"
@@ -26,7 +26,7 @@ export function OccasionsSection({
               Shop by Occasion
             </h2>
           </div>
-          <p className="text-[14px] sm:text-[15px] leading-[1.6] tracking-[0.02em] text-[#493D36]/70 max-w-sm">
+          <p className="text-[14px] sm:text-[15px] leading-[1.6] tracking-[0.02em] text-[#493D36]/70 max-w-sm mx-auto sm:mx-0">
             Curated botanical compositions for every milestone and quiet gesture.
           </p>
         </div>

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Check, MapPin, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, MapPin, Share2, X } from 'lucide-react';
 import { formatProductPrice } from '../data/sampleStorefrontData';
 import type { BranchInfo, Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
@@ -17,7 +17,10 @@ export function ProductDetailModal({
   onClose,
   onAddToBag,
 }: ProductDetailModalProps) {
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
+    setCopied(false);
     if (!product) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -29,6 +32,19 @@ export function ProductDetailModal({
   if (!product) return null;
 
   const isAvailableAtBranch = product.availableBranches.includes(selectedBranch.id);
+  const shareUrl = `${window.location.origin}/product/${encodeURIComponent(
+    product.slug || product.id
+  )}`;
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   return (
     <div
@@ -63,9 +79,28 @@ export function ProductDetailModal({
         {/* Right Details */}
         <div className="md:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
           <div>
-            <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68] mb-2">
-              Sample Arrangement
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-10 mb-2">
+              <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68]">
+                Batangas Floral Studio
+              </p>
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.14em] uppercase text-[#493D36]/75 hover:text-[#493D36] border-b border-[#493D36]/30 pb-0.5"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-3 h-3 text-[#777C68]" aria-hidden="true" />
+                    <span>Link Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3 h-3" aria-hidden="true" />
+                    <span>Share Link</span>
+                  </>
+                )}
+              </button>
+            </div>
             <h2
               id="product-modal-title"
               className="font-serif text-[34px] sm:text-[38px] font-normal leading-[1.12] text-[#493D36] mb-2"

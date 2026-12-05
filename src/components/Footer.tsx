@@ -10,8 +10,8 @@ interface FooterProps {
 export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
   return (
     <footer className="bg-[#E9DED3]/70 text-[#493D36] border-t border-[#C9AFA3]/40">
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+      <div className="max-w-[1280px] lg:max-w-[1472px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 text-center sm:text-left">
           {/* Brand Column */}
           <div className="lg:col-span-4 pr-0 lg:pr-8">
             <a
@@ -22,7 +22,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
                   onNavigate('home');
                 }
               }}
-              className="inline-flex items-center gap-3.5 font-serif text-[28px] sm:text-[30px] font-normal text-[#493D36] tracking-[-0.01em] mb-4"
+              className="inline-flex items-center justify-center sm:justify-start gap-3.5 font-serif text-[28px] sm:text-[30px] font-normal text-[#493D36] tracking-[-0.01em] mb-4"
             >
               <img
                 src="/assets/maya-logo.png"
@@ -31,10 +31,10 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
               />
               <span>Maya&apos;s Flower Shop</span>
             </a>
-            <p className="text-[15px] leading-[1.7] text-[#493D36]/75 max-w-xs mb-6">
+            <p className="text-[15px] leading-[1.7] text-[#493D36]/75 max-w-xs mx-auto sm:mx-0 mb-6">
               Make Every Moment Bloom. Thoughtfully arranged seasonal florals crafted in Batangas for life&apos;s meaningful moments.
             </p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] tracking-[0.08em] uppercase text-[#493D36]/80">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-[13px] tracking-[0.08em] uppercase text-[#493D36]/80">
               {branches.map((branch) => (
                 <a
                   key={branch.id}
@@ -138,7 +138,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onOpenPolicy('care')}
-                  className="hover:text-[#493D36] transition-colors text-left"
+                  className="hover:text-[#493D36] transition-colors text-center sm:text-left"
                 >
                   Flower Care Guide
                 </button>
@@ -147,7 +147,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onOpenPolicy('privacy')}
-                  className="hover:text-[#493D36] transition-colors text-left"
+                  className="hover:text-[#493D36] transition-colors text-center sm:text-left"
                 >
                   Privacy Policy
                 </button>
@@ -156,7 +156,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onOpenPolicy('terms')}
-                  className="hover:text-[#493D36] transition-colors text-left"
+                  className="hover:text-[#493D36] transition-colors text-center sm:text-left"
                 >
                   Terms &amp; Conditions
                 </button>
@@ -197,9 +197,9 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
         </div>
 
         {/* Bottom Hairline Legal Bar */}
-        <div className="mt-14 pt-6 border-t border-[#C9AFA3]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13px] text-[#493D36]/70">
+        <div className="mt-14 pt-6 border-t border-[#C9AFA3]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#493D36]/70 text-center sm:text-left">
           <p>&copy; {new Date().getFullYear()} Maya&apos;s Flower Shop. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2">
             <button
               type="button"
               onClick={() => onOpenPolicy('privacy')}

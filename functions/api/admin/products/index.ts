@@ -87,7 +87,11 @@ export const onRequestPost: PagesFunction = async (context) => {
   }
 
   const slugBase = toSlug(cleanString(body.slug, 80) || name) || 'arrangement';
-  const slug = `${slugBase}-${newId().slice(0, 6)}`;
+  const existingSlug = await db
+    .prepare('SELECT id FROM products WHERE slug = ? OR id = ?')
+    .bind(slugBase, slugBase)
+    .first<{ id: string }>();
+  const slug = existingSlug ? `${slugBase}-${newId().slice(0, 4)}` : slugBase;
   const id = slug;
 
   const rawImageInput = cleanString(body.imageUrl, 600);

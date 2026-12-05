@@ -39,9 +39,9 @@ export function ShopCollectionView({
       : products.filter((p) => p.occasions.includes(selectedOccasion));
 
   return (
-    <section className="bg-[#F7F4EF] py-16 sm:py-20 lg:py-24">
+    <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="border-b border-[#E9DED3] pb-10 mb-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="border-b border-[#E9DED3] pb-6 sm:pb-8 mb-8 sm:mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
               Curated Collection · {selectedBranch.name}
@@ -148,9 +148,9 @@ export function OccasionsPageView({
   onExploreOccasion,
 }: OccasionsPageViewProps) {
   return (
-    <section className="bg-[#F7F4EF] py-16 sm:py-20 lg:py-24">
+    <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="max-w-2xl mb-12 lg:mb-16">
+        <div className="max-w-2xl mb-8 sm:mb-10 lg:mb-12">
           <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
             Seasonal Curations
           </p>
@@ -212,7 +212,7 @@ export function AboutUsView({
   onShopClick,
 }: AboutUsViewProps) {
   return (
-    <section className="bg-[#F7F4EF] py-16 sm:py-20 lg:py-24">
+    <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           <div className="lg:col-span-6">
@@ -356,9 +356,9 @@ export function ContactView({
   };
 
   return (
-    <section className="bg-[#F7F4EF] py-16 sm:py-20 lg:py-24">
+    <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="max-w-2xl mb-12 lg:mb-16">
+        <div className="max-w-2xl mb-8 sm:mb-10 lg:mb-12">
           <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
             Visit Our Studios
           </p>

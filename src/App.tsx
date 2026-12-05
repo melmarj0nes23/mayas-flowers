@@ -10,6 +10,7 @@ import { HeroSection } from './components/HeroSection';
 import { OccasionsSection } from './components/OccasionsSection';
 import { PolicyModal } from './components/PolicyModal';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { ProductDetailPageView } from './components/ProductDetailPageView';
 import {
   AboutUsView,
   ContactView,
@@ -28,10 +29,10 @@ import {
 } from './data/sampleStorefrontData';
 import {
   buildRoutePath,
-  getRouteDocumentTitle,
   resolveLocation,
 } from './routing/routes';
 import { sampleCatalogAdapter } from './services/catalogAdapter';
+import { syncClientSeo } from './utils/seo';
 import { AdminDashboard } from './admin/AdminDashboard';
 import type { AdminSection } from './types/admin';
 import type {
@@ -155,6 +156,9 @@ export default function App() {
   const [selectedOccasionFilter, setSelectedOccasionFilter] = useState<
     OccasionSlug | 'all'
   >(initialLocation.occasionFilter);
+  const [activeProductSlug, setActiveProductSlug] = useState<string | null>(
+    initialLocation.productSlug
+  );
 
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
@@ -170,6 +174,7 @@ export default function App() {
   const hydratedUserIdRef = useRef<string | null>(null);
   const skipNextRemoteBagSyncRef = useRef(false);
   const branchTouchedByUserRef = useRef(false);
+  const returnPathBeforeModalRef = useRef<string | null>(null);
   const bagItemsRef = useRef<BagItem[]>(bagItems);
   bagItemsRef.current = bagItems;
 
@@ -332,13 +337,35 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [bagItems, isLoaded, isSignedIn, user?.id, getToken]);
 
+  const dedicatedProduct =
+    activeRoute === 'product' && activeProductSlug
+      ? products.find(
+          (p) =>
+            p.slug.toLowerCase() === activeProductSlug ||
+            p.id.toLowerCase() === activeProductSlug
+        ) ?? null
+      : null;
+
   useEffect(() => {
-    document.title = getRouteDocumentTitle(
-      activeRoute,
-      selectedOccasionFilter,
-      adminSection
-    );
-  }, [activeRoute, selectedOccasionFilter, adminSection]);
+    syncClientSeo({
+      route: activeRoute,
+      occasionFilter: selectedOccasionFilter,
+      adminSection,
+      activeProduct: activeProduct ?? dedicatedProduct,
+      products,
+      branches,
+      landingContent,
+    });
+  }, [
+    activeRoute,
+    selectedOccasionFilter,
+    adminSection,
+    activeProduct,
+    dedicatedProduct,
+    products,
+    branches,
+    landingContent,
+  ]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -348,7 +375,12 @@ export default function App() {
       );
       setActiveRoute(resolved.route);
       setSelectedOccasionFilter(resolved.occasionFilter);
+      setActiveProductSlug(resolved.productSlug);
       setAdminSection(resolved.adminSection);
+      if (resolved.route !== 'product') {
+        setActiveProduct(null);
+        returnPathBeforeModalRef.current = null;
+      }
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -359,14 +391,22 @@ export default function App() {
     (
       route: StorefrontRoute,
       occasion: OccasionSlug | 'all' = 'all',
-      section: AdminSection = 'overview'
+      section: AdminSection = 'overview',
+      productSlug: string | null = null
     ) => {
-      const targetPath = buildRoutePath(route, occasion, section);
+      const targetPath = buildRoutePath(route, occasion, section, productSlug);
       if (window.location.pathname !== targetPath) {
-        window.history.pushState({ route, occasion, section }, '', targetPath);
+        window.history.pushState(
+          { route, occasion, section, productSlug },
+          '',
+          targetPath
+        );
       }
+      setActiveProduct(null);
+      returnPathBeforeModalRef.current = null;
       setActiveRoute(route);
       setSelectedOccasionFilter(occasion);
+      setActiveProductSlug(productSlug);
       setAdminSection(section);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -431,6 +471,26 @@ export default function App() {
     setBagOpen(true);
   };
 
+  const openProductPreview = useCallback((product: Product) => {
+    const productPath = buildRoutePath('product', 'all', 'overview', product.slug);
+    if (window.location.pathname !== productPath) {
+      returnPathBeforeModalRef.current = window.location.pathname + window.location.search;
+      window.history.pushState({ previewProductSlug: product.slug }, '', productPath);
+    }
+    setActiveProduct(product);
+  }, []);
+
+  const closeProductPreview = useCallback(() => {
+    setActiveProduct(null);
+    if (returnPathBeforeModalRef.current) {
+      const prevPath = returnPathBeforeModalRef.current;
+      returnPathBeforeModalRef.current = null;
+      if (window.location.pathname + window.location.search !== prevPath) {
+        window.history.replaceState(null, '', prevPath);
+      }
+    }
+  }, []);
+
   const handleAddToBag = (product: Product) => {
     setBagItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
@@ -443,7 +503,7 @@ export default function App() {
       }
       return [...prev, { product, quantity: 1, branchId: selectedBranchId }];
     });
-    setActiveProduct(null);
+    closeProductPreview();
     openBagDrawer('bag');
   };
 
@@ -509,7 +569,7 @@ export default function App() {
             {/* SECTION D — BEST SELLERS */}
             <BestSellersSection
               products={bestSellers}
-              onViewProduct={setActiveProduct}
+              onViewProduct={openProductPreview}
             />
 
             {/* SECTION E — BRAND STORY */}
@@ -527,7 +587,23 @@ export default function App() {
             selectedOccasion={selectedOccasionFilter}
             selectedBranch={selectedBranch}
             onSelectOccasion={handleChangeShopOccasionTab}
-            onViewProduct={setActiveProduct}
+            onViewProduct={openProductPreview}
+          />
+        )}
+
+        {activeRoute === 'product' && (
+          <ProductDetailPageView
+            product={dedicatedProduct}
+            relatedProducts={products
+              .filter((p) => p.id !== dedicatedProduct?.id)
+              .slice(0, 4)}
+            selectedBranch={selectedBranch}
+            catalogLoaded={catalogLoaded}
+            onBackToShop={() => handleNavigate('shop')}
+            onAddToBag={handleAddToBag}
+            onSelectRelated={(item) =>
+              syncUrlAndNavigate('product', 'all', 'overview', item.slug)
+            }
           />
         )}
 
@@ -587,7 +663,7 @@ export default function App() {
       <ProductDetailModal
         product={activeProduct}
         selectedBranch={selectedBranch}
-        onClose={() => setActiveProduct(null)}
+        onClose={closeProductPreview}
         onAddToBag={handleAddToBag}
       />
 

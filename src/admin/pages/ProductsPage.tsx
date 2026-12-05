@@ -8,9 +8,11 @@ import {
   type FormEvent,
 } from 'react';
 import {
+  Check,
   CheckCircle2,
   Flower2,
   ImagePlus,
+  Link2,
   Loader2,
   Pencil,
   Plus,
@@ -56,6 +58,9 @@ export function ProductsPage() {
 
   // Form state
   const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [copiedProductId, setCopiedProductId] = useState<string | null>(null);
   const [shortDescription, setShortDescription] = useState('');
   const [fullDescription, setFullDescription] = useState('');
   const [pricePesos, setPricePesos] = useState('');
@@ -107,9 +112,18 @@ export function ProductsPage() {
     }
   };
 
+  const toSlugPreview = (raw: string) =>
+    raw
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64);
+
   const openAddModal = () => {
     setEditingId(null);
     setName('');
+    setSlug('');
+    setSlugTouched(false);
     setShortDescription('');
     setFullDescription('');
     setPricePesos('');
@@ -129,6 +143,8 @@ export function ProductsPage() {
   const openEditModal = (product: AdminProduct) => {
     setEditingId(product.id);
     setName(product.name);
+    setSlug(product.slug);
+    setSlugTouched(true);
     setShortDescription(product.shortDescription);
     setFullDescription(product.fullDescription);
     setPricePesos(
@@ -147,6 +163,21 @@ export function ProductsPage() {
     setFormError(null);
     resetUploadFeedback();
     setModalOpen(true);
+  };
+
+  const handleCopyShareUrl = async (product: AdminProduct) => {
+    const shareUrl = `${window.location.origin}/product/${encodeURIComponent(
+      product.slug || product.id
+    )}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedProductId(product.id);
+      window.setTimeout(() => {
+        setCopiedProductId((curr) => (curr === product.id ? null : curr));
+      }, 2200);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   const processAndUploadFile = async (selectedFile: File) => {
@@ -207,8 +238,10 @@ export function ProductsPage() {
 
     setSaving(true);
     try {
+      const normalizedSlug = toSlugPreview(slug || name);
       const payload = {
         name: name.trim(),
+        ...(normalizedSlug ? { slug: normalizedSlug } : {}),
         shortDescription: shortDescription.trim(),
         fullDescription: fullDescription.trim() || shortDescription.trim(),
         priceCentavos,
@@ -370,6 +403,9 @@ export function ProductsPage() {
                           <div className="text-xs text-[#6A5E56] line-clamp-1 max-w-md">
                             {product.shortDescription}
                           </div>
+                          <div className="text-[11px] text-[#777C68] mt-0.5 truncate max-w-xs">
+                            /product/{product.slug}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -388,6 +424,19 @@ export function ProductsPage() {
                     </td>
                     <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyShareUrl(product)}
+                          className="p-2 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
+                          aria-label={`Copy share URL for ${product.name}`}
+                          title={`Copy share link (/product/${product.slug})`}
+                        >
+                          {copiedProductId === product.id ? (
+                            <Check className="w-3.5 h-3.5 text-[#777C68]" />
+                          ) : (
+                            <Link2 className="w-3.5 h-3.5" />
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEditModal(product)}
@@ -473,7 +522,13 @@ export function ProductsPage() {
                     type="text"
                     required
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      const nextName = e.target.value;
+                      setName(nextName);
+                      if (!slugTouched) {
+                        setSlug(toSlugPreview(nextName));
+                      }
+                    }}
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
@@ -489,6 +544,27 @@ export function ProductsPage() {
                     onChange={(e) => setPricePesos(e.target.value)}
                     placeholder="Blank = Inquire Now"
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Shareable URL Slug (/product/...)
+                </label>
+                <div className="flex items-center bg-[#F7F4EF] border border-[#E9DED3]">
+                  <span className="pl-3 pr-1 text-xs text-[#7D7068] select-none">
+                    /product/
+                  </span>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setSlug(toSlugPreview(e.target.value));
+                    }}
+                    placeholder="the-maya-classic"
+                    className="w-full pr-3 py-2 bg-transparent text-xs text-[#493D36] focus:outline-none"
                   />
                 </div>
               </div>

@@ -23,22 +23,27 @@ export const ROUTE_REGISTRY: Record<StorefrontRoute, RouteDefinition> = {
   shop: {
     id: 'shop',
     path: '/shop',
-    title: "Shop Flowers — Maya's Flower Shop",
+    title: "Shop Flowers — Maya's Flower Shop · Calaca & Lemery, Batangas",
+  },
+  product: {
+    id: 'product',
+    path: '/product',
+    title: "Floral Arrangement — Maya's Flower Shop · Batangas",
   },
   occasions: {
     id: 'occasions',
     path: '/occasions',
-    title: "Occasions — Maya's Flower Shop",
+    title: "Flowers by Occasion — Maya's Flower Shop · Calaca & Lemery, Batangas",
   },
   about: {
     id: 'about',
     path: '/about',
-    title: "About Us — Maya's Flower Shop",
+    title: "About Us — Maya's Flower Shop · Calaca & Lemery, Batangas",
   },
   contact: {
     id: 'contact',
     path: '/contact',
-    title: "Contact — Maya's Flower Shop",
+    title: "Visit Calaca & Lemery Studios — Maya's Flower Shop, Batangas",
   },
   'sign-in': {
     id: 'sign-in',
@@ -87,18 +92,33 @@ function normalizePathname(pathname: string): string {
   return cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
 }
 
+export function normalizeProductSlug(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
 export function resolveLocation(
   pathname: string,
   search = ''
 ): {
   route: StorefrontRoute;
   occasionFilter: OccasionSlug | 'all';
+  productSlug: string | null;
   adminSection: AdminSection;
 } {
   const normalized = normalizePathname(pathname).toLowerCase();
 
   if (normalized === '/' || normalized === '/home') {
-    return { route: 'home', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'home',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/shop') {
@@ -107,63 +127,164 @@ export function resolveLocation(
       | OccasionSlug
       | undefined;
     if (occasionParam && VALID_OCCASIONS.has(occasionParam)) {
-      return { route: 'shop', occasionFilter: occasionParam, adminSection: 'overview' };
+      return {
+        route: 'shop',
+        occasionFilter: occasionParam,
+        productSlug: null,
+        adminSection: 'overview',
+      };
     }
-    return { route: 'shop', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'shop',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized.startsWith('/shop/')) {
     const slug = normalized.slice('/shop/'.length) as OccasionSlug;
     if (VALID_OCCASIONS.has(slug)) {
-      return { route: 'shop', occasionFilter: slug, adminSection: 'overview' };
+      return {
+        route: 'shop',
+        occasionFilter: slug,
+        productSlug: null,
+        adminSection: 'overview',
+      };
     }
-    return { route: 'shop', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'shop',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
+  }
+
+  if (
+    normalized.startsWith('/product/') ||
+    normalized.startsWith('/products/')
+  ) {
+    const rawSlug = normalized.startsWith('/products/')
+      ? normalized.slice('/products/'.length)
+      : normalized.slice('/product/'.length);
+    const productSlug = normalizeProductSlug(decodeURIComponent(rawSlug));
+    if (productSlug) {
+      return {
+        route: 'product',
+        occasionFilter: 'all',
+        productSlug,
+        adminSection: 'overview',
+      };
+    }
+    return {
+      route: 'shop',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/occasions') {
-    return { route: 'occasions', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'occasions',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/about') {
-    return { route: 'about', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'about',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/contact') {
-    return { route: 'contact', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'contact',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/sign-in' || normalized.startsWith('/sign-in/')) {
-    return { route: 'sign-in', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'sign-in',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/sign-up' || normalized.startsWith('/sign-up/')) {
-    return { route: 'sign-up', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'sign-up',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/account' || normalized.startsWith('/account/')) {
-    return { route: 'account', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'account',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized === '/admin') {
-    return { route: 'admin', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'admin',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
   if (normalized.startsWith('/admin/')) {
     const section = normalized.slice('/admin/'.length) as AdminSection;
     if (VALID_ADMIN_SECTIONS.has(section)) {
-      return { route: 'admin', occasionFilter: 'all', adminSection: section };
+      return {
+        route: 'admin',
+        occasionFilter: 'all',
+        productSlug: null,
+        adminSection: section,
+      };
     }
-    return { route: 'admin', occasionFilter: 'all', adminSection: 'overview' };
+    return {
+      route: 'admin',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
   }
 
-  return { route: 'home', occasionFilter: 'all', adminSection: 'overview' };
+  return {
+    route: 'home',
+    occasionFilter: 'all',
+    productSlug: null,
+    adminSection: 'overview',
+  };
 }
 
 export function buildRoutePath(
   route: StorefrontRoute,
   occasionFilter: OccasionSlug | 'all' = 'all',
-  adminSection: AdminSection = 'overview'
+  adminSection: AdminSection = 'overview',
+  productSlug: string | null = null
 ): string {
+  if (route === 'product' && productSlug) {
+    return `/product/${encodeURIComponent(productSlug)}`;
+  }
+  if (route === 'product') {
+    return '/shop';
+  }
   if (route === 'shop' && occasionFilter !== 'all') {
     return `/shop/${occasionFilter}`;
   }
@@ -176,8 +297,12 @@ export function buildRoutePath(
 export function getRouteDocumentTitle(
   route: StorefrontRoute,
   occasionFilter: OccasionSlug | 'all' = 'all',
-  adminSection: AdminSection = 'overview'
+  adminSection: AdminSection = 'overview',
+  productName?: string | null
 ): string {
+  if (route === 'product' && productName) {
+    return `${productName} — Maya's Flower Shop · Calaca & Lemery, Batangas`;
+  }
   if (route === 'shop' && occasionFilter !== 'all') {
     const labelMap: Record<OccasionSlug, string> = {
       birthday: 'Birthday',
@@ -185,7 +310,7 @@ export function getRouteDocumentTitle(
       'just-because': 'Just Because',
       sympathy: 'Sympathy',
     };
-    return `${labelMap[occasionFilter]} Flowers — Maya's Flower Shop`;
+    return `${labelMap[occasionFilter]} Flowers — Maya's Flower Shop · Calaca & Lemery, Batangas`;
   }
   if (route === 'admin') {
     const adminLabels: Record<AdminSection, string> = {
