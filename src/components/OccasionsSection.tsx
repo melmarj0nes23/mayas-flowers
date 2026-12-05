@@ -16,8 +16,8 @@ export function OccasionsSection({
       aria-labelledby="occasions-heading"
       className="bg-[#F7F4EF] scroll-mt-[69px] lg:scroll-mt-[118px] min-h-[calc(100dvh-69px)] lg:min-h-[calc(100dvh-118px)] flex flex-col py-6 sm:py-8 lg:py-8"
     >
-      <div className="flex-1 flex flex-col w-full max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
-        <div className="shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4 mb-4 sm:mb-5 lg:mb-6 text-center sm:text-left">
+      <div className="flex-1 flex flex-col w-full max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16">
+        <div className="px-5 sm:px-0 shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4 mb-4 sm:mb-5 lg:mb-6 text-center sm:text-left">
           <div>
             <h2
               id="occasions-heading"
@@ -31,8 +31,8 @@ export function OccasionsSection({
           </p>
         </div>
 
-        {/* Full-viewport tall editorial grid: 2x2 on mobile/tablet, 4x1 on desktop with ultra-tight gutters */}
-        <div className="flex-1 grid grid-cols-2 grid-rows-2 lg:grid-cols-4 lg:grid-rows-1 gap-1 sm:gap-1.5 lg:gap-1.5">
+        {/* Full-viewport tall editorial grid: 2x2 on mobile/tablet, 4x1 on desktop with uniform 3px mobile edge & inner seams */}
+        <div className="px-[3px] sm:px-0 flex-1 grid grid-cols-2 grid-rows-2 lg:grid-cols-4 lg:grid-rows-1 gap-[3px] sm:gap-1.5 lg:gap-1.5">
           {occasions.map((occasion) => (
             <button
               key={occasion.id}

@@ -66,8 +66,8 @@ export function ProductDetailPageView({
 
   return (
     <section className="bg-[#F7F4EF] pt-6 pb-14 sm:pt-8 sm:pb-16 lg:pt-10 lg:pb-20">
-      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
-        <div className="mb-5 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16">
+        <div className="px-5 sm:px-0 mb-5 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBackToShop}
@@ -78,7 +78,8 @@ export function ProductDetailPageView({
           </button>
         </div>
 
-        <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start bg-white border border-[#E9DED3] p-5 sm:p-8 lg:p-10">
+        <div className="px-5 sm:px-0">
+          <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start bg-white border border-[#E9DED3] p-5 sm:p-8 lg:p-10">
           <div className="lg:col-span-6 aspect-square bg-[#E9DED3]/40 overflow-hidden border border-[#E9DED3]">
             <EditorialImage
               src={product.imageSrc}
@@ -152,20 +153,21 @@ export function ProductDetailPageView({
               </button>
             </div>
           </div>
-        </article>
+          </article>
+        </div>
 
         {relatedProducts.length > 0 && (
-          <div className="mt-16 pt-12 border-t border-[#E9DED3]">
-            <h2 className="font-serif text-[30px] sm:text-[34px] font-normal text-[#493D36] mb-8">
+          <div className="mt-14 sm:mt-16 pt-10 sm:pt-12 border-t border-[#E9DED3]">
+            <h2 className="px-5 sm:px-0 font-serif text-[30px] sm:text-[34px] font-normal text-[#493D36] mb-6 sm:mb-8">
               More Seasonal Arrangements
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-7 sm:gap-x-4">
+            <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
               {relatedProducts.map((item) => (
                 <article key={item.id} className="group flex flex-col">
                   <button
                     type="button"
                     onClick={() => onSelectRelated(item)}
-                    className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 border border-[#E9DED3] mb-3 text-left"
+                    className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 text-left"
                     aria-label={`View ${item.name}`}
                   >
                     <EditorialImage
@@ -175,12 +177,14 @@ export function ProductDetailPageView({
                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />
                   </button>
-                  <h3 className="font-serif text-[18px] sm:text-[20px] font-normal text-[#493D36] mb-1 leading-snug">
-                    {item.name}
-                  </h3>
-                  <span className="text-[14px] font-medium tabular-nums text-[#493D36]/80">
-                    {formatProductPrice(item.pricePhp)}
-                  </span>
+                  <div className="px-2 sm:px-1.5">
+                    <h3 className="font-serif text-[18px] sm:text-[20px] font-normal text-[#493D36] mb-0.5 leading-snug">
+                      {item.name}
+                    </h3>
+                    <span className="text-[14px] font-medium tabular-nums text-[#493D36]/80">
+                      {formatProductPrice(item.pricePhp)}
+                    </span>
+                  </div>
                 </article>
               ))}
             </div>

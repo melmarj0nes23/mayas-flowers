@@ -46,8 +46,8 @@ export function ShopCollectionView({
 
   return (
     <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
-      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
-        <div className="border-b border-[#E9DED3] pb-6 sm:pb-8 mb-8 sm:mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+      <div className="max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16">
+        <div className="px-5 sm:px-0 border-b border-[#E9DED3] pb-6 sm:pb-8 mb-6 sm:mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
               Curated Collection · {selectedBranch.name}
@@ -97,13 +97,13 @@ export function ShopCollectionView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-4 sm:gap-y-10 lg:gap-x-4">
+        <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group flex flex-col">
               <button
                 type="button"
                 onClick={() => onViewProduct(product)}
-                className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 border border-[#E9DED3] mb-3.5 sm:mb-4 text-left"
+                className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 sm:mb-2.5 text-left"
                 aria-label={`View ${product.name}`}
               >
                 <EditorialImage
@@ -113,24 +113,24 @@ export function ShopCollectionView({
                 />
               </button>
 
-              <div className="flex flex-col flex-1 justify-between">
+              <div className="flex flex-col flex-1 justify-between px-2 sm:px-1.5">
                 <div>
-                  <h2 className="font-serif text-[19px] sm:text-[23px] lg:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
+                  <h2 className="font-serif text-[18px] sm:text-[22px] lg:text-[24px] font-normal leading-[1.18] text-[#493D36] mb-1">
                     {product.name}
                   </h2>
-                  <p className="text-[13px] sm:text-[15px] leading-[1.55] sm:leading-[1.6] text-[#493D36]/75 mb-3 line-clamp-2">
+                  <p className="text-[12.5px] sm:text-[14px] leading-[1.5] text-[#493D36]/75 mb-2 line-clamp-2">
                     {product.shortDescription}
                   </p>
                 </div>
 
-                <div className="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <span className="text-[15px] sm:text-[16px] font-medium tabular-nums text-[#493D36]">
+                <div className="pt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
+                  <span className="text-[14px] sm:text-[15px] font-medium tabular-nums text-[#493D36]">
                     {formatProductPrice(product.pricePhp)}
                   </span>
                   <button
                     type="button"
                     onClick={() => onViewProduct(product)}
-                    className="self-start sm:self-auto text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
+                    className="self-start sm:self-auto text-[12px] sm:text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
                   >
                     View Product
                   </button>
