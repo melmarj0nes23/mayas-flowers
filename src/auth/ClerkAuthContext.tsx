@@ -196,7 +196,7 @@ const CLERK_APPEARANCE = {
     formButtonPrimary:
       'w-full rounded-none bg-[#493D36] hover:bg-[#3A302A] text-[#F7F4EF] tracking-[0.15em] uppercase text-[13px] font-medium py-3.5 shadow-none transition-colors',
     identityPreview:
-      'w-full flex items-center justify-between rounded-none border border-[#D7C7B8] bg-[#F7F4EF] px-4 py-3 text-left',
+      'w-full max-w-none flex items-center justify-between rounded-none border border-[#D7C7B8] bg-[#F7F4EF] px-4 py-3 text-left',
     identityPreviewText: 'text-[14px] text-[#493D36] font-normal text-left truncate',
     identityPreviewEditButton: 'text-[#6A5E56] hover:text-[#493D36] shrink-0',
     otpCodeField: 'w-full flex flex-col items-start gap-3',

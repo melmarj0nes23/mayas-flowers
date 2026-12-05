@@ -99,54 +99,53 @@ export function ClerkAuthPageView({
           </div>
         </div>
 
-        {/* Two-Column Editorial Split */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left Column: Atelier Brand Narrative & Studio Photography */}
-          <div className="lg:col-span-6 flex flex-col justify-between gap-8">
-            <div className="space-y-6">
-              <div>
-                <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
-                  Maya&apos;s Client Studio
-                </p>
-                <h1 className="font-serif text-[34px] sm:text-[46px] lg:text-[54px] font-normal leading-[1.08] text-[#493D36] mb-4">
-                  {isSignUp
-                    ? 'Join Our Batangas Floral Studio.'
-                    : "Welcome Back to Maya's."}
-                </h1>
-                <p className="text-[15px] sm:text-[16px] leading-[1.75] text-[#493D36]/80 max-w-xl">
-                  {isSignUp
-                    ? 'Create your client profile to save your preferred Calaca or Lemery studio, keep recipient details ready, and follow every bouquet from our studio worktable to their door.'
-                    : 'Sign in to revisit your saved Batangas studio branch, recipient delivery notes, and seasonal arrangement order history.'}
-                </p>
-              </div>
+        {/* Mobile: Intro -> Form -> Studio Branches & Photo | Desktop: Left(Intro + Branches + Photo) & Right(Form bottom-aligned to image) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-x-14 lg:gap-y-8 items-start">
+          {/* Intro Copy */}
+          <div className="order-1 lg:col-span-6 lg:col-start-1 lg:row-start-1">
+            <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
+              Maya&apos;s Client Studio
+            </p>
+            <h1 className="font-serif text-[34px] sm:text-[46px] lg:text-[54px] font-normal leading-[1.08] text-[#493D36] mb-4">
+              {isSignUp
+                ? 'Join Our Batangas Floral Studio.'
+                : "Welcome Back to Maya's."}
+            </h1>
+            <p className="text-[15px] sm:text-[16px] leading-[1.75] text-[#493D36]/80 max-w-xl">
+              {isSignUp
+                ? 'Create your client profile to save your preferred Calaca or Lemery studio, keep recipient details ready, and follow every bouquet from our studio worktable to their door.'
+                : 'Sign in to revisit your saved Batangas studio branch, recipient delivery notes, and seasonal arrangement order history.'}
+            </p>
+          </div>
 
-              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#E9DED3]">
-                <div>
-                  <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
-                    Studio Branches
-                  </dt>
-                  <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
-                    Calaca &amp; Lemery, Batangas
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
-                    Recipient Book
-                  </dt>
-                  <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
-                    Saved delivery &amp; card preferences
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
-                    Order Tracking
-                  </dt>
-                  <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
-                    Live studio arrangement updates
-                  </dd>
-                </div>
-              </dl>
-            </div>
+          {/* Studio Branches Metadata & Editorial Photograph (below form on mobile, bottom-left on desktop) */}
+          <div className="order-3 lg:order-none lg:col-span-6 lg:col-start-1 lg:row-start-2 flex flex-col gap-8">
+            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#E9DED3]">
+              <div>
+                <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
+                  Studio Branches
+                </dt>
+                <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
+                  Calaca &amp; Lemery, Batangas
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
+                  Recipient Book
+                </dt>
+                <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
+                  Saved delivery &amp; card preferences
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
+                  Order Tracking
+                </dt>
+                <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
+                  Live studio arrangement updates
+                </dd>
+              </div>
+            </dl>
 
             <figure className="space-y-2.5">
               <div className="aspect-[16/10] overflow-hidden border border-[#E9DED3] bg-[#E9DED3]">
@@ -166,8 +165,8 @@ export function ClerkAuthPageView({
             </figure>
           </div>
 
-          {/* Right Column: Architectural Clerk Auth Frame */}
-          <div className="lg:col-span-6">
+          {/* Architectural Clerk Auth Frame (above Studio Branches on mobile, aligned down to image bottom line on desktop) */}
+          <div className="order-2 lg:order-none lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-end lg:mb-[28px]">
             <div className="w-full bg-[#FFFFFF] border border-[#E9DED3] p-6 sm:p-10 lg:p-12 overflow-x-hidden">
               {clerkLoading ? (
                 <div className="w-full space-y-4 py-4">
