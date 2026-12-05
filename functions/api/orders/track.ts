@@ -46,7 +46,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     .prepare(
       `SELECT
         id, receipt_number, branch_id, customer_name, recipient_name,
-        fulfillment_type, scheduled_date, order_status, payment_status,
+        fulfillment_type, scheduled_date, scheduled_time_slot, order_status, payment_status,
         subtotal_centavos, delivery_fee_centavos, total_centavos,
         amount_paid_centavos, balance_due_centavos, created_at, updated_at
        FROM orders
@@ -64,6 +64,7 @@ export const onRequestGet: PagesFunction = async (context) => {
         | 'recipient_name'
         | 'fulfillment_type'
         | 'scheduled_date'
+        | 'scheduled_time_slot'
         | 'order_status'
         | 'payment_status'
         | 'subtotal_centavos'
@@ -140,6 +141,7 @@ export const onRequestGet: PagesFunction = async (context) => {
             ? 'walk_in'
             : 'delivery',
       scheduledDate: orderRow.scheduled_date,
+      scheduledTimeSlot: orderRow.scheduled_time_slot ?? null,
       orderStatus: orderRow.order_status,
       paymentStatus: orderRow.payment_status,
       subtotalCentavos: orderRow.subtotal_centavos,

@@ -117,9 +117,9 @@ export function Header({
     <header className="sticky top-0 z-30 w-full bg-[#F7F4EF]/95 backdrop-blur-sm text-[#493D36]">
       {/* Primary Navigation Row */}
       <div className="border-b border-[#E9DED3]">
-        <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 h-[68px] lg:h-[76px] flex items-center justify-between gap-6 lg:gap-8">
+        <div className="max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 h-[68px] lg:h-[76px] flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
           {/* Left: Wordmark (plus mobile menu toggle on small screens) */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -142,12 +142,12 @@ export function Header({
                   handleNavClick('home');
                 }
               }}
-              className="inline-flex items-center gap-2.5 font-serif text-[28px] sm:text-[32px] font-normal tracking-[-0.01em] text-[#493D36] whitespace-nowrap shrink-0 leading-none"
+              className="inline-flex items-center gap-2 sm:gap-2.5 font-serif text-[25px] sm:text-[32px] font-normal tracking-[-0.01em] text-[#493D36] whitespace-nowrap shrink-0 leading-none"
             >
               <img
                 src="/assets/maya-logo.png"
                 alt="Maya's Flower Shop logo"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover shrink-0"
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0"
               />
               <span>Maya&apos;s.</span>
             </a>
@@ -298,8 +298,8 @@ export function Header({
           >
             {/* Pinned Top Header Bar inside Full-Screen Menu */}
             <div className="shrink-0 border-b border-[#E9DED3] bg-[#F7F4EF]">
-              <div className="max-w-[1520px] mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between gap-6">
-                <div className="flex items-center gap-3 shrink-0">
+              <div className="max-w-[1520px] mx-auto px-4 sm:px-8 h-[68px] flex items-center justify-between gap-2 sm:gap-6">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
@@ -317,12 +317,12 @@ export function Header({
                         handleNavClick('home');
                       }
                     }}
-                    className="inline-flex items-center gap-2.5 font-serif text-[28px] sm:text-[32px] font-normal tracking-[-0.01em] text-[#493D36] whitespace-nowrap shrink-0 leading-none"
+                    className="inline-flex items-center gap-2 sm:gap-2.5 font-serif text-[25px] sm:text-[32px] font-normal tracking-[-0.01em] text-[#493D36] whitespace-nowrap shrink-0 leading-none"
                   >
                     <img
                       src="/assets/maya-logo.png"
                       alt="Maya's Flower Shop logo"
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover shrink-0"
+                      className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0"
                     />
                     <span>Maya&apos;s.</span>
                   </a>
@@ -364,7 +364,7 @@ export function Header({
             {/* Scrollable Full-Screen Menu Body (isolated scroll, zero background chaining) */}
             <nav
               aria-label="Mobile navigation links"
-              className="flex-1 overflow-y-auto overscroll-contain px-6 pt-6 pb-8 flex flex-col justify-between"
+              className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-between"
             >
               <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
                 {NAV_ITEMS.map((item) => {

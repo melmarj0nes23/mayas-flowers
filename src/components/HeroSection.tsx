@@ -26,12 +26,12 @@ export function HeroSection({
           />
         </div>
 
-        <div className="shrink-0 bg-[#F7F4EF] px-5 sm:px-10 py-8 sm:py-12 border-b border-[#E9DED3]/70">
+        <div className="shrink-0 bg-[#F7F4EF] px-4 sm:px-10 py-7 sm:py-12 border-b border-[#E9DED3]/70">
           <div className="max-w-xl mx-auto sm:mx-0 text-center sm:text-left">
             <p className="text-[12px] sm:text-[13px] tracking-[0.2em] uppercase text-[#777C68] mb-3 sm:mb-4">
               {content.eyebrow}
             </p>
-            <h1 className="font-serif text-[38px] sm:text-[50px] font-normal leading-[1.08] tracking-[-0.01em] text-[#493D36] mb-4">
+            <h1 className="font-serif text-[34px] sm:text-[50px] font-normal leading-[1.08] tracking-[-0.01em] text-[#493D36] mb-4">
               {content.headline}
             </h1>
             <p className="text-[15px] sm:text-[17px] leading-[1.7] text-[#493D36]/80 mb-6 sm:mb-8 max-w-md mx-auto sm:mx-0">

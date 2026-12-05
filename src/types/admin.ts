@@ -14,6 +14,7 @@ export type AdminSection =
 export type StudioRole = 'super_admin' | 'admin' | 'staff' | 'customer';
 
 export type FulfillmentType = 'delivery' | 'pickup' | 'walk_in';
+export type OrderTimeSlot = '8:00 AM - 12:00 PM' | '1:00 PM - 4:00 PM';
 
 export type OrderStatus =
   | 'pending'
@@ -84,9 +85,11 @@ export interface AdminOrder {
   fulfillmentType: FulfillmentType;
   deliveryAddress: string | null;
   scheduledDate: string;
+  scheduledTimeSlot?: string | null;
   cardMessage: string | null;
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod | null;
   subtotalCentavos: number;
   deliveryFeeCentavos: number;
   totalCentavos: number;

@@ -28,6 +28,7 @@ import {
   formatPhp,
   parsePesoInputToCentavos,
 } from '../api/adminClient';
+import { AdminAccordion, AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
 import {
   formatKb,
@@ -311,32 +312,32 @@ export function ProductsPage() {
   const bestSellerLimitReached = !isBestSeller && bestSellerCount >= MAX_BEST_SELLERS;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
-        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+        <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43]">
           {error}
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="space-y-0.5">
-          <p className="text-sm text-[#6A5E56]">
-            {products.length} floral{' '}
-            {products.length === 1 ? 'arrangement' : 'arrangements'} in D1
-            catalog.
-          </p>
-          <p className="text-xs text-[#777C68]">
-            Landing page Best Sellers:{' '}
+      <div className="bg-white border border-[#E9DED3] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs sm:text-sm">
+          <span className="text-[#6A5E56]">
             <span className="font-medium text-[#493D36] tabular-nums">
-              {bestSellerCount} / {MAX_BEST_SELLERS}
+              {products.length}
             </span>{' '}
-            featured
-          </p>
+            {products.length === 1 ? 'arrangement' : 'arrangements'}
+          </span>
+          <span className="text-[#777C68] text-xs">
+            Best Sellers:{' '}
+            <span className="font-medium text-[#493D36] tabular-nums">
+              {bestSellerCount}/{MAX_BEST_SELLERS}
+            </span>
+          </span>
         </div>
         <button
           type="button"
           onClick={openAddModal}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors shrink-0"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] transition-colors shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Arrangement</span>
@@ -345,156 +346,258 @@ export function ProductsPage() {
 
       <div className="bg-white border border-[#E9DED3]">
         {loading ? (
-          <div className="p-6 space-y-3">
+          <div className="p-4 space-y-2.5">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-14 bg-[#F7F4EF] animate-pulse" />
+              <div key={n} className="h-12 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className="px-6 py-16 text-center max-w-md mx-auto">
-            <Flower2 className="w-8 h-8 text-[#C9AFA3] mx-auto mb-3" />
-            <p className="font-serif text-2xl text-[#493D36] mb-2">
+          <div className="px-5 py-12 text-center max-w-md mx-auto">
+            <Flower2 className="w-7 h-7 text-[#C9AFA3] mx-auto mb-2.5" />
+            <p className="font-serif text-xl text-[#493D36] mb-1.5">
               Your catalog is empty
             </p>
-            <p className="text-sm text-[#6A5E56] mb-6">
+            <p className="text-xs sm:text-sm text-[#6A5E56] mb-5">
               Add your signature bouquets and seasonal arrangements with branch
               availability and pricing in Philippine pesos.
             </p>
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
             >
               <Plus className="w-4 h-4" />
               <span>Add First Arrangement</span>
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
-                  <th className="py-3 px-6 font-medium">Arrangement</th>
-                  <th className="py-3 px-4 font-medium">Branches</th>
-                  <th className="py-3 px-4 font-medium">Status</th>
-                  <th className="py-3 px-4 font-medium text-right">Price</th>
-                  <th className="py-3 px-6 font-medium text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E9DED3] text-sm">
-                {products.map((product) => (
-                  <tr key={product.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={product.imageUrl}
-                          alt={product.imageAlt}
-                          className="w-12 h-14 object-cover bg-[#F7F4EF] border border-[#E9DED3] shrink-0"
-                        />
-                        <div>
-                          <div className="font-medium text-[#493D36]">
+          <>
+            {/* Mobile & Tablet Accordion Rows */}
+            <div className="lg:hidden divide-y divide-[#E9DED3]">
+              {products.map((product) => (
+                <AdminRowAccordion
+                  key={product.id}
+                  header={
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={product.imageUrl}
+                        alt={product.imageAlt}
+                        className="w-11 h-12 object-cover bg-[#F7F4EF] border border-[#E9DED3] shrink-0"
+                      />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-[#493D36] truncate">
                             {product.name}
-                            {product.isBestSeller && (
-                              <span className="ml-2 text-[11px] uppercase tracking-[0.12em] text-[#777C68]">
-                                · Best Seller
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs text-[#6A5E56] line-clamp-1 max-w-md">
-                            {product.shortDescription}
-                          </div>
-                          <div className="text-[11px] text-[#777C68] mt-0.5 truncate max-w-xs">
-                            /product/{product.slug}
-                          </div>
+                          </span>
+                          <span className="text-xs font-medium tabular-nums text-[#493D36] shrink-0">
+                            {product.priceCentavos > 0
+                              ? formatPhp(product.priceCentavos)
+                              : 'Inquire'}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <AdminStatusBadge
+                            value={product.isActive ? 'active' : 'inactive'}
+                          />
+                          {product.isBestSeller && (
+                            <span className="text-[10px] uppercase tracking-[0.12em] text-[#777C68]">
+                              Best Seller
+                            </span>
+                          )}
                         </div>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] capitalize whitespace-nowrap">
-                      {product.availableBranches.join(', ')}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <AdminStatusBadge
-                        value={product.isActive ? 'active' : 'inactive'}
-                      />
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-medium tabular-nums whitespace-nowrap">
-                      {product.priceCentavos > 0
-                        ? formatPhp(product.priceCentavos)
-                        : 'Inquire Now'}
-                    </td>
-                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyShareUrl(product)}
-                          className="p-2 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
-                          aria-label={`Copy share URL for ${product.name}`}
-                          title={`Copy share link (/product/${product.slug})`}
-                        >
-                          {copiedProductId === product.id ? (
-                            <Check className="w-3.5 h-3.5 text-[#777C68]" />
-                          ) : (
-                            <Link2 className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(product)}
-                          className="p-2 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
-                          aria-label={`Edit ${product.name}`}
-                          title="Edit arrangement"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(product)}
-                          className="px-2.5 py-1.5 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF] inline-flex items-center gap-1"
-                        >
-                          <Power className="w-3.5 h-3.5" />
-                          <span>
-                            {product.isActive ? 'Deactivate' : 'Activate'}
-                          </span>
-                        </button>
-                        {confirmDeleteId === product.id ? (
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(product.id)}
-                            className="px-2.5 py-1.5 bg-[#8F4A43] text-white text-xs font-medium"
-                          >
-                            Confirm Delete
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(product.id)}
-                            className="p-2 border border-[#E9DED3] text-[#6A5E56] hover:text-[#8F4A43] hover:bg-[#F7F4EF]"
-                            aria-label={`Delete ${product.name}`}
-                            title="Delete arrangement"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
+                    </div>
+                  }
+                >
+                  <p className="text-[#493D36] leading-relaxed">
+                    {product.shortDescription}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6A5E56]">
+                    <span className="capitalize">
+                      Branches: {product.availableBranches.join(', ')}
+                    </span>
+                    <span className="text-[#777C68] truncate">
+                      /product/{product.slug}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(product)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#493D36] text-white text-xs font-medium"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyShareUrl(product)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-[#E9DED3] text-[#493D36] text-xs"
+                    >
+                      {copiedProductId === product.id ? (
+                        <Check className="w-3 h-3 text-[#777C68]" />
+                      ) : (
+                        <Link2 className="w-3 h-3" />
+                      )}
+                      <span>
+                        {copiedProductId === product.id ? 'Copied' : 'Link'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(product)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-[#E9DED3] text-[#493D36] text-xs"
+                    >
+                      <Power className="w-3 h-3" />
+                      <span>{product.isActive ? 'Hide' : 'Show'}</span>
+                    </button>
+                    {confirmDeleteId === product.id ? (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(product.id)}
+                        className="ml-auto px-2.5 py-1.5 bg-[#8F4A43] text-white text-xs font-medium"
+                      >
+                        Confirm Delete
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(product.id)}
+                        className="ml-auto p-1.5 bg-white border border-[#E9DED3] text-[#8F4A43]"
+                        aria-label={`Delete ${product.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </AdminRowAccordion>
+              ))}
+            </div>
+
+            {/* Desktop Compact Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                    <th className="py-2.5 px-4 font-medium">Arrangement</th>
+                    <th className="py-2.5 px-3 font-medium">Branches</th>
+                    <th className="py-2.5 px-3 font-medium">Status</th>
+                    <th className="py-2.5 px-3 font-medium text-right">Price</th>
+                    <th className="py-2.5 px-4 font-medium text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
+                  {products.map((product) => (
+                    <tr key={product.id} className="hover:bg-[#F7F4EF]/40">
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={product.imageUrl}
+                            alt={product.imageAlt}
+                            className="w-10 h-11 object-cover bg-[#F7F4EF] border border-[#E9DED3] shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-medium text-[#493D36] leading-tight">
+                              {product.name}
+                              {product.isBestSeller && (
+                                <span className="ml-2 text-[10px] uppercase tracking-[0.12em] text-[#777C68]">
+                                  · Best Seller
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[#6A5E56] line-clamp-1 max-w-md">
+                              {product.shortDescription}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-[#6A5E56] capitalize whitespace-nowrap">
+                        {product.availableBranches.join(', ')}
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <AdminStatusBadge
+                          value={product.isActive ? 'active' : 'inactive'}
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-medium tabular-nums whitespace-nowrap">
+                        {product.priceCentavos > 0
+                          ? formatPhp(product.priceCentavos)
+                          : 'Inquire Now'}
+                      </td>
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyShareUrl(product)}
+                            className="p-1.5 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
+                            aria-label={`Copy share URL for ${product.name}`}
+                            title={`Copy share link (/product/${product.slug})`}
+                          >
+                            {copiedProductId === product.id ? (
+                              <Check className="w-3.5 h-3.5 text-[#777C68]" />
+                            ) : (
+                              <Link2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(product)}
+                            className="p-1.5 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
+                            aria-label={`Edit ${product.name}`}
+                            title="Edit arrangement"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleActive(product)}
+                            className="px-2 py-1 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF] inline-flex items-center gap-1"
+                          >
+                            <Power className="w-3 h-3" />
+                            <span>
+                              {product.isActive ? 'Hide' : 'Show'}
+                            </span>
+                          </button>
+                          {confirmDeleteId === product.id ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(product.id)}
+                              className="px-2 py-1 bg-[#8F4A43] text-white text-xs font-medium"
+                            >
+                              Confirm
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(product.id)}
+                              className="p-1.5 border border-[#E9DED3] text-[#6A5E56] hover:text-[#8F4A43] hover:bg-[#F7F4EF]"
+                              aria-label={`Delete ${product.name}`}
+                              title="Delete arrangement"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
       {/* Add / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div
             className="fixed inset-0 bg-[#493D36]/40"
             onClick={() => setModalOpen(false)}
           />
-          <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[90dvh] overflow-y-auto p-5 sm:p-8 z-10">
-            <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
-              <h2 className="font-serif text-2xl text-[#493D36]">
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[92dvh] overflow-y-auto p-4 sm:p-6 z-10">
+            <div className="flex items-center justify-between border-b border-[#E9DED3] pb-3 mb-4">
+              <h2 className="font-serif text-xl sm:text-2xl text-[#493D36]">
                 {editingId ? 'Edit Arrangement' : 'Add Arrangement'}
               </h2>
               <button
@@ -507,12 +610,12 @@ export function ProductsPage() {
             </div>
 
             {formError && (
-              <div className="mb-4 p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+              <div className="mb-3 p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43]">
                 {formError}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+            <form onSubmit={handleSubmit} className="space-y-3 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
@@ -729,41 +832,47 @@ export function ProductsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Stems Note
-                  </label>
-                  <input
-                    type="text"
-                    value={stemsNote}
-                    onChange={(e) => setStemsNote(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                  />
+              <AdminAccordion
+                compact
+                title="Stems, Wrapping & Dimensions (Optional)"
+                subtitle="Expand to add floral specification notes."
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                      Stems Note
+                    </label>
+                    <input
+                      type="text"
+                      value={stemsNote}
+                      onChange={(e) => setStemsNote(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                      Wrapping Note
+                    </label>
+                    <input
+                      type="text"
+                      value={wrappingNote}
+                      onChange={(e) => setWrappingNote(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                      Dimensions
+                    </label>
+                    <input
+                      type="text"
+                      value={dimensionsNote}
+                      onChange={(e) => setDimensionsNote(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Wrapping Note
-                  </label>
-                  <input
-                    type="text"
-                    value={wrappingNote}
-                    onChange={(e) => setWrappingNote(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Dimensions
-                  </label>
-                  <input
-                    type="text"
-                    value={dimensionsNote}
-                    onChange={(e) => setDimensionsNote(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                  />
-                </div>
-              </div>
+              </AdminAccordion>
 
               <div className="space-y-2 pt-1">
                 <div className="flex flex-wrap gap-6">

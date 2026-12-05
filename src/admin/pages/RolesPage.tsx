@@ -18,6 +18,7 @@ import {
   formatBranchLabel,
   formatShortDate,
 } from '../api/adminClient';
+import { AdminAccordion, AdminRowAccordion } from '../components/AdminAccordion';
 
 interface RolesPageProps {
   currentRole?: StudioRole;
@@ -216,139 +217,140 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3.5">
       {error && (
-        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+        <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43]">
           {error}
         </div>
       )}
 
       {notice && (
-        <div className="p-4 bg-[#EEF2EB] border border-[#C6D1BF] text-sm text-[#493D36] flex items-center gap-2">
+        <div className="p-3 bg-[#EEF2EB] border border-[#C6D1BF] text-xs sm:text-sm text-[#493D36] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#777C68] shrink-0" />
           <span>{notice}</span>
         </div>
       )}
 
-      {/* Role Permissions Guide */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {ROLE_DESCRIPTIONS.map((item) => (
-          <div
-            key={item.role}
-            className="bg-white border border-[#E9DED3] p-4 space-y-1.5"
-          >
-            <div className="flex items-center gap-2">
-              <Shield className="w-3.5 h-3.5 text-[#777C68]" />
-              <p className="text-xs uppercase tracking-[0.16em] font-medium text-[#493D36]">
+      {/* Role Permissions Guide (Compact Accordion) */}
+      <AdminAccordion
+        compact
+        title="Role Permissions Guide"
+        subtitle="Access levels for Super Admin, Admin, Staff, and Customer accounts."
+        rightMeta={
+          <Shield className="w-3.5 h-3.5 text-[#777C68] hidden sm:block" />
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {ROLE_DESCRIPTIONS.map((item) => (
+            <div
+              key={item.role}
+              className="bg-[#FAF8F4] border border-[#E9DED3] p-3 space-y-1"
+            >
+              <p className="text-[11px] uppercase tracking-[0.14em] font-medium text-[#493D36]">
                 {item.label}
               </p>
+              <p className="text-xs text-[#6A5E56] leading-relaxed">
+                {item.summary}
+              </p>
             </div>
-            <p className="text-xs text-[#6A5E56] leading-relaxed">
-              {item.summary}
-            </p>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </AdminAccordion>
 
-      {/* Assign or Pre-Authorize by Email */}
-      <form
-        onSubmit={handleAssignSubmit}
-        className="bg-white border border-[#E9DED3] p-6 space-y-5"
+      {/* Assign or Pre-Authorize by Email (Compact Accordion) */}
+      <AdminAccordion
+        compact
+        title="Assign Studio Role by Email"
+        subtitle="Pre-authorize team members or update existing Clerk accounts."
+        rightMeta={
+          <UserPlus className="w-3.5 h-3.5 text-[#777C68] hidden sm:block" />
+        }
       >
-        <div className="flex items-center gap-2 border-b border-[#E9DED3] pb-3">
-          <UserPlus className="w-4 h-4 text-[#777C68]" />
-          <div>
-            <h2 className="font-serif text-xl text-[#493D36]">
-              Assign Studio Role by Email
-            </h2>
-            <p className="text-xs text-[#6A5E56]">
-              Works for existing Clerk accounts or team emails before they sign
-              up.
-            </p>
-          </div>
-        </div>
+        <form onSubmit={handleAssignSubmit} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                User Email
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                required
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+              />
+            </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1.5">
-              User Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              required
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
-            />
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                Display Name (Optional)
+              </label>
+              <input
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="e.g. Maya Velasco"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                Role
+              </label>
+              <select
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as StudioRole)}
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+              >
+                {canAssignSuperAdmin && (
+                  <option value="super_admin">Super Admin</option>
+                )}
+                <option value="admin">Admin</option>
+                <option value="staff">Staff</option>
+                <option value="customer">Customer (Revoke Admin)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                Branch Scope
+              </label>
+              <select
+                value={assignedBranchId}
+                onChange={(e) =>
+                  setAssignedBranchId(e.target.value as BranchId | '')
+                }
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+              >
+                <option value="">All Batangas Branches</option>
+                <option value="calaca">Calaca Branch</option>
+                <option value="lemery">Lemery Branch</option>
+              </select>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1.5">
-              Display Name (Optional)
-            </label>
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="e.g. Maya Velasco"
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1.5">
-              Role
-            </label>
-            <select
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value as StudioRole)}
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
             >
-              {canAssignSuperAdmin && (
-                <option value="super_admin">Super Admin</option>
-              )}
-              <option value="admin">Admin</option>
-              <option value="staff">Staff</option>
-              <option value="customer">Customer (Revoke Admin)</option>
-            </select>
+              <UserCheck className="w-4 h-4" />
+              <span>
+                {submitting ? 'Saving Role...' : 'Save Role Assignment'}
+              </span>
+            </button>
           </div>
-
-          <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1.5">
-              Branch Scope
-            </label>
-            <select
-              value={assignedBranchId}
-              onChange={(e) =>
-                setAssignedBranchId(e.target.value as BranchId | '')
-              }
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
-            >
-              <option value="">All Batangas Branches</option>
-              <option value="calaca">Calaca Branch</option>
-              <option value="lemery">Lemery Branch</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
-          >
-            <UserCheck className="w-4 h-4" />
-            <span>{submitting ? 'Saving Role...' : 'Save Role Assignment'}</span>
-          </button>
-        </div>
-      </form>
+        </form>
+      </AdminAccordion>
 
       {/* Active Studio Role Assignments */}
       <div className="bg-white border border-[#E9DED3]">
-        <div className="px-6 py-4 border-b border-[#E9DED3] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-3 border-b border-[#E9DED3] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-serif text-xl text-[#493D36]">
+            <h2 className="font-serif text-xl text-[#493D36] leading-tight">
               Team &amp; Role Assignments
             </h2>
             <p className="text-xs text-[#6A5E56]">
@@ -356,75 +358,61 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
               automatically on sign-in.
             </p>
           </div>
-          <span className="text-xs uppercase tracking-[0.14em] text-[#777C68] whitespace-nowrap">
+          <span className="text-[11px] uppercase tracking-[0.14em] text-[#777C68] whitespace-nowrap">
             {roles.length} {roles.length === 1 ? 'account' : 'accounts'}
           </span>
         </div>
 
         {loading ? (
-          <div className="p-6 space-y-3">
+          <div className="p-4 space-y-2.5">
             <div className="h-10 bg-[#F7F4EF] animate-pulse" />
             <div className="h-10 bg-[#F7F4EF] animate-pulse" />
           </div>
         ) : roles.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#6A5E56]">
-            No email roles are assigned in D1 yet. Assign an email above or
-            promote a signed-up client account below.
+          <div className="p-8 text-center text-xs sm:text-sm text-[#6A5E56]">
+            No email roles are assigned in D1 yet. Expand &ldquo;Assign Studio
+            Role by Email&rdquo; above or promote a client account below.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.16em] text-[#6A5E56]">
-                  <th className="py-3 px-6 font-medium">Account</th>
-                  <th className="py-3 px-4 font-medium">Role</th>
-                  <th className="py-3 px-4 font-medium">Branch Scope</th>
-                  <th className="py-3 px-4 font-medium">Assigned By</th>
-                  <th className="py-3 px-6 font-medium text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E9DED3] text-sm">
-                {roles.map((item) => {
-                  const isSelf =
-                    Boolean(currentEmail) &&
-                    item.email.toLowerCase() === currentEmail?.toLowerCase();
-                  const lockedSuperAdmin =
-                    item.role === 'super_admin' && currentRole !== 'super_admin';
-                  const rowDisabled =
-                    Boolean(item.isEnvManaged) ||
-                    isSelf ||
-                    lockedSuperAdmin ||
-                    busyRowId === item.id;
+          <>
+            {/* Mobile & Tablet Accordion Rows */}
+            <div className="lg:hidden divide-y divide-[#E9DED3]">
+              {roles.map((item) => {
+                const isSelf =
+                  Boolean(currentEmail) &&
+                  item.email.toLowerCase() === currentEmail?.toLowerCase();
+                const lockedSuperAdmin =
+                  item.role === 'super_admin' && currentRole !== 'super_admin';
+                const rowDisabled =
+                  Boolean(item.isEnvManaged) ||
+                  isSelf ||
+                  lockedSuperAdmin ||
+                  busyRowId === item.id;
 
-                  return (
-                    <tr key={item.id} className="hover:bg-[#F7F4EF]/40">
-                      <td className="py-3.5 px-6">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-[#493D36]">
+                return (
+                  <AdminRowAccordion
+                    key={item.id}
+                    header={
+                      <div className="space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-[#493D36] truncate">
                             {item.displayName || item.email}
                           </span>
-                          {isSelf && (
-                            <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] bg-[#EEF2EB] text-[#493D36] border border-[#C6D1BF]">
-                              You
-                            </span>
-                          )}
-                          {item.clerkUserId && (
-                            <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] bg-[#F7F4EF] text-[#6A5E56] border border-[#E9DED3]">
-                              Clerk Linked
-                            </span>
-                          )}
-                          {item.isEnvManaged && (
-                            <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] bg-[#F7F4EF] text-[#777C68] border border-[#E9DED3]">
-                              Env Allowlist
-                            </span>
-                          )}
+                          <span className="text-[10px] uppercase tracking-[0.12em] px-1.5 py-0.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] shrink-0">
+                            {roleLabel(item.role)}
+                          </span>
                         </div>
-                        <p className="text-xs text-[#6A5E56] mt-0.5">
+                        <p className="text-[11px] text-[#6A5E56] truncate">
                           {item.email}
                         </p>
-                      </td>
-
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      </div>
+                    }
+                  >
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                          Role
+                        </label>
                         <select
                           aria-label={`Role for ${item.email}`}
                           value={item.role}
@@ -435,7 +423,7 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
                               e.target.value as StudioRole
                             )
                           }
-                          className="px-2.5 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-xs text-[#493D36] focus:outline-none focus:border-[#777C68] disabled:opacity-60"
+                          className="w-full px-2 py-1.5 bg-white border border-[#E9DED3] text-xs text-[#493D36] disabled:opacity-60"
                         >
                           {(canAssignSuperAdmin ||
                             item.role === 'super_admin') && (
@@ -445,9 +433,11 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
                           <option value="staff">Staff</option>
                           <option value="customer">Customer</option>
                         </select>
-                      </td>
-
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                          Branch
+                        </label>
                         <select
                           aria-label={`Branch for ${item.email}`}
                           value={item.assignedBranchId ?? ''}
@@ -462,142 +452,321 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
                               e.target.value as BranchId | ''
                             )
                           }
-                          className="px-2.5 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-xs text-[#493D36] focus:outline-none focus:border-[#777C68] disabled:opacity-60"
+                          className="w-full px-2 py-1.5 bg-white border border-[#E9DED3] text-xs text-[#493D36] disabled:opacity-60"
                         >
                           <option value="">All Branches</option>
                           <option value="calaca">Calaca</option>
                           <option value="lemery">Lemery</option>
                         </select>
-                      </td>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="text-[11px] text-[#6A5E56]">
+                        By: {item.invitedByEmail || 'Studio'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={rowDisabled}
+                        onClick={() => handleRemoveRole(item)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-[#8F4A43] bg-white border border-[#E2B9B4] disabled:opacity-40"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </AdminRowAccordion>
+                );
+              })}
+            </div>
 
-                      <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
-                        {item.invitedByEmail || 'Studio'}
-                      </td>
+            {/* Desktop Compact Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                    <th className="py-2.5 px-4 font-medium">Account</th>
+                    <th className="py-2.5 px-3 font-medium">Role</th>
+                    <th className="py-2.5 px-3 font-medium">Branch Scope</th>
+                    <th className="py-2.5 px-3 font-medium">Assigned By</th>
+                    <th className="py-2.5 px-4 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
+                  {roles.map((item) => {
+                    const isSelf =
+                      Boolean(currentEmail) &&
+                      item.email.toLowerCase() === currentEmail?.toLowerCase();
+                    const lockedSuperAdmin =
+                      item.role === 'super_admin' &&
+                      currentRole !== 'super_admin';
+                    const rowDisabled =
+                      Boolean(item.isEnvManaged) ||
+                      isSelf ||
+                      lockedSuperAdmin ||
+                      busyRowId === item.id;
 
-                      <td className="py-3.5 px-6 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          disabled={rowDisabled}
-                          onClick={() => handleRemoveRole(item)}
-                          title={
-                            item.isEnvManaged
-                              ? 'Managed via CLERK_ADMIN_EMAILS environment variable'
-                              : isSelf
-                                ? 'You cannot remove your own active access'
-                                : 'Remove role assignment'
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[#8F4A43] hover:bg-[#FDF5F4] border border-transparent hover:border-[#E2B9B4] disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Remove</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    return (
+                      <tr key={item.id} className="hover:bg-[#F7F4EF]/40">
+                        <td className="py-2.5 px-4">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-[#493D36]">
+                              {item.displayName || item.email}
+                            </span>
+                            {isSelf && (
+                              <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] bg-[#EEF2EB] text-[#493D36] border border-[#C6D1BF]">
+                                You
+                              </span>
+                            )}
+                            {item.clerkUserId && (
+                              <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] bg-[#F7F4EF] text-[#6A5E56] border border-[#E9DED3]">
+                                Clerk
+                              </span>
+                            )}
+                            {item.isEnvManaged && (
+                              <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] bg-[#F7F4EF] text-[#777C68] border border-[#E9DED3]">
+                                Env
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#6A5E56]">
+                            {item.email}
+                          </p>
+                        </td>
+
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <select
+                            aria-label={`Role for ${item.email}`}
+                            value={item.role}
+                            disabled={rowDisabled}
+                            onChange={(e) =>
+                              handleInlineRoleChange(
+                                item,
+                                e.target.value as StudioRole
+                              )
+                            }
+                            className="px-2 py-1 bg-[#F7F4EF] border border-[#E9DED3] text-xs text-[#493D36] focus:outline-none focus:border-[#777C68] disabled:opacity-60"
+                          >
+                            {(canAssignSuperAdmin ||
+                              item.role === 'super_admin') && (
+                              <option value="super_admin">Super Admin</option>
+                            )}
+                            <option value="admin">Admin</option>
+                            <option value="staff">Staff</option>
+                            <option value="customer">Customer</option>
+                          </select>
+                        </td>
+
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <select
+                            aria-label={`Branch for ${item.email}`}
+                            value={item.assignedBranchId ?? ''}
+                            disabled={
+                              Boolean(item.isEnvManaged) ||
+                              lockedSuperAdmin ||
+                              busyRowId === item.id
+                            }
+                            onChange={(e) =>
+                              handleInlineBranchChange(
+                                item,
+                                e.target.value as BranchId | ''
+                              )
+                            }
+                            className="px-2 py-1 bg-[#F7F4EF] border border-[#E9DED3] text-xs text-[#493D36] focus:outline-none focus:border-[#777C68] disabled:opacity-60"
+                          >
+                            <option value="">All Branches</option>
+                            <option value="calaca">Calaca</option>
+                            <option value="lemery">Lemery</option>
+                          </select>
+                        </td>
+
+                        <td className="py-2.5 px-3 text-xs text-[#6A5E56] whitespace-nowrap">
+                          {item.invitedByEmail || 'Studio'}
+                        </td>
+
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={rowDisabled}
+                            onClick={() => handleRemoveRole(item)}
+                            title={
+                              item.isEnvManaged
+                                ? 'Managed via CLERK_ADMIN_EMAILS environment variable'
+                                : isSelf
+                                  ? 'You cannot remove your own active access'
+                                  : 'Remove role assignment'
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs text-[#8F4A43] hover:bg-[#FDF5F4] border border-transparent hover:border-[#E2B9B4] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
-      {/* Signed-Up Client Accounts (Quick Promote) */}
-      <div className="bg-white border border-[#E9DED3]">
-        <div className="px-6 py-4 border-b border-[#E9DED3] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#777C68]" />
-            <div>
-              <h2 className="font-serif text-xl text-[#493D36]">
-                Registered Storefront Accounts
-              </h2>
-              <p className="text-xs text-[#6A5E56]">
-                Customers who signed up or placed orders without a staff role
-                yet. Promote any account in one click.
-              </p>
-            </div>
+      {/* Signed-Up Client Accounts (Quick Promote Accordion) */}
+      <AdminAccordion
+        compact
+        title="Registered Storefront Accounts"
+        subtitle="Promote signed-up clients or order records to Staff or Admin in one click."
+        rightMeta={
+          <div className="flex items-center gap-1.5 text-[11px] text-[#6A5E56]">
+            <Users className="w-3.5 h-3.5 text-[#777C68] hidden sm:block" />
+            <span className="tabular-nums">{unassignedCustomers.length}</span>
           </div>
-        </div>
-
+        }
+        contentClassName="p-0"
+      >
         {loading ? (
-          <div className="p-6 h-20 bg-[#F7F4EF]/40 animate-pulse" />
+          <div className="p-4 h-16 bg-[#F7F4EF]/40 animate-pulse" />
         ) : unassignedCustomers.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#6A5E56]">
+          <div className="p-6 text-center text-xs sm:text-sm text-[#6A5E56]">
             All synced storefront accounts already have assigned roles, or no
             additional customer accounts have signed up yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.16em] text-[#6A5E56]">
-                  <th className="py-3 px-6 font-medium">Customer</th>
-                  <th className="py-3 px-4 font-medium">Auth Status</th>
-                  <th className="py-3 px-4 font-medium">Preferred Branch</th>
-                  <th className="py-3 px-4 font-medium">Joined</th>
-                  <th className="py-3 px-6 font-medium text-right">
-                    Quick Promote
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E9DED3] text-sm">
-                {unassignedCustomers.map((customer) => (
-                  <tr key={customer.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6 whitespace-nowrap">
-                      <p className="font-medium text-[#493D36]">
+          <>
+            {/* Mobile & Tablet Accordion Rows */}
+            <div className="lg:hidden divide-y divide-[#E9DED3]">
+              {unassignedCustomers.map((customer) => (
+                <AdminRowAccordion
+                  key={customer.id}
+                  header={
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium text-[#493D36] truncate">
                         {customer.name}
                       </p>
-                      <p className="text-xs text-[#6A5E56]">{customer.email}</p>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
+                      <p className="text-[11px] text-[#6A5E56] truncate">
+                        {customer.email}
+                      </p>
+                    </div>
+                  }
+                >
+                  <div className="flex items-center justify-between text-[11px] text-[#6A5E56]">
+                    <span>
                       {customer.clerkUserId ? 'Clerk Account' : 'Order Record'}
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
-                      {customer.preferredBranchId
-                        ? formatBranchLabel(customer.preferredBranchId)
-                        : '—'}
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
-                      {formatShortDate(customer.createdAt)}
-                    </td>
-                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busyRowId === customer.id}
-                          onClick={() => handleQuickPromote(customer, 'staff')}
-                          className="px-3 py-1.5 border border-[#E9DED3] bg-[#F7F4EF] text-xs text-[#493D36] hover:border-[#493D36] disabled:opacity-50 transition-colors"
-                        >
-                          Make Staff
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyRowId === customer.id}
-                          onClick={() => handleQuickPromote(customer, 'admin')}
-                          className="px-3 py-1.5 bg-[#493D36] text-xs text-white hover:bg-[#3A302A] disabled:opacity-50 transition-colors"
-                        >
-                          Make Admin
-                        </button>
-                        {canAssignSuperAdmin && (
+                    </span>
+                    <span>Joined {formatShortDate(customer.createdAt)}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={busyRowId === customer.id}
+                      onClick={() => handleQuickPromote(customer, 'staff')}
+                      className="px-2.5 py-1.5 border border-[#E9DED3] bg-white text-xs text-[#493D36] disabled:opacity-50"
+                    >
+                      Make Staff
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyRowId === customer.id}
+                      onClick={() => handleQuickPromote(customer, 'admin')}
+                      className="px-2.5 py-1.5 bg-[#493D36] text-xs text-white disabled:opacity-50"
+                    >
+                      Make Admin
+                    </button>
+                    {canAssignSuperAdmin && (
+                      <button
+                        type="button"
+                        disabled={busyRowId === customer.id}
+                        onClick={() =>
+                          handleQuickPromote(customer, 'super_admin')
+                        }
+                        className="px-2.5 py-1.5 bg-[#777C68] text-xs text-white disabled:opacity-50"
+                      >
+                        Super Admin
+                      </button>
+                    )}
+                  </div>
+                </AdminRowAccordion>
+              ))}
+            </div>
+
+            {/* Desktop Compact Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                    <th className="py-2.5 px-4 font-medium">Customer</th>
+                    <th className="py-2.5 px-3 font-medium">Auth Status</th>
+                    <th className="py-2.5 px-3 font-medium">Preferred Branch</th>
+                    <th className="py-2.5 px-3 font-medium">Joined</th>
+                    <th className="py-2.5 px-4 font-medium text-right">
+                      Quick Promote
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
+                  {unassignedCustomers.map((customer) => (
+                    <tr key={customer.id} className="hover:bg-[#F7F4EF]/40">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <p className="font-medium text-[#493D36]">
+                          {customer.name}
+                        </p>
+                        <p className="text-[11px] text-[#6A5E56]">
+                          {customer.email}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-[#6A5E56] whitespace-nowrap">
+                        {customer.clerkUserId
+                          ? 'Clerk Account'
+                          : 'Order Record'}
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-[#6A5E56] whitespace-nowrap">
+                        {customer.preferredBranchId
+                          ? formatBranchLabel(customer.preferredBranchId)
+                          : '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-[#6A5E56] whitespace-nowrap">
+                        {formatShortDate(customer.createdAt)}
+                      </td>
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             disabled={busyRowId === customer.id}
-                            onClick={() =>
-                              handleQuickPromote(customer, 'super_admin')
-                            }
-                            className="px-3 py-1.5 bg-[#777C68] text-xs text-white hover:bg-[#646957] disabled:opacity-50 transition-colors"
+                            onClick={() => handleQuickPromote(customer, 'staff')}
+                            className="px-2.5 py-1 border border-[#E9DED3] bg-[#F7F4EF] text-xs text-[#493D36] hover:border-[#493D36] disabled:opacity-50 transition-colors"
                           >
-                            Super Admin
+                            Make Staff
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                          <button
+                            type="button"
+                            disabled={busyRowId === customer.id}
+                            onClick={() => handleQuickPromote(customer, 'admin')}
+                            className="px-2.5 py-1 bg-[#493D36] text-xs text-white hover:bg-[#3A302A] disabled:opacity-50 transition-colors"
+                          >
+                            Make Admin
+                          </button>
+                          {canAssignSuperAdmin && (
+                            <button
+                              type="button"
+                              disabled={busyRowId === customer.id}
+                              onClick={() =>
+                                handleQuickPromote(customer, 'super_admin')
+                              }
+                              className="px-2.5 py-1 bg-[#777C68] text-xs text-white hover:bg-[#646957] disabled:opacity-50 transition-colors"
+                            >
+                              Super Admin
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-      </div>
+      </AdminAccordion>
     </div>
   );
 }

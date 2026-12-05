@@ -16,6 +16,14 @@ import { useAppAuth } from '../auth/ClerkAuthContext';
 import { formatPhp, formatProductPrice } from '../data/sampleStorefrontData';
 import type { BagItem, BranchInfo } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
+import {
+  buildSubmittedInquiryNotes,
+  formatInquiryFulfillmentLabel,
+  getInquiryNotesTemplate,
+  switchInquiryNotesTemplate,
+  type InquiryFulfillmentOption,
+} from '../utils/inquiryNotesTemplate';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface BagDrawerProps {
   open: boolean;
@@ -126,12 +134,18 @@ export function BagDrawer({
   const [customerName, setCustomerName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [fulfillmentOption, setFulfillmentOption] =
+    useState<InquiryFulfillmentOption>('delivery');
   const [occasion, setOccasion] = useState('Bouquet Reservation');
   const [preferredDate, setPreferredDate] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() =>
+    getInquiryNotesTemplate('delivery')
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (!open) return;
@@ -208,7 +222,7 @@ export function BagDrawer({
           phone: phone.trim(),
           occasion,
           preferredDate,
-          message: trimmedMessage,
+          message: buildSubmittedInquiryNotes(fulfillmentOption, trimmedMessage),
           items: items.map(({ product, quantity }) => ({
             name: product.name,
             quantity,
@@ -233,7 +247,7 @@ export function BagDrawer({
       }
 
       setSubmittedRef(payload.inquiryId?.slice(0, 8).toUpperCase() ?? null);
-      setMessage('');
+      setMessage(getInquiryNotesTemplate(fulfillmentOption));
       setView('submitted');
       onInquirySubmitted?.();
     } catch (err) {
@@ -272,11 +286,12 @@ export function BagDrawer({
     if (customerName.trim()) details.push(`Name: ${customerName.trim()}`);
     if (email.trim()) details.push(`Email: ${email.trim()}`);
     if (phone.trim()) details.push(`Mobile: ${phone.trim()}`);
+    details.push(`Fulfillment: ${formatInquiryFulfillmentLabel(fulfillmentOption)}`);
     if (occasion.trim()) details.push(`Occasion: ${occasion.trim()}`);
     if (preferredDate.trim()) {
       details.push(`Preferred Date: ${preferredDate.trim()}`);
     }
-    if (message.trim()) details.push(`Notes: ${message.trim()}`);
+    if (message.trim()) details.push(`Notes:\n${message.trim()}`);
 
     if (details.length > 0) {
       lines.push('');
@@ -447,7 +462,7 @@ export function BagDrawer({
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between mt-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
                           <div className="inline-flex items-center border border-[#E9DED3] bg-[#FFFFFF]">
                             <button
                               type="button"
@@ -489,7 +504,7 @@ export function BagDrawer({
               )}
             </div>
 
-            <div className="px-5 sm:px-6 py-5 sm:py-6 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-4">
+            <div className="px-5 sm:px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:py-6 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[16px] text-[#493D36]">
                 <span>Estimated Subtotal</span>
                 <span className="font-medium tabular-nums">
@@ -606,21 +621,43 @@ export function BagDrawer({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                  Occasion
-                </label>
-                <select
-                  value={occasion}
-                  onChange={(e) => setOccasion(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
-                >
-                  {OCCASION_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="min-w-0">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Fulfillment
+                  </label>
+                  <select
+                    value={fulfillmentOption}
+                    onChange={(e) => {
+                      const next = e.target.value as InquiryFulfillmentOption;
+                      setFulfillmentOption(next);
+                      setMessage((prev) =>
+                        switchInquiryNotesTemplate(prev, next)
+                      );
+                    }}
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                  >
+                    <option value="delivery">Delivery</option>
+                    <option value="pickup">Pickup</option>
+                  </select>
+                </div>
+
+                <div className="min-w-0">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Occasion
+                  </label>
+                  <select
+                    value={occasion}
+                    onChange={(e) => setOccasion(e.target.value)}
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                  >
+                    {OCCASION_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div>
@@ -628,17 +665,16 @@ export function BagDrawer({
                   Delivery / Card Notes {items.length === 0 ? '*' : ''}
                 </label>
                 <textarea
-                  rows={3}
+                  rows={fulfillmentOption === 'delivery' ? 5 : 4}
                   required={items.length === 0}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Delivery address in Batangas, pickup time, card message, or custom stem requests..."
-                  className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                  className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] leading-relaxed focus:outline-none focus:border-[#493D36]"
                 />
               </div>
             </div>
 
-            <div className="px-5 sm:px-6 py-5 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-2.5">
+            <div className="px-5 sm:px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-2.5">
               <button
                 type="submit"
                 disabled={submitting}

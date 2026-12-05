@@ -15,6 +15,12 @@ import type {
   Product,
 } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
+import {
+  buildSubmittedInquiryNotes,
+  getInquiryNotesTemplate,
+  switchInquiryNotesTemplate,
+  type InquiryFulfillmentOption,
+} from '../utils/inquiryNotesTemplate';
 
 interface ShopCollectionViewProps {
   products: Product[];
@@ -91,13 +97,13 @@ export function ShopCollectionView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-1.5 gap-y-8 sm:gap-x-2 sm:gap-y-10 lg:gap-x-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-4 sm:gap-y-10 lg:gap-x-4">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group flex flex-col">
               <button
                 type="button"
                 onClick={() => onViewProduct(product)}
-                className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 border border-[#E9DED3] mb-4 text-left"
+                className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 border border-[#E9DED3] mb-3.5 sm:mb-4 text-left"
                 aria-label={`View ${product.name}`}
               >
                 <EditorialImage
@@ -112,7 +118,7 @@ export function ShopCollectionView({
                   <h2 className="font-serif text-[19px] sm:text-[23px] lg:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
                     {product.name}
                   </h2>
-                  <p className="text-[13px] sm:text-[15px] leading-[1.55] sm:leading-[1.6] text-[#493D36]/75 mb-3">
+                  <p className="text-[13px] sm:text-[15px] leading-[1.55] sm:leading-[1.6] text-[#493D36]/75 mb-3 line-clamp-2">
                     {product.shortDescription}
                   </p>
                 </div>
@@ -162,22 +168,22 @@ export function OccasionsPageView({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           {occasions.map((occasion) => (
             <div
               key={occasion.id}
               className="group grid grid-cols-1 sm:grid-cols-12 border border-[#E9DED3] bg-[#FFFFFF]/60 overflow-hidden"
             >
-              <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto overflow-hidden bg-[#E9DED3]">
+              <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto sm:min-h-[220px] overflow-hidden bg-[#E9DED3]">
                 <EditorialImage
                   src={occasion.imageSrc}
                   alt={occasion.imageAlt}
                   className={`w-full h-full object-cover transition-transform duration-500 ${occasion.cropClassName}`}
                 />
               </div>
-              <div className="sm:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="sm:col-span-7 p-5 sm:p-6 xl:p-8 flex flex-col justify-between gap-5">
                 <div>
-                  <h2 className="font-serif text-[30px] sm:text-[32px] font-normal text-[#493D36] mb-2">
+                  <h2 className="font-serif text-[28px] sm:text-[30px] xl:text-[32px] font-normal text-[#493D36] mb-2">
                     {occasion.title}
                   </h2>
                   <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
@@ -281,9 +287,13 @@ export function ContactView({
   const [customerName, setCustomerName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState(defaultPhone);
+  const [fulfillmentOption, setFulfillmentOption] =
+    useState<InquiryFulfillmentOption>('delivery');
   const [occasion, setOccasion] = useState('Bouquet Reservation');
   const [preferredDate, setPreferredDate] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() =>
+    getInquiryNotesTemplate('delivery')
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
@@ -324,7 +334,7 @@ export function ContactView({
           phone: phone.trim(),
           occasion,
           preferredDate,
-          message: message.trim(),
+          message: buildSubmittedInquiryNotes(fulfillmentOption, message),
         }),
       });
       const ct = response.headers.get('Content-Type') ?? '';
@@ -342,7 +352,7 @@ export function ContactView({
       }
 
       setSubmittedRef(payload.inquiryId?.slice(0, 8).toUpperCase() ?? 'SENT');
-      setMessage('');
+      setMessage(getInquiryNotesTemplate(fulfillmentOption));
       onInquirySubmitted?.();
     } catch (err) {
       setSubmitError(
@@ -486,15 +496,15 @@ export function ContactView({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Studio Branch *
                   </label>
                   <select
                     value={branchId}
                     onChange={(e) => setBranchId(e.target.value as BranchId)}
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   >
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -503,14 +513,33 @@ export function ContactView({
                     ))}
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Fulfillment
+                  </label>
+                  <select
+                    value={fulfillmentOption}
+                    onChange={(e) => {
+                      const next = e.target.value as InquiryFulfillmentOption;
+                      setFulfillmentOption(next);
+                      setMessage((prev) =>
+                        switchInquiryNotesTemplate(prev, next)
+                      );
+                    }}
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  >
+                    <option value="delivery">Delivery</option>
+                    <option value="pickup">Pickup</option>
+                  </select>
+                </div>
+                <div className="min-w-0 sm:col-span-1 lg:col-span-2 xl:col-span-1">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Occasion
                   </label>
                   <select
                     value={occasion}
                     onChange={(e) => setOccasion(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   >
                     {CONTACT_OCCASIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -522,7 +551,7 @@ export function ContactView({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Your Name *
                   </label>
@@ -532,10 +561,10 @@ export function ContactView({
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Full name"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Email Address *
                   </label>
@@ -545,7 +574,7 @@ export function ContactView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   />
                 </div>
               </div>
@@ -578,15 +607,14 @@ export function ContactView({
 
               <div>
                 <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                  Floral Notes or Delivery Details *
+                  Delivery / Card Notes *
                 </label>
                 <textarea
-                  rows={3}
+                  rows={fulfillmentOption === 'delivery' ? 5 : 4}
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Share bouquet preferences, delivery barangay/municipality, or event timing..."
-                  className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] leading-relaxed"
                 />
               </div>
 

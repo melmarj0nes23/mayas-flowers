@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { PolicyDocumentType } from '../types/storefront';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface PolicyModalProps {
   documentType: PolicyDocumentType | null;
@@ -41,6 +42,8 @@ const POLICY_CONTENT: Record<
 };
 
 export function PolicyModal({ documentType, onClose }: PolicyModalProps) {
+  useBodyScrollLock(Boolean(documentType));
+
   useEffect(() => {
     if (!documentType) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,12 +77,12 @@ export function PolicyModal({ documentType, onClose }: PolicyModalProps) {
           <X className="w-5 h-5 stroke-[1.4]" aria-hidden="true" />
         </button>
 
-        <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68] mb-2">
+        <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68] mb-2 pr-10">
           {doc.subtitle}
         </p>
         <h2
           id="policy-modal-title"
-          className="font-serif text-[34px] font-normal text-[#493D36] mb-6"
+          className="font-serif text-[28px] sm:text-[34px] font-normal leading-tight text-[#493D36] mb-6 pr-10"
         >
           {doc.title}
         </h2>

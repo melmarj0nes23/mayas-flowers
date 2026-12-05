@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   CreditCard,
   ExternalLink,
@@ -67,6 +67,20 @@ export function AdminLayout({
 }: AdminLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const visibleNavItems = NAV_ITEMS.filter(
     (item) => !item.adminOnly || currentRole !== 'staff'
   );
@@ -89,22 +103,22 @@ export function AdminLayout({
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-[#E9DED3]">
-      <div className="px-6 py-5 border-b border-[#E9DED3] flex items-center justify-between">
+      <div className="px-4 py-3.5 border-b border-[#E9DED3] flex items-center justify-between gap-2">
         <a
           href="/admin"
           onClick={(e) => handleNavClick(e, 'overview')}
-          className="flex items-center gap-3 min-w-0"
+          className="flex items-center gap-2.5 min-w-0"
         >
           <img
             src="/assets/maya-logo.png"
             alt="Maya's Flower Shop"
-            className="w-10 h-10 rounded-full object-cover shrink-0"
+            className="w-8 h-8 rounded-full object-cover shrink-0"
           />
           <div className="min-w-0">
-            <p className="font-serif text-xl text-[#493D36] leading-tight truncate">
+            <p className="font-serif text-lg text-[#493D36] leading-tight truncate">
               Maya&apos;s Studio
             </p>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#777C68]">
               Admin Workspace
             </p>
           </div>
@@ -119,7 +133,10 @@ export function AdminLayout({
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Admin sections">
+      <nav
+        className="flex-1 px-2.5 py-2.5 space-y-0.5 overflow-y-auto"
+        aria-label="Admin sections"
+      >
         {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.id === activeSection;
@@ -129,27 +146,27 @@ export function AdminLayout({
               key={item.id}
               href={href}
               onClick={(e) => handleNavClick(e, item.id)}
-              className={`flex items-center gap-3 px-3.5 py-2.5 text-[15px] transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-2 text-sm transition-colors ${
                 isActive
                   ? 'bg-[#F7F4EF] text-[#493D36] font-medium border-l-2 border-[#777C68]'
                   : 'text-[#6A5E56] hover:text-[#493D36] hover:bg-[#F7F4EF]/60 border-l-2 border-transparent'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
             </a>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-[#E9DED3] space-y-2">
+      <div className="p-3 border-t border-[#E9DED3] space-y-1.5">
         {(currentEmail || currentRole) && (
-          <div className="px-3 py-2 bg-[#F7F4EF]/70 border border-[#E9DED3] mb-1">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-[#777C68]">
+          <div className="px-2.5 py-1.5 bg-[#F7F4EF]/70 border border-[#E9DED3]">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-[#777C68]">
               {formatRoleTitle(currentRole)}
             </p>
             {currentEmail && (
-              <p className="text-xs text-[#493D36] truncate mt-0.5">
+              <p className="text-[11px] text-[#493D36] truncate">
                 {currentEmail}
               </p>
             )}
@@ -163,17 +180,17 @@ export function AdminLayout({
               onNavigateStorefront();
             }
           }}
-          className="flex items-center justify-between px-3 py-2 text-sm text-[#493D36] bg-[#F7F4EF] hover:bg-[#E9DED3]/60 transition-colors"
+          className="flex items-center justify-between px-2.5 py-1.5 text-xs text-[#493D36] bg-[#F7F4EF] hover:bg-[#E9DED3]/60 transition-colors"
         >
           <span>View Storefront</span>
-          <ExternalLink className="w-4 h-4 text-[#6A5E56]" />
+          <ExternalLink className="w-3.5 h-3.5 text-[#6A5E56]" />
         </a>
         <button
           type="button"
           onClick={onSignOut}
-          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[#6A5E56] hover:text-[#8F4A43] transition-colors"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[#6A5E56] hover:text-[#8F4A43] transition-colors"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
         </button>
       </div>
@@ -183,18 +200,18 @@ export function AdminLayout({
   return (
     <div className="min-h-screen bg-[#F7F4EF] text-[#493D36] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-56 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Overlay Drawer */}
+      {/* Mobile & Tablet Overlay Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-[#493D36]/35"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] h-dvh z-10">
+          <aside className="relative w-64 max-w-[82vw] h-dvh z-10">
             {sidebarContent}
           </aside>
         </div>
@@ -202,28 +219,28 @@ export function AdminLayout({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] px-4 sm:px-8 py-4">
-          <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] px-3 sm:px-6 py-2.5 sm:py-3">
+          <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 bg-white border border-[#E9DED3] text-[#493D36] shrink-0"
+                className="lg:hidden p-1.5 bg-white border border-[#E9DED3] text-[#493D36] shrink-0"
                 aria-label="Open admin menu"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-4 h-4" />
               </button>
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68]">
+                <p className="hidden sm:block text-[10px] uppercase tracking-[0.16em] text-[#777C68] leading-none mb-0.5">
                   Maya&apos;s Flower Shop
                 </p>
-                <h1 className="font-serif text-2xl sm:text-3xl text-[#493D36] leading-tight truncate">
+                <h1 className="font-serif text-xl sm:text-2xl text-[#493D36] leading-tight truncate">
                   {activeNav.label}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="shrink-0">
               <label className="sr-only" htmlFor="admin-branch-filter">
                 Filter by branch
               </label>
@@ -233,9 +250,9 @@ export function AdminLayout({
                 onChange={(e) =>
                   onChangeBranch(e.target.value as BranchId | 'all')
                 }
-                className="w-full sm:w-auto px-3.5 py-2 bg-white border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+                className="px-2.5 sm:px-3 py-1.5 bg-white border border-[#E9DED3] text-xs sm:text-sm text-[#493D36] focus:outline-none focus:border-[#777C68] max-w-[160px] sm:max-w-none"
               >
-                <option value="all">All Batangas Branches</option>
+                <option value="all">All Branches</option>
                 <option value="calaca">Calaca Branch</option>
                 <option value="lemery">Lemery Branch</option>
               </select>
@@ -243,8 +260,8 @@ export function AdminLayout({
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8">
-          <div className="max-w-[1520px] mx-auto">{children}</div>
+        <main className="flex-1 px-3 sm:px-6 py-3.5 sm:py-5">
+          <div className="max-w-[1440px] mx-auto">{children}</div>
         </main>
       </div>
     </div>

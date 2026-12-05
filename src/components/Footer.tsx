@@ -11,9 +11,9 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
   return (
     <footer className="bg-[#E9DED3]/70 text-[#493D36] border-t border-[#C9AFA3]/40">
       <div className="max-w-[1520px] lg:max-w-[1580px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 py-16 lg:py-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 text-center sm:text-left">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-8 text-center sm:text-left">
           {/* Brand Column */}
-          <div className="lg:col-span-4 pr-0 lg:pr-8">
+          <div className="sm:col-span-2 lg:col-span-4 pr-0 lg:pr-8">
             <a
               href={ROUTE_REGISTRY.home.path}
               onClick={(e) => {
@@ -193,11 +193,11 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
           </div>
 
           {/* Branch Information */}
-          <div className="lg:col-span-4">
+          <div className="sm:col-span-2 lg:col-span-4">
             <h3 className="text-[12px] tracking-[0.16em] uppercase text-[#777C68] mb-4">
               Our Branches
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {branches.map((branch) => (
                 <div key={branch.id} className="text-[14px] leading-[1.65] text-[#493D36]/80">
                   <p className="font-medium text-[#493D36] mb-1">{branch.name}</p>

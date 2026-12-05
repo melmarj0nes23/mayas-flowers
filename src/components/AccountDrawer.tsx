@@ -3,6 +3,7 @@ import { LogOut, MapPin, ShoppingBag, User, X } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
 import type { BranchId, BranchInfo, StorefrontRoute } from '../types/storefront';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface AccountDrawerProps {
   open: boolean;
@@ -26,6 +27,8 @@ export function AccountDrawer({
   onClose,
 }: AccountDrawerProps) {
   const { isSignedIn, user, signOut } = useAppAuth();
+
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +55,7 @@ export function AccountDrawer({
       onClick={onClose}
     >
       <aside
-        className="w-full max-w-md h-dvh bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between p-5 sm:p-8 overflow-y-auto"
+        className="w-full max-w-md h-dvh bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between p-5 sm:p-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
         <div>

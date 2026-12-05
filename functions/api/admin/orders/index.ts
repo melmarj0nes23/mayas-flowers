@@ -80,6 +80,12 @@ export const onRequestGet: PagesFunction = async (context) => {
   });
 };
 
+const VALID_TIME_SLOTS = new Set([
+  '8:00 AM - 12:00 PM',
+  '1:00 PM - 4:00 PM',
+]);
+const VALID_PAYMENT_METHODS = new Set(['cash', 'gcash', 'bank_transfer']);
+
 export const onRequestPost: PagesFunction = async (context) => {
   const db = requireDb(context.env);
   if (!db) {
@@ -98,8 +104,13 @@ export const onRequestPost: PagesFunction = async (context) => {
     fulfillmentType?: unknown;
     deliveryAddress?: unknown;
     scheduledDate?: unknown;
+    scheduledTimeSlot?: unknown;
     cardMessage?: unknown;
     deliveryFeeCentavos?: unknown;
+    amountCentavos?: unknown;
+    customTotalCentavos?: unknown;
+    paymentStatus?: unknown;
+    paymentMethod?: unknown;
     notes?: unknown;
     items?: unknown;
   }>(context.request);
@@ -127,6 +138,11 @@ export const onRequestPost: PagesFunction = async (context) => {
       ? cleanNullableString(body.deliveryAddress, 400)
       : null;
   const scheduledDate = cleanString(body.scheduledDate, 40);
+  const rawTimeSlot = cleanString(body.scheduledTimeSlot, 40);
+  const scheduledTimeSlot =
+    fulfillmentType !== 'walk_in' && VALID_TIME_SLOTS.has(rawTimeSlot)
+      ? rawTimeSlot
+      : null;
   const cardMessage = cleanNullableString(body.cardMessage, 600);
   const notes = cleanNullableString(body.notes, 800);
 
@@ -141,6 +157,36 @@ export const onRequestPost: PagesFunction = async (context) => {
   if (rawFee === null) {
     return jsonError('Invalid delivery fee centavos.', 400);
   }
+
+  const enteredAmountCentavos =
+    body.amountCentavos !== undefined && body.amountCentavos !== null
+      ? sanitizeCentavos(body.amountCentavos)
+      : 0;
+  if (enteredAmountCentavos === null) {
+    return jsonError('Invalid payment amount.', 400);
+  }
+
+  const enteredCustomTotalCentavos =
+    body.customTotalCentavos !== undefined && body.customTotalCentavos !== null
+      ? sanitizeCentavos(body.customTotalCentavos)
+      : 0;
+  if (enteredCustomTotalCentavos === null) {
+    return jsonError('Invalid custom order total.', 400);
+  }
+
+  const requestedPaymentStatus: 'unpaid' | 'partially_paid' | 'paid' =
+    body.paymentStatus === 'paid'
+      ? 'paid'
+      : body.paymentStatus === 'partially_paid' ||
+          body.paymentStatus === 'partial'
+        ? 'partially_paid'
+        : 'unpaid';
+
+  const paymentMethod: 'cash' | 'gcash' | 'bank_transfer' | null =
+    typeof body.paymentMethod === 'string' &&
+    VALID_PAYMENT_METHODS.has(body.paymentMethod)
+      ? (body.paymentMethod as 'cash' | 'gcash' | 'bank_transfer')
+      : null;
 
   const rawItems = Array.isArray(body.items)
     ? (body.items as OrderItemInput[])
@@ -158,7 +204,6 @@ export const onRequestPost: PagesFunction = async (context) => {
     const productId = cleanNullableString(rawItem.productId, 120);
     const customName = cleanString(rawItem.productNameSnapshot, 180);
 
-    // Skip blank/unselected item rows from admin drafts
     if (!productId && !customName) {
       continue;
     }
@@ -202,11 +247,50 @@ export const onRequestPost: PagesFunction = async (context) => {
     }
   }
 
-  const subtotalCentavos = resolvedItems.reduce(
+  const itemsSubtotalCentavos = resolvedItems.reduce(
     (sum, item) => sum + item.lineTotalCentavos,
     0
   );
-  const totalCentavos = subtotalCentavos + rawFee;
+  const catalogTotalCentavos = itemsSubtotalCentavos + rawFee;
+
+  let totalCentavos = catalogTotalCentavos;
+  let subtotalCentavos = itemsSubtotalCentavos;
+  let amountPaidCentavos = 0;
+  let balanceDueCentavos = 0;
+  let finalPaymentStatus: 'unpaid' | 'partially_paid' | 'paid' =
+    requestedPaymentStatus;
+
+  if (requestedPaymentStatus === 'paid') {
+    const paidTotal =
+      enteredAmountCentavos > 0 ? enteredAmountCentavos : catalogTotalCentavos;
+    totalCentavos = paidTotal;
+    subtotalCentavos = Math.max(0, totalCentavos - rawFee);
+    amountPaidCentavos = paidTotal;
+    balanceDueCentavos = 0;
+    finalPaymentStatus = 'paid';
+  } else if (requestedPaymentStatus === 'partially_paid') {
+    amountPaidCentavos = enteredAmountCentavos;
+    const baseTotal =
+      catalogTotalCentavos > 0
+        ? catalogTotalCentavos
+        : Math.max(enteredCustomTotalCentavos, amountPaidCentavos);
+    totalCentavos = Math.max(baseTotal, amountPaidCentavos);
+    subtotalCentavos = Math.max(0, totalCentavos - rawFee);
+    balanceDueCentavos = Math.max(0, totalCentavos - amountPaidCentavos);
+    finalPaymentStatus =
+      totalCentavos > 0 &&
+      amountPaidCentavos >= totalCentavos &&
+      (catalogTotalCentavos > 0 || enteredCustomTotalCentavos > 0)
+        ? 'paid'
+        : 'partially_paid';
+  } else {
+    totalCentavos =
+      enteredAmountCentavos > 0 ? enteredAmountCentavos : catalogTotalCentavos;
+    subtotalCentavos = Math.max(0, totalCentavos - rawFee);
+    amountPaidCentavos = 0;
+    balanceDueCentavos = totalCentavos;
+    finalPaymentStatus = 'unpaid';
+  }
 
   // Upsert customer record only when an email address was provided
   let customerId: string | null = null;
@@ -239,6 +323,7 @@ export const onRequestPost: PagesFunction = async (context) => {
 
   const orderId = newId();
   const receiptNumber = await generateNextReceiptNumber(db);
+  const nowIso = new Date().toISOString();
 
   const statements = [
     db
@@ -247,11 +332,11 @@ export const onRequestPost: PagesFunction = async (context) => {
           id, receipt_number, branch_id, customer_id,
           customer_name, customer_email, customer_phone,
           recipient_name, recipient_phone, fulfillment_type,
-          delivery_address, scheduled_date, card_message,
-          order_status, payment_status,
+          delivery_address, scheduled_date, scheduled_time_slot, card_message,
+          order_status, payment_status, payment_method,
           subtotal_centavos, delivery_fee_centavos, total_centavos,
           amount_paid_centavos, balance_due_centavos, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'unpaid', ?, ?, ?, 0, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         orderId,
@@ -266,11 +351,15 @@ export const onRequestPost: PagesFunction = async (context) => {
         fulfillmentType,
         deliveryAddress,
         scheduledDate,
+        scheduledTimeSlot,
         cardMessage,
+        finalPaymentStatus,
+        paymentMethod,
         subtotalCentavos,
         rawFee,
         totalCentavos,
-        totalCentavos,
+        amountPaidCentavos,
+        balanceDueCentavos,
         notes
       ),
     ...resolvedItems.map((item) =>
@@ -304,6 +393,32 @@ export const onRequestPost: PagesFunction = async (context) => {
           : 'Studio order recorded.'
       ),
   ];
+
+  if (
+    amountPaidCentavos > 0 &&
+    (finalPaymentStatus === 'paid' || finalPaymentStatus === 'partially_paid')
+  ) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO payments (
+            id, order_id, branch_id, payment_method, payment_kind,
+            amount_centavos, reference_number, verification_status,
+            verified_at, notes
+          ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'verified', ?, ?)`
+        )
+        .bind(
+          newId(),
+          orderId,
+          branchId,
+          paymentMethod ?? 'cash',
+          finalPaymentStatus === 'paid' ? 'full' : 'partial',
+          amountPaidCentavos,
+          nowIso,
+          'Recorded on order creation.'
+        )
+    );
+  }
 
   await db.batch(statements);
 

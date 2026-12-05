@@ -8,6 +8,7 @@ import {
   formatPhp,
   formatShortDate,
 } from '../api/adminClient';
+import { AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
 
 export function CustomersPage() {
@@ -137,28 +138,28 @@ export function CustomersPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
-        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+        <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43]">
           {error}
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="relative flex-1 min-w-0 sm:max-w-sm">
+      <div className="bg-white border border-[#E9DED3] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="relative flex-1 min-w-0 sm:max-w-xs">
           <Search className="w-4 h-4 text-[#6A5E56] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search customer name, email, phone..."
-            className="w-full pl-9 pr-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+            placeholder="Search name, email, phone..."
+            className="w-full pl-9 pr-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
           />
         </div>
         <button
           type="button"
           onClick={openAddModal}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] shrink-0"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Customer</span>
@@ -167,92 +168,161 @@ export function CustomersPage() {
 
       <div className="bg-white border border-[#E9DED3]">
         {loading ? (
-          <div className="p-6 space-y-3">
+          <div className="p-4 space-y-2.5">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-12 bg-[#F7F4EF] animate-pulse" />
+              <div key={n} className="h-10 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
         ) : customers.length === 0 ? (
-          <div className="px-6 py-16 text-center max-w-md mx-auto">
-            <Users className="w-8 h-8 text-[#C9AFA3] mx-auto mb-3" />
-            <p className="font-serif text-2xl text-[#493D36] mb-2">
+          <div className="px-5 py-12 text-center max-w-md mx-auto">
+            <Users className="w-7 h-7 text-[#C9AFA3] mx-auto mb-2.5" />
+            <p className="font-serif text-xl text-[#493D36] mb-1.5">
               No customer profiles yet
             </p>
-            <p className="text-sm text-[#6A5E56] mb-6">
+            <p className="text-xs sm:text-sm text-[#6A5E56] mb-5">
               Customers are saved automatically when studio orders are created,
               or you can add VIP client profiles directly.
             </p>
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
             >
               <Plus className="w-4 h-4" />
               <span>Add First Customer</span>
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
-                  <th className="py-3 px-6 font-medium">Customer</th>
-                  <th className="py-3 px-4 font-medium">Phone</th>
-                  <th className="py-3 px-4 font-medium">Preferred Branch</th>
-                  <th className="py-3 px-4 font-medium text-right">Orders</th>
-                  <th className="py-3 px-4 font-medium text-right">Total Paid</th>
-                  <th className="py-3 px-6 font-medium text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E9DED3] text-sm">
-                {customers.map((customer) => (
-                  <tr key={customer.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6 whitespace-nowrap">
-                      <div className="font-medium text-[#493D36]">
-                        {customer.name}
+          <>
+            {/* Mobile & Tablet Accordion Rows */}
+            <div className="lg:hidden divide-y divide-[#E9DED3]">
+              {customers.map((customer) => (
+                <AdminRowAccordion
+                  key={customer.id}
+                  header={
+                    <div className="space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-[#493D36] truncate">
+                          {customer.name}
+                        </span>
+                        <span className="text-xs font-medium tabular-nums text-[#493D36] shrink-0">
+                          {formatPhp(customer.totalSpentCentavos)}
+                        </span>
                       </div>
-                      <div className="text-xs text-[#6A5E56]">
-                        {customer.email}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-[#6A5E56] truncate">
+                          {customer.email}
+                        </span>
+                        <span className="text-[11px] text-[#777C68] tabular-nums shrink-0">
+                          {customer.ordersCount}{' '}
+                          {customer.ordersCount === 1 ? 'order' : 'orders'}
+                        </span>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
-                      {customer.phone || '—'}
-                    </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
-                      {customer.preferredBranchId
-                        ? formatBranchLabel(customer.preferredBranchId)
-                        : 'No preference'}
-                    </td>
-                    <td className="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
-                      {customer.ordersCount}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-medium tabular-nums whitespace-nowrap">
-                      {formatPhp(customer.totalSpentCentavos)}
-                    </td>
-                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openCustomerDetail(customer.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Profile</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(customer)}
-                          className="px-3 py-1.5 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
-                        >
-                          Edit
-                        </button>
-                      </div>
-                    </td>
+                    </div>
+                  }
+                >
+                  <div className="grid grid-cols-2 gap-2 text-[#493D36]">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] block">
+                        Phone
+                      </span>
+                      <span>{customer.phone || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] block">
+                        Preferred Branch
+                      </span>
+                      <span>
+                        {customer.preferredBranchId
+                          ? formatBranchLabel(customer.preferredBranchId)
+                          : 'None'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openCustomerDetail(customer.id)}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 bg-[#493D36] text-white text-xs font-medium"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Profile</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(customer)}
+                      className="flex-1 px-2.5 py-1.5 bg-white border border-[#E9DED3] text-xs font-medium text-[#493D36]"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </AdminRowAccordion>
+              ))}
+            </div>
+
+            {/* Desktop Compact Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                    <th className="py-2.5 px-4 font-medium">Customer</th>
+                    <th className="py-2.5 px-3 font-medium">Phone</th>
+                    <th className="py-2.5 px-3 font-medium">Preferred Branch</th>
+                    <th className="py-2.5 px-3 font-medium text-right">Orders</th>
+                    <th className="py-2.5 px-3 font-medium text-right">Total Paid</th>
+                    <th className="py-2.5 px-4 font-medium text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
+                  {customers.map((customer) => (
+                    <tr key={customer.id} className="hover:bg-[#F7F4EF]/40">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <div className="font-medium text-[#493D36]">
+                          {customer.name}
+                        </div>
+                        <div className="text-[11px] text-[#6A5E56]">
+                          {customer.email}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-[#6A5E56] whitespace-nowrap">
+                        {customer.phone || '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-[#6A5E56] whitespace-nowrap">
+                        {customer.preferredBranchId
+                          ? formatBranchLabel(customer.preferredBranchId)
+                          : 'No preference'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">
+                        {customer.ordersCount}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-medium tabular-nums whitespace-nowrap">
+                        {formatPhp(customer.totalSpentCentavos)}
+                      </td>
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openCustomerDetail(customer.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Profile</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(customer)}
+                            className="px-2.5 py-1 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -263,20 +333,20 @@ export function CustomersPage() {
             className="fixed inset-0 bg-[#493D36]/35"
             onClick={() => setSelectedCustomer(null)}
           />
-          <div className="relative w-full max-w-lg bg-white h-dvh overflow-y-auto border-l border-[#E9DED3] p-5 sm:p-8 z-10 space-y-6">
-            <div className="flex items-start justify-between border-b border-[#E9DED3] pb-4">
+          <div className="relative w-full max-w-lg bg-white h-dvh overflow-y-auto border-l border-[#E9DED3] p-4 sm:p-6 z-10 space-y-4">
+            <div className="flex items-start justify-between border-b border-[#E9DED3] pb-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.16em] text-[#777C68]">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#777C68]">
                   Customer Profile
                 </p>
-                <h2 className="font-serif text-3xl text-[#493D36]">
+                <h2 className="font-serif text-2xl sm:text-3xl text-[#493D36]">
                   {selectedCustomer?.name ?? 'Loading...'}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedCustomer(null)}
-                className="p-2 text-[#6A5E56] hover:text-[#493D36]"
+                className="p-1.5 text-[#6A5E56] hover:text-[#493D36]"
               >
                 <X className="w-5 h-5" />
               </button>

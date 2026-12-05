@@ -18,6 +18,7 @@ import {
   formatPhp,
   formatShortDate,
 } from '../api/adminClient';
+import { AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
 
 interface OverviewPageProps {
@@ -54,9 +55,9 @@ export function OverviewPage({
 
   const kpiCards = [
     {
-      label: 'Total Verified Sales',
+      label: 'Verified Sales',
       value: metrics ? formatPhp(metrics.totalSalesCentavos) : '₱0.00',
-      subtext: 'Verified receipts recorded in D1',
+      subtext: 'Verified receipts in D1',
       icon: CreditCard,
       target: 'payments' as AdminSection,
     },
@@ -68,14 +69,14 @@ export function OverviewPage({
       target: 'orders' as AdminSection,
     },
     {
-      label: 'Completed Orders',
+      label: 'Completed',
       value: metrics ? String(metrics.completedOrdersCount) : '0',
       subtext: 'Fulfilled across Batangas',
       icon: CheckCircle2,
       target: 'orders' as AdminSection,
     },
     {
-      label: 'Pending Verifications',
+      label: 'To Verify',
       value: metrics ? String(metrics.pendingPaymentsCount) : '0',
       subtext: 'GCash & bank slips awaiting review',
       icon: Receipt,
@@ -84,22 +85,22 @@ export function OverviewPage({
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {error && (
-        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43] flex flex-wrap items-center justify-between gap-4">
+        <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43] flex flex-wrap items-center justify-between gap-3">
           <span>{error}</span>
           <button
             type="button"
             onClick={loadOverview}
-            className="px-3 py-1.5 bg-white border border-[#E2B9B4] text-xs font-medium hover:bg-[#F7F4EF] shrink-0"
+            className="px-3 py-1 bg-white border border-[#E2B9B4] text-xs font-medium hover:bg-[#F7F4EF] shrink-0"
           >
             Retry
           </button>
         </div>
       )}
 
-      {/* Primary KPI Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* Primary KPI Grid (2x2 on mobile/tablet, 4-col on xl) */}
+      <section className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
         {kpiCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -107,38 +108,43 @@ export function OverviewPage({
               key={card.label}
               type="button"
               onClick={() => onNavigateSection(card.target)}
-              className="text-left bg-white border border-[#E9DED3] p-6 hover:border-[#C9AFA3] transition-colors"
+              className="text-left bg-white border border-[#E9DED3] p-3.5 sm:p-4 hover:border-[#C9AFA3] transition-colors"
             >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs uppercase tracking-[0.16em] text-[#6A5E56]">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] truncate">
                   {card.label}
                 </span>
-                <Icon className="w-4 h-4 text-[#777C68]" strokeWidth={1.75} />
+                <Icon
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#777C68] shrink-0"
+                  strokeWidth={1.75}
+                />
               </div>
               {loading ? (
-                <div className="h-9 w-28 bg-[#E9DED3]/50 animate-pulse mb-2" />
+                <div className="h-7 w-24 bg-[#E9DED3]/50 animate-pulse mb-1" />
               ) : (
-                <p className="font-serif text-3xl text-[#493D36] tabular-nums mb-1.5">
+                <p className="font-serif text-2xl sm:text-3xl text-[#493D36] tabular-nums leading-tight">
                   {card.value}
                 </p>
               )}
-              <p className="text-xs text-[#6A5E56]">{card.subtext}</p>
+              <p className="hidden sm:block text-[11px] text-[#6A5E56] mt-1 truncate">
+                {card.subtext}
+              </p>
             </button>
           );
         })}
       </section>
 
       {/* Secondary Studio Snapshot */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white border border-[#E9DED3] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+        <div className="bg-white border border-[#E9DED3] p-3.5 sm:p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-0.5">
               Recorded Expenses
             </p>
             {loading ? (
-              <div className="h-8 w-32 bg-[#E9DED3]/50 animate-pulse" />
+              <div className="h-7 w-28 bg-[#E9DED3]/50 animate-pulse" />
             ) : (
-              <p className="font-serif text-2xl text-[#493D36] tabular-nums">
+              <p className="font-serif text-xl sm:text-2xl text-[#493D36] tabular-nums">
                 {formatPhp(metrics?.totalExpensesCentavos ?? 0)}
               </p>
             )}
@@ -146,22 +152,22 @@ export function OverviewPage({
           <button
             type="button"
             onClick={() => onNavigateSection('expenses')}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E9DED3] text-xs sm:text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors whitespace-nowrap shrink-0"
           >
-            <span>Manage Expenses</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Expenses</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="bg-white border border-[#E9DED3] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+        <div className="bg-white border border-[#E9DED3] p-3.5 sm:p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-0.5">
               Open Customer Inquiries
             </p>
             {loading ? (
-              <div className="h-8 w-20 bg-[#E9DED3]/50 animate-pulse" />
+              <div className="h-7 w-16 bg-[#E9DED3]/50 animate-pulse" />
             ) : (
-              <p className="font-serif text-2xl text-[#493D36] tabular-nums">
+              <p className="font-serif text-xl sm:text-2xl text-[#493D36] tabular-nums">
                 {metrics?.openInquiriesCount ?? 0}
               </p>
             )}
@@ -169,23 +175,23 @@ export function OverviewPage({
           <button
             type="button"
             onClick={() => onNavigateSection('inquiries')}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E9DED3] text-xs sm:text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors whitespace-nowrap shrink-0"
           >
-            <MessageSquare className="w-4 h-4 text-[#777C68]" />
-            <span>Open Inquiries</span>
+            <MessageSquare className="w-3.5 h-3.5 text-[#777C68]" />
+            <span>Inquiries</span>
           </button>
         </div>
       </section>
 
       {/* Recent Orders */}
       <section className="bg-white border border-[#E9DED3]">
-        <div className="px-6 py-4 border-b border-[#E9DED3] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 py-3 border-b border-[#E9DED3] flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h2 className="font-serif text-2xl text-[#493D36]">
+            <h2 className="font-serif text-xl text-[#493D36] leading-tight">
               Recent Orders
             </h2>
-            <p className="text-sm text-[#6A5E56]">
-              Latest arrangements queued across{' '}
+            <p className="text-xs text-[#6A5E56]">
+              Latest queue across{' '}
               {branchId === 'all'
                 ? 'Calaca and Lemery'
                 : `${formatBranchLabel(branchId)} branch`}
@@ -196,7 +202,7 @@ export function OverviewPage({
             <button
               type="button"
               onClick={loadOverview}
-              className="p-2 border border-[#E9DED3] text-[#6A5E56] hover:text-[#493D36] hover:bg-[#F7F4EF]"
+              className="p-1.5 border border-[#E9DED3] text-[#6A5E56] hover:text-[#493D36] hover:bg-[#F7F4EF]"
               aria-label="Refresh overview"
             >
               <RefreshCw className="w-4 h-4" />
@@ -204,96 +210,147 @@ export function OverviewPage({
             <button
               type="button"
               onClick={() => onNavigateSection('orders')}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] transition-colors"
             >
-              <Plus className="w-4 h-4" />
-              <span>View &amp; Create Orders</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Orders</span>
             </button>
           </div>
         </div>
 
         {loading ? (
-          <div className="p-6 space-y-3">
+          <div className="p-4 space-y-2.5">
             {[1, 2, 3].map((row) => (
-              <div
-                key={row}
-                className="h-12 bg-[#F7F4EF] animate-pulse"
-              />
+              <div key={row} className="h-10 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
         ) : !data || data.recentOrders.length === 0 ? (
-          <div className="px-6 py-14 text-center max-w-md mx-auto">
-            <p className="font-serif text-2xl text-[#493D36] mb-2">
+          <div className="px-5 py-10 text-center max-w-md mx-auto">
+            <p className="font-serif text-xl text-[#493D36] mb-1.5">
               No orders recorded yet
             </p>
-            <p className="text-sm text-[#6A5E56] mb-6 leading-relaxed">
-              When studio or customer orders arrive, they will appear here with
-              receipt numbers, fulfillment dates, and verification balances.
+            <p className="text-xs sm:text-sm text-[#6A5E56] mb-4 leading-relaxed">
+              Orders will appear here with receipt numbers, fulfillment dates,
+              and verification balances.
             </p>
             <button
               type="button"
               onClick={() => onNavigateSection('orders')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Create First Order</span>
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
-                  <th className="py-3 px-6 font-medium">Receipt</th>
-                  <th className="py-3 px-4 font-medium">Customer</th>
-                  <th className="py-3 px-4 font-medium">Branch</th>
-                  <th className="py-3 px-4 font-medium">Scheduled</th>
-                  <th className="py-3 px-4 font-medium">Order Status</th>
-                  <th className="py-3 px-4 font-medium">Payment</th>
-                  <th className="py-3 px-6 font-medium text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E9DED3] text-sm">
-                {data.recentOrders.map((order) => (
-                  <tr
-                    key={order.id}
-                    onClick={() => onNavigateSection('orders')}
-                    className="hover:bg-[#F7F4EF]/60 cursor-pointer transition-colors"
-                  >
-                    <td className="py-3.5 px-6 font-medium tabular-nums text-[#493D36] whitespace-nowrap">
-                      {order.receiptNumber}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="font-medium text-[#493D36]">
-                        {order.customerName ||
-                          (order.fulfillmentType === 'walk_in'
-                            ? 'Walk-in Customer'
-                            : 'Studio Customer')}
+          <>
+            {/* Mobile & Tablet Accordion List */}
+            <div className="lg:hidden divide-y divide-[#E9DED3]">
+              {data.recentOrders.map((order) => (
+                <AdminRowAccordion
+                  key={order.id}
+                  header={
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold tabular-nums text-[#493D36]">
+                          {order.receiptNumber}
+                        </span>
+                        <span className="text-xs font-medium tabular-nums text-[#493D36]">
+                          {formatPhp(order.totalCentavos)}
+                        </span>
                       </div>
-                      <div className="text-xs text-[#6A5E56]">
-                        {formatFulfillmentLabel(order.fulfillmentType)}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm text-[#493D36] truncate">
+                          {order.customerName ||
+                            (order.fulfillmentType === 'walk_in'
+                              ? 'Walk-in Customer'
+                              : 'Studio Customer')}
+                        </span>
+                        <span className="text-[11px] text-[#6A5E56] tabular-nums shrink-0">
+                          {formatShortDate(order.scheduledDate)}
+                        </span>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
-                      {formatBranchLabel(order.branchId)}
-                    </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] tabular-nums whitespace-nowrap">
-                      {formatShortDate(order.scheduledDate)}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <AdminStatusBadge value={order.orderStatus} />
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <AdminStatusBadge value={order.paymentStatus} />
-                    </td>
-                    <td className="py-3.5 px-6 text-right font-medium tabular-nums text-[#493D36] whitespace-nowrap">
-                      {formatPhp(order.totalCentavos)}
-                    </td>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <AdminStatusBadge value={order.orderStatus} />
+                        <AdminStatusBadge value={order.paymentStatus} />
+                      </div>
+                    </div>
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2 text-[#493D36]">
+                    <span>
+                      {formatBranchLabel(order.branchId)} ·{' '}
+                      {formatFulfillmentLabel(order.fulfillmentType)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateSection('orders')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#493D36] text-white text-xs font-medium hover:bg-[#3A302A]"
+                    >
+                      <span>Open Orders</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </AdminRowAccordion>
+              ))}
+            </div>
+
+            {/* Desktop Compact Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                    <th className="py-2.5 px-4 font-medium">Receipt</th>
+                    <th className="py-2.5 px-3 font-medium">Customer</th>
+                    <th className="py-2.5 px-3 font-medium">Branch</th>
+                    <th className="py-2.5 px-3 font-medium">Scheduled</th>
+                    <th className="py-2.5 px-3 font-medium">Order Status</th>
+                    <th className="py-2.5 px-3 font-medium">Payment</th>
+                    <th className="py-2.5 px-4 font-medium text-right">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
+                  {data.recentOrders.map((order) => (
+                    <tr
+                      key={order.id}
+                      onClick={() => onNavigateSection('orders')}
+                      className="hover:bg-[#F7F4EF]/60 cursor-pointer transition-colors"
+                    >
+                      <td className="py-2.5 px-4 font-medium tabular-nums text-[#493D36] whitespace-nowrap">
+                        {order.receiptNumber}
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="font-medium text-[#493D36] leading-tight">
+                          {order.customerName ||
+                            (order.fulfillmentType === 'walk_in'
+                              ? 'Walk-in Customer'
+                              : 'Studio Customer')}
+                        </div>
+                        <div className="text-[11px] text-[#6A5E56]">
+                          {formatFulfillmentLabel(order.fulfillmentType)}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-[#6A5E56] whitespace-nowrap">
+                        {formatBranchLabel(order.branchId)}
+                      </td>
+                      <td className="py-2.5 px-3 text-[#6A5E56] tabular-nums whitespace-nowrap">
+                        {formatShortDate(order.scheduledDate)}
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <AdminStatusBadge value={order.orderStatus} />
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <AdminStatusBadge value={order.paymentStatus} />
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-medium tabular-nums text-[#493D36] whitespace-nowrap">
+                        {formatPhp(order.totalCentavos)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

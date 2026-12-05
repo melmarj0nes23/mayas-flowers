@@ -7,6 +7,7 @@ import {
   formatBranchLabel,
   formatShortDate,
 } from '../api/adminClient';
+import { AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
 
 interface InquiriesPageProps {
@@ -132,18 +133,18 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
-        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+        <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43]">
           {error}
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white border border-[#E9DED3] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-full sm:w-auto px-3.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+          className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
         >
           <option value="all">All Inquiry Statuses</option>
           {INQUIRY_STATUS_OPTIONS.map((opt) => (
@@ -160,93 +161,151 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
             setFormError(null);
             setModalOpen(true);
           }}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] shrink-0"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Log Customer Inquiry</span>
+          <span>Log Inquiry</span>
         </button>
       </div>
 
       <div className="bg-white border border-[#E9DED3]">
         {loading ? (
-          <div className="p-6 space-y-3">
+          <div className="p-4 space-y-2.5">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-12 bg-[#F7F4EF] animate-pulse" />
+              <div key={n} className="h-10 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
         ) : inquiries.length === 0 ? (
-          <div className="px-6 py-16 text-center max-w-md mx-auto">
-            <MessageSquare className="w-8 h-8 text-[#C9AFA3] mx-auto mb-3" />
-            <p className="font-serif text-2xl text-[#493D36] mb-2">
+          <div className="px-5 py-12 text-center max-w-md mx-auto">
+            <MessageSquare className="w-7 h-7 text-[#C9AFA3] mx-auto mb-2.5" />
+            <p className="font-serif text-xl text-[#493D36] mb-1.5">
               No inquiries logged yet
             </p>
-            <p className="text-sm text-[#6A5E56] mb-6">
+            <p className="text-xs sm:text-sm text-[#6A5E56] mb-5">
               Track custom wedding florals, bespoke bouquet requests, and branch
               Messenger or phone inquiries here.
             </p>
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
             >
               <Plus className="w-4 h-4" />
               <span>Log Inquiry</span>
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
-                  <th className="py-3 px-6 font-medium">Customer</th>
-                  <th className="py-3 px-4 font-medium">Occasion &amp; Message</th>
-                  <th className="py-3 px-4 font-medium">Branch</th>
-                  <th className="py-3 px-4 font-medium">Preferred Date</th>
-                  <th className="py-3 px-4 font-medium">Status</th>
-                  <th className="py-3 px-6 font-medium text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E9DED3] text-sm">
-                {inquiries.map((inq) => (
-                  <tr key={inq.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6 whitespace-nowrap">
-                      <div className="font-medium text-[#493D36]">
-                        {inq.customerName}
+          <>
+            {/* Mobile & Tablet Accordion Rows */}
+            <div className="lg:hidden divide-y divide-[#E9DED3]">
+              {inquiries.map((inq) => (
+                <AdminRowAccordion
+                  key={inq.id}
+                  header={
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-[#493D36] truncate">
+                          {inq.customerName}
+                        </span>
+                        <AdminStatusBadge value={inq.status} />
                       </div>
-                      <div className="text-xs text-[#6A5E56]">{inq.email}</div>
-                    </td>
-                    <td className="py-3.5 px-4 max-w-sm">
-                      <div className="font-medium text-[#493D36] whitespace-nowrap">
-                        {inq.occasion || 'General Inquiry'}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[#6A5E56] truncate">
+                          {inq.occasion || 'General Inquiry'}
+                        </span>
+                        <span className="text-[11px] text-[#777C68] tabular-nums shrink-0">
+                          {formatShortDate(inq.preferredDate)}
+                        </span>
                       </div>
-                      <div className="text-xs text-[#6A5E56] line-clamp-1 min-w-[180px]">
-                        {inq.message}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
-                      {formatBranchLabel(inq.branchId)}
-                    </td>
-                    <td className="py-3.5 px-4 tabular-nums text-[#6A5E56] whitespace-nowrap">
-                      {formatShortDate(inq.preferredDate)}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <AdminStatusBadge value={inq.status} />
-                    </td>
-                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openDetail(inq)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Manage</span>
-                      </button>
-                    </td>
+                    </div>
+                  }
+                >
+                  <div className="grid grid-cols-2 gap-2 text-[#493D36]">
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] block">
+                        Email
+                      </span>
+                      <span className="break-all">{inq.email}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] block">
+                        Branch
+                      </span>
+                      <span>{formatBranchLabel(inq.branchId)}</span>
+                    </div>
+                  </div>
+                  <p className="text-[#493D36] whitespace-pre-wrap line-clamp-3">
+                    {inq.message}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openDetail(inq)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#493D36] text-white text-xs font-medium"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Manage Inquiry</span>
+                  </button>
+                </AdminRowAccordion>
+              ))}
+            </div>
+
+            {/* Desktop Compact Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                    <th className="py-2.5 px-4 font-medium">Customer</th>
+                    <th className="py-2.5 px-3 font-medium">Occasion &amp; Message</th>
+                    <th className="py-2.5 px-3 font-medium">Branch</th>
+                    <th className="py-2.5 px-3 font-medium">Preferred Date</th>
+                    <th className="py-2.5 px-3 font-medium">Status</th>
+                    <th className="py-2.5 px-4 font-medium text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
+                  {inquiries.map((inq) => (
+                    <tr key={inq.id} className="hover:bg-[#F7F4EF]/40">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <div className="font-medium text-[#493D36]">
+                          {inq.customerName}
+                        </div>
+                        <div className="text-[11px] text-[#6A5E56]">
+                          {inq.email}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 max-w-sm">
+                        <div className="font-medium text-[#493D36] whitespace-nowrap">
+                          {inq.occasion || 'General Inquiry'}
+                        </div>
+                        <div className="text-[11px] text-[#6A5E56] line-clamp-1 min-w-[180px]">
+                          {inq.message}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-[#6A5E56] whitespace-nowrap">
+                        {formatBranchLabel(inq.branchId)}
+                      </td>
+                      <td className="py-2.5 px-3 tabular-nums text-[#6A5E56] whitespace-nowrap">
+                        {formatShortDate(inq.preferredDate)}
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <AdminStatusBadge value={inq.status} />
+                      </td>
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openDetail(inq)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Manage</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -257,20 +316,20 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
             className="fixed inset-0 bg-[#493D36]/35"
             onClick={() => setSelectedInquiry(null)}
           />
-          <div className="relative w-full max-w-lg bg-white h-dvh overflow-y-auto border-l border-[#E9DED3] p-5 sm:p-8 z-10 space-y-6">
-            <div className="flex items-start justify-between border-b border-[#E9DED3] pb-4">
+          <div className="relative w-full max-w-lg bg-white h-dvh overflow-y-auto border-l border-[#E9DED3] p-4 sm:p-6 z-10 space-y-4">
+            <div className="flex items-start justify-between border-b border-[#E9DED3] pb-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.16em] text-[#777C68]">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#777C68]">
                   Customer Inquiry
                 </p>
-                <h2 className="font-serif text-3xl text-[#493D36]">
+                <h2 className="font-serif text-2xl sm:text-3xl text-[#493D36]">
                   {selectedInquiry.customerName}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedInquiry(null)}
-                className="p-2 text-[#6A5E56]"
+                className="p-1.5 text-[#6A5E56]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -380,9 +439,9 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
             )}
 
             <form onSubmit={handleCreateInquiry} className="space-y-4 text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="min-w-0">
+                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Branch
                   </label>
                   <select
@@ -394,15 +453,15 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                     <option value="lemery">Lemery Branch</option>
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                <div className="min-w-0">
+                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Preferred Date
                   </label>
                   <input
                     type="date"
                     value={preferredDate}
                     onChange={(e) => setPreferredDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                    className="w-full min-w-0 max-w-full appearance-none px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
               </div>

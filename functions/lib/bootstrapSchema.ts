@@ -90,6 +90,7 @@ const SCHEMA_STATEMENTS: string[] = [
     fulfillment_type TEXT NOT NULL CHECK (fulfillment_type IN ('delivery', 'pickup', 'walk_in')),
     delivery_address TEXT,
     scheduled_date TEXT NOT NULL,
+    scheduled_time_slot TEXT,
     card_message TEXT,
     order_status TEXT NOT NULL DEFAULT 'pending' CHECK (
       order_status IN ('pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'completed', 'cancelled')
@@ -97,6 +98,7 @@ const SCHEMA_STATEMENTS: string[] = [
     payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (
       payment_status IN ('unpaid', 'pending_verification', 'deposit_paid', 'partially_paid', 'paid', 'refunded', 'voided')
     ),
+    payment_method TEXT,
     subtotal_centavos INTEGER NOT NULL CHECK (subtotal_centavos >= 0),
     delivery_fee_centavos INTEGER NOT NULL DEFAULT 0 CHECK (delivery_fee_centavos >= 0),
     total_centavos INTEGER NOT NULL CHECK (total_centavos >= 0),
@@ -443,6 +445,28 @@ async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
   }
 
   await ensureOrdersWalkInSupport(db);
+
+  // Ensure scheduled_time_slot and payment_method exist on existing orders tables
+  const orderColsRes = await db
+    .prepare('PRAGMA table_info(orders)')
+    .all<{ name: string }>();
+  const existingOrderCols = new Set(
+    (orderColsRes.results ?? []).map((col) => col.name)
+  );
+  const orderAlters: ReturnType<D1Database['prepare']>[] = [];
+  if (!existingOrderCols.has('scheduled_time_slot')) {
+    orderAlters.push(
+      db.prepare('ALTER TABLE orders ADD COLUMN scheduled_time_slot TEXT')
+    );
+  }
+  if (!existingOrderCols.has('payment_method')) {
+    orderAlters.push(
+      db.prepare('ALTER TABLE orders ADD COLUMN payment_method TEXT')
+    );
+  }
+  if (orderAlters.length > 0) {
+    await db.batch(orderAlters);
+  }
 
   schemaInitialized = true;
 }

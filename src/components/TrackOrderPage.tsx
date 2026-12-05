@@ -30,6 +30,7 @@ export interface TrackedOrderResponse {
   recipientFirstName: string;
   fulfillmentType: FulfillmentType;
   scheduledDate: string;
+  scheduledTimeSlot?: string | null;
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
   subtotalCentavos: number;
@@ -467,7 +468,7 @@ export function TrackOrderPage({
                         ? 'Studio Pickup'
                         : 'Local Batangas Delivery'}
                   </p>
-                  <h2 className="font-serif text-[30px] sm:text-[38px] font-normal text-[#493D36] leading-tight">
+                  <h2 className="font-serif text-[26px] sm:text-[36px] font-normal text-[#493D36] leading-tight break-all">
                     {order.receiptNumber}
                   </h2>
                   <p className="text-[14px] text-[#493D36]/75 mt-1">
@@ -508,6 +509,7 @@ export function TrackOrderPage({
                   </span>
                   <span className="text-[12px] text-[#6A5E56]">
                     Scheduled: {formatScheduledDate(order.scheduledDate)}
+                    {order.scheduledTimeSlot ? ` · ${order.scheduledTimeSlot}` : ''}
                   </span>
                 </div>
               </div>
@@ -535,8 +537,8 @@ export function TrackOrderPage({
                 </div>
               ) : (
                 <div className="pt-7">
-                  {/* Desktop Horizontal Stepper */}
-                  <ol className="hidden md:grid gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+                  {/* Desktop Horizontal Stepper (lg+ so 6-step delivery stays spacious) */}
+                  <ol className="hidden lg:grid gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
                     {steps.map((step, index) => {
                       const isDone = index < activeStepIndex;
                       const isCurrent = index === activeStepIndex;
@@ -592,8 +594,8 @@ export function TrackOrderPage({
                     })}
                   </ol>
 
-                  {/* Mobile Vertical Timeline */}
-                  <ol className="md:hidden space-y-0">
+                  {/* Mobile & Tablet Vertical Timeline */}
+                  <ol className="lg:hidden space-y-0">
                     {steps.map((step, index) => {
                       const isDone = index < activeStepIndex;
                       const isCurrent = index === activeStepIndex;
@@ -659,11 +661,11 @@ export function TrackOrderPage({
               {/* Order Items & Payment Summary */}
               <div className="lg:col-span-7 bg-[#FFFFFF] border border-[#E9DED3] p-5 sm:p-7 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E9DED3] mb-4">
-                    <h3 className="font-serif text-[24px] font-normal text-[#493D36]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E9DED3] mb-4">
+                    <h3 className="font-serif text-[22px] sm:text-[24px] font-normal text-[#493D36]">
                       Arrangement Summary
                     </h3>
-                    <span className="text-[11px] uppercase tracking-[0.14em] text-[#777C68] px-2.5 py-1 bg-[#F7F4EF] border border-[#E9DED3]">
+                    <span className="text-[11px] uppercase tracking-[0.14em] text-[#777C68] px-2.5 py-1 bg-[#F7F4EF] border border-[#E9DED3] whitespace-nowrap">
                       {formatPaymentStatusLabel(order.paymentStatus)}
                     </span>
                   </div>
@@ -787,18 +789,18 @@ export function TrackOrderPage({
                     <span>{order.branch.address}</span>
                   </p>
                   <p className="text-[12px] text-[#6A5E56]">{order.branch.hours}</p>
-                  <div className="pt-2 flex flex-wrap gap-2.5">
+                  <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
                     <a
                       href={normalizePhoneHref(order.branch.phone)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#493D36] text-[#F7F4EF] text-[11px] tracking-[0.14em] uppercase hover:bg-[#3A302A] transition-colors"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-[#493D36] text-[#F7F4EF] text-[11px] tracking-[0.14em] uppercase hover:bg-[#3A302A] transition-colors"
                     >
-                      <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Call {order.branch.phone}</span>
                     </a>
                     <button
                       type="button"
                       onClick={onContactStudio}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[11px] tracking-[0.14em] uppercase hover:border-[#493D36] transition-colors"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[11px] tracking-[0.14em] uppercase hover:border-[#493D36] transition-colors"
                     >
                       <span>Contact Studio</span>
                     </button>

@@ -24,6 +24,7 @@ import type {
   OurCraftContent,
 } from '../../types/storefront';
 import { adminApi, parsePesoInputToCentavos } from '../api/adminClient';
+import { AdminAccordion } from '../components/AdminAccordion';
 import { formatKb, optimizeImageForR2 } from '../utils/imageOptimizer';
 
 const OCCASION_EDITOR_ITEMS: Array<{ id: OccasionSlug; title: string; subtitle: string }> = [
@@ -475,43 +476,62 @@ export function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="h-56 bg-white border border-[#E9DED3] animate-pulse" />
-        <div className="h-56 bg-white border border-[#E9DED3] animate-pulse" />
-        <div className="h-44 bg-white border border-[#E9DED3] animate-pulse" />
+      <div className="space-y-3">
+        <div className="h-14 bg-white border border-[#E9DED3] animate-pulse" />
+        <div className="h-14 bg-white border border-[#E9DED3] animate-pulse" />
+        <div className="h-14 bg-white border border-[#E9DED3] animate-pulse" />
+        <div className="h-14 bg-white border border-[#E9DED3] animate-pulse" />
       </div>
     );
   }
 
+  const integrationItems = [
+    {
+      label: 'Cloudflare D1 (DB)',
+      configured: Boolean(settings?.integrations.d1Configured),
+      note: 'mayas-flowers-db active',
+    },
+    {
+      label: 'Clerk Auth & RBAC',
+      configured: Boolean(settings?.integrations.clerkConfigured),
+      note: 'CLERK_SECRET_KEY active',
+    },
+    {
+      label: 'Resend Email',
+      configured: Boolean(settings?.integrations.resendConfigured),
+      note: 'RESEND_API_KEY',
+    },
+    {
+      label: 'Cloudflare R2 (R2_BUCKET)',
+      configured: Boolean(settings?.integrations.r2Configured),
+      note: 'cdn.mayas-flowers.cc media',
+    },
+  ];
+  const activeBindingsCount = integrationItems.filter((i) => i.configured).length;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-3">
       {error && (
-        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+        <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43]">
           {error}
         </div>
       )}
       {savedMessage && (
-        <div className="p-4 bg-[#F2F5EE] border border-[#C6CEBA] text-sm text-[#493D36] flex items-center gap-2">
+        <div className="p-3 bg-[#F2F5EE] border border-[#C6CEBA] text-xs sm:text-sm text-[#493D36] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#777C68] shrink-0" />
           <span>{savedMessage}</span>
         </div>
       )}
 
       {/* Landing Page: Hero Section */}
-      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
-        <div className="border-b border-[#E9DED3] pb-4 mb-6">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68] mb-1">
-            Landing Page Showcase
-          </p>
-          <h2 className="font-serif text-2xl text-[#493D36] mb-1">
-            Hero Section Content &amp; Image
-          </h2>
-          <p className="text-sm text-[#6A5E56]">
-            Customize the main banner headline, copy, button label, and featured bouquet photograph shown at the top of the storefront.
-          </p>
-        </div>
-
-        <form onSubmit={handleSaveHero} className="space-y-5 text-sm">
+      <AdminAccordion
+        defaultOpen
+        compact
+        eyebrow="Landing Page Showcase"
+        title="Hero Section Content & Image"
+        subtitle="Main storefront banner headline, copy, CTA button, and featured photograph."
+      >
+        <form onSubmit={handleSaveHero} className="space-y-4 text-sm">
           <LandingMediaUploader
             label="Hero Banner Photograph"
             aspectClassName="aspect-[16/9]"
@@ -527,9 +547,9 @@ export function SettingsPage() {
             }
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                 Eyebrow Label *
               </label>
               <input
@@ -540,11 +560,11 @@ export function SettingsPage() {
                 onChange={(e) =>
                   setHeroForm((prev) => ({ ...prev, eyebrow: e.target.value }))
                 }
-                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                 Button Label *
               </label>
               <input
@@ -555,13 +575,13 @@ export function SettingsPage() {
                 onChange={(e) =>
                   setHeroForm((prev) => ({ ...prev, ctaLabel: e.target.value }))
                 }
-                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+            <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
               Main Headline *
             </label>
             <input
@@ -572,12 +592,12 @@ export function SettingsPage() {
               onChange={(e) =>
                 setHeroForm((prev) => ({ ...prev, headline: e.target.value }))
               }
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
             />
           </div>
 
           <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+            <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
               Subheadline *
             </label>
             <textarea
@@ -591,36 +611,29 @@ export function SettingsPage() {
                   subheadline: e.target.value,
                 }))
               }
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
             />
           </div>
 
           <button
             type="submit"
             disabled={savingHero}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             <span>{savingHero ? 'Saving Hero...' : 'Save Hero Section'}</span>
           </button>
         </form>
-      </section>
+      </AdminAccordion>
 
       {/* Landing Page: Our Craft Section */}
-      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
-        <div className="border-b border-[#E9DED3] pb-4 mb-6">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68] mb-1">
-            Landing Page Editorial Story
-          </p>
-          <h2 className="font-serif text-2xl text-[#493D36] mb-1">
-            Our Craft Section Content &amp; Image
-          </h2>
-          <p className="text-sm text-[#6A5E56]">
-            Edit the atelier photograph, story heading, description, and link label in the Our Craft section below Best Sellers.
-          </p>
-        </div>
-
-        <form onSubmit={handleSaveOurCraft} className="space-y-5 text-sm">
+      <AdminAccordion
+        compact
+        eyebrow="Landing Page Editorial Story"
+        title="Our Craft Section Content & Image"
+        subtitle="Atelier photograph, story heading, description, and link label."
+      >
+        <form onSubmit={handleSaveOurCraft} className="space-y-4 text-sm">
           <LandingMediaUploader
             label="Our Craft Atelier Photograph"
             aspectClassName="aspect-[4/3]"
@@ -636,9 +649,9 @@ export function SettingsPage() {
             }
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                 Eyebrow Label *
               </label>
               <input
@@ -652,11 +665,11 @@ export function SettingsPage() {
                     eyebrow: e.target.value,
                   }))
                 }
-                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                 Link Button Label *
               </label>
               <input
@@ -670,13 +683,13 @@ export function SettingsPage() {
                     ctaLabel: e.target.value,
                   }))
                 }
-                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+            <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
               Section Headline *
             </label>
             <input
@@ -690,12 +703,12 @@ export function SettingsPage() {
                   headline: e.target.value,
                 }))
               }
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
             />
           </div>
 
           <div>
-            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+            <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
               Story Copy *
             </label>
             <textarea
@@ -709,14 +722,14 @@ export function SettingsPage() {
                   description: e.target.value,
                 }))
               }
-              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
             />
           </div>
 
           <button
             type="submit"
             disabled={savingOurCraft}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             <span>
@@ -724,34 +737,32 @@ export function SettingsPage() {
             </span>
           </button>
         </form>
-      </section>
+      </AdminAccordion>
 
       {/* Landing Page: Shop by Occasion Cover Photos */}
-      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
-        <div className="border-b border-[#E9DED3] pb-4 mb-6">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68] mb-1">
-            Landing Page Collections
-          </p>
-          <h2 className="font-serif text-2xl text-[#493D36] mb-1">
-            Shop by Occasion Cover Photos
-          </h2>
-          <p className="text-sm text-[#6A5E56]">
-            Upload custom cover photos for Birthday, Anniversary, Just Because, and Sympathy tiles on the landing page and Occasions directory. Images are automatically compressed under 250 KB in Cloudflare R2.
-          </p>
-        </div>
-
-        <form onSubmit={handleSaveOccasionCovers} className="space-y-6 text-sm">
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <AdminAccordion
+        compact
+        eyebrow="Landing Page Collections"
+        title="Shop by Occasion Cover Photos"
+        subtitle="Custom cover photos for Birthday, Anniversary, Just Because, and Sympathy."
+        rightMeta={
+          <span className="text-[11px] text-[#6A5E56] hidden sm:inline">
+            4 covers
+          </span>
+        }
+      >
+        <form onSubmit={handleSaveOccasionCovers} className="space-y-4 text-sm">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {OCCASION_EDITOR_ITEMS.map((item) => {
               const current = occasionCoversForm[item.id];
               const defaults = DEFAULT_LANDING_CONTENT.occasionCovers[item.id];
               return (
                 <div
                   key={item.id}
-                  className="p-4 sm:p-5 bg-[#FAF8F4] border border-[#E9DED3] space-y-3"
+                  className="p-3.5 bg-[#FAF8F4] border border-[#E9DED3] space-y-2.5"
                 >
-                  <div className="border-b border-[#E9DED3] pb-2.5">
-                    <h3 className="font-serif text-xl text-[#493D36]">
+                  <div className="border-b border-[#E9DED3] pb-2">
+                    <h3 className="font-serif text-lg text-[#493D36]">
                       {item.title}
                     </h3>
                     <p className="text-xs text-[#6A5E56]">{item.subtitle}</p>
@@ -760,7 +771,7 @@ export function SettingsPage() {
                   <LandingMediaUploader
                     label={`${item.title} Cover`}
                     aspectClassName="aspect-[3/4]"
-                    previewWidthClassName="md:w-36"
+                    previewWidthClassName="md:w-32"
                     imageSrc={current.imageSrc}
                     imageAlt={current.imageAlt}
                     defaultImageSrc={defaults.imageSrc}
@@ -786,7 +797,7 @@ export function SettingsPage() {
           <button
             type="submit"
             disabled={savingOccasions}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             <span>
@@ -796,21 +807,25 @@ export function SettingsPage() {
             </span>
           </button>
         </form>
-      </section>
+      </AdminAccordion>
 
       {/* Brand Identity */}
-      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
-        <h2 className="font-serif text-2xl text-[#493D36] mb-1">
-          Shop Identity
-        </h2>
-        <p className="text-sm text-[#6A5E56] mb-6">
-          Core brand details stored in D1 `app_settings`.
-        </p>
-
-        <form onSubmit={handleSaveShop} className="space-y-4 max-w-2xl text-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <AdminAccordion
+        compact
+        title="Shop Identity"
+        subtitle="Core brand name and tagline stored in D1."
+        rightMeta={
+          shopName ? (
+            <span className="text-[11px] text-[#6A5E56] hidden sm:inline truncate max-w-[160px]">
+              {shopName}
+            </span>
+          ) : null
+        }
+      >
+        <form onSubmit={handleSaveShop} className="space-y-3 max-w-2xl text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                 Shop Name
               </label>
               <input
@@ -818,11 +833,11 @@ export function SettingsPage() {
                 required
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              <label className="block text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                 Tagline
               </label>
               <input
@@ -830,7 +845,7 @@ export function SettingsPage() {
                 required
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
               />
             </div>
           </div>
@@ -838,210 +853,204 @@ export function SettingsPage() {
           <button
             type="submit"
             disabled={savingShop}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             <span>{savingShop ? 'Saving...' : 'Save Shop Identity'}</span>
           </button>
         </form>
-      </section>
+      </AdminAccordion>
 
       {/* Branch Settings */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {(settings?.branches ?? []).map((branch) => (
-          <div
-            key={branch.id}
-            className="bg-white border border-[#E9DED3] p-5 sm:p-6 space-y-4 text-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9DED3] pb-3">
-              <div>
-                <h3 className="font-serif text-2xl text-[#493D36]">
-                  {branch.name}
-                </h3>
-                <p className="text-xs uppercase tracking-[0.14em] text-[#777C68]">
-                  Branch ID: {branch.id}
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-2 text-xs text-[#493D36]">
-                <input
-                  type="checkbox"
-                  checked={branch.isActive}
-                  onChange={(e) =>
-                    updateBranchField(branch.id, 'isActive', e.target.checked)
-                  }
-                />
-                <span>Active</span>
-              </label>
-            </div>
-
-            <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                Address
-              </label>
-              <input
-                type="text"
-                value={branch.address}
-                onChange={(e) =>
-                  updateBranchField(branch.id, 'address', e.target.value)
-                }
-                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                  Phone
-                </label>
-                <input
-                  type="text"
-                  value={branch.phone}
-                  onChange={(e) =>
-                    updateBranchField(branch.id, 'phone', e.target.value)
-                  }
-                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={branch.email}
-                  onChange={(e) =>
-                    updateBranchField(branch.id, 'email', e.target.value)
-                  }
-                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                  Studio Hours
-                </label>
-                <input
-                  type="text"
-                  value={branch.hours}
-                  onChange={(e) =>
-                    updateBranchField(branch.id, 'hours', e.target.value)
-                  }
-                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                  Default Delivery Fee (₱)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={(branch.defaultDeliveryFeeCentavos / 100).toFixed(0)}
-                  onChange={(e) =>
-                    updateBranchField(
-                      branch.id,
-                      'defaultDeliveryFeeCentavos',
-                      parsePesoInputToCentavos(e.target.value)
-                    )
-                  }
-                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                Pickup Note
-              </label>
-              <input
-                type="text"
-                value={branch.pickupNote}
-                onChange={(e) =>
-                  updateBranchField(branch.id, 'pickupNote', e.target.value)
-                }
-                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                Facebook Page URL
-              </label>
-              <input
-                type="url"
-                value={branch.facebookUrl}
-                onChange={(e) =>
-                  updateBranchField(branch.id, 'facebookUrl', e.target.value)
-                }
-                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-              />
-            </div>
-
-            <button
-              type="button"
-              disabled={savingBranchId === branch.id}
-              onClick={() => handleSaveBranch(branch)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+      <AdminAccordion
+        compact
+        title="Branch Settings"
+        subtitle="Addresses, studio hours, contact numbers, delivery fees, and Facebook URLs."
+        rightMeta={
+          <span className="text-[11px] text-[#6A5E56]">
+            {settings?.branches.length ?? 0} branches
+          </span>
+        }
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {(settings?.branches ?? []).map((branch) => (
+            <div
+              key={branch.id}
+              className="bg-[#FAF8F4] border border-[#E9DED3] p-4 space-y-3 text-sm"
             >
-              <Save className="w-4 h-4" />
-              <span>
-                {savingBranchId === branch.id
-                  ? 'Saving Branch...'
-                  : `Save ${branch.name}`}
-              </span>
-            </button>
-          </div>
-        ))}
-      </section>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9DED3] pb-2.5">
+                <div>
+                  <h3 className="font-serif text-xl text-[#493D36] leading-tight">
+                    {branch.name}
+                  </h3>
+                  <p className="text-[10px] uppercase tracking-[0.14em] text-[#777C68]">
+                    Branch ID: {branch.id}
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#493D36]">
+                  <input
+                    type="checkbox"
+                    checked={branch.isActive}
+                    onChange={(e) =>
+                      updateBranchField(branch.id, 'isActive', e.target.checked)
+                    }
+                  />
+                  <span>Active</span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                  Address
+                </label>
+                <input
+                  type="text"
+                  value={branch.address}
+                  onChange={(e) =>
+                    updateBranchField(branch.id, 'address', e.target.value)
+                  }
+                  className="w-full px-3 py-1.5 bg-white border border-[#E9DED3]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                    Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={branch.phone}
+                    onChange={(e) =>
+                      updateBranchField(branch.id, 'phone', e.target.value)
+                    }
+                    className="w-full px-3 py-1.5 bg-white border border-[#E9DED3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={branch.email}
+                    onChange={(e) =>
+                      updateBranchField(branch.id, 'email', e.target.value)
+                    }
+                    className="w-full px-3 py-1.5 bg-white border border-[#E9DED3]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                    Studio Hours
+                  </label>
+                  <input
+                    type="text"
+                    value={branch.hours}
+                    onChange={(e) =>
+                      updateBranchField(branch.id, 'hours', e.target.value)
+                    }
+                    className="w-full px-3 py-1.5 bg-white border border-[#E9DED3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                    Default Delivery Fee (₱)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={(branch.defaultDeliveryFeeCentavos / 100).toFixed(0)}
+                    onChange={(e) =>
+                      updateBranchField(
+                        branch.id,
+                        'defaultDeliveryFeeCentavos',
+                        parsePesoInputToCentavos(e.target.value)
+                      )
+                    }
+                    className="w-full px-3 py-1.5 bg-white border border-[#E9DED3] tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                  Pickup Note
+                </label>
+                <input
+                  type="text"
+                  value={branch.pickupNote}
+                  onChange={(e) =>
+                    updateBranchField(branch.id, 'pickupNote', e.target.value)
+                  }
+                  className="w-full px-3 py-1.5 bg-white border border-[#E9DED3]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.12em] text-[#6A5E56] mb-1">
+                  Facebook Page URL
+                </label>
+                <input
+                  type="url"
+                  value={branch.facebookUrl}
+                  onChange={(e) =>
+                    updateBranchField(branch.id, 'facebookUrl', e.target.value)
+                  }
+                  className="w-full px-3 py-1.5 bg-white border border-[#E9DED3]"
+                />
+              </div>
+
+              <button
+                type="button"
+                disabled={savingBranchId === branch.id}
+                onClick={() => handleSaveBranch(branch)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60"
+              >
+                <Save className="w-4 h-4" />
+                <span>
+                  {savingBranchId === branch.id
+                    ? 'Saving Branch...'
+                    : `Save ${branch.name}`}
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
+      </AdminAccordion>
 
       {/* Platform Bindings Checklist */}
-      <section className="bg-white border border-[#E9DED3] p-5 sm:p-6">
-        <h2 className="font-serif text-2xl text-[#493D36] mb-1">
-          Cloudflare Environment Readiness
-        </h2>
-        <p className="text-sm text-[#6A5E56] mb-4">
-          Server-side environment bindings detected on Cloudflare Pages
-          Functions.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
-          {[
-            {
-              label: 'Cloudflare D1 (DB)',
-              configured: Boolean(settings?.integrations.d1Configured),
-              note: 'mayas-flowers-db active',
-            },
-            {
-              label: 'Clerk Auth & RBAC',
-              configured: Boolean(settings?.integrations.clerkConfigured),
-              note: 'CLERK_SECRET_KEY active',
-            },
-            {
-              label: 'Resend Email (Future)',
-              configured: Boolean(settings?.integrations.resendConfigured),
-              note: 'Optional RESEND_API_KEY',
-            },
-            {
-              label: 'Cloudflare R2 (R2_BUCKET)',
-              configured: Boolean(settings?.integrations.r2Configured),
-              note: 'cdn.mayas-flowers.cc media',
-            },
-          ].map((item) => (
+      <AdminAccordion
+        compact
+        title="Cloudflare Environment Readiness"
+        subtitle="Server-side environment bindings detected on Cloudflare Pages Functions."
+        rightMeta={
+          <span className="text-[11px] text-[#777C68] tabular-nums">
+            {activeBindingsCount}/{integrationItems.length} active
+          </span>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-sm">
+          {integrationItems.map((item) => (
             <div
               key={item.label}
-              className="p-4 bg-[#F7F4EF] border border-[#E9DED3]"
+              className="p-3 bg-[#F7F4EF] border border-[#E9DED3]"
             >
-              <p className="font-medium text-[#493D36] mb-1">{item.label}</p>
-              <p className="text-xs text-[#6A5E56]">
+              <p className="font-medium text-xs sm:text-sm text-[#493D36] mb-0.5">
+                {item.label}
+              </p>
+              <p className="text-[11px] text-[#6A5E56]">
                 {item.configured ? 'Configured' : 'Not yet configured'} ·{' '}
                 {item.note}
               </p>
             </div>
           ))}
         </div>
-      </section>
+      </AdminAccordion>
     </div>
   );
 }

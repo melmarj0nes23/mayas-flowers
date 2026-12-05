@@ -80,7 +80,7 @@ export function ClerkAuthPageView({
             <span>Back to Storefront</span>
           </a>
 
-          <div className="flex items-center gap-3 text-[13px] text-[#493D36]/75">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#493D36]/75">
             <span>
               {isSignUp ? 'Already have a client account?' : "New to Maya's Flower Shop?"}
             </span>
@@ -167,7 +167,7 @@ export function ClerkAuthPageView({
 
           {/* Architectural Clerk Auth Frame (above Studio Branches on mobile, aligned down to image bottom line on desktop) */}
           <div className="order-2 lg:order-none lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-end lg:mb-[28px]">
-            <div className="maya-auth-card w-full bg-[#FFFFFF] border border-[#E9DED3] p-6 sm:p-10 lg:p-12 overflow-x-hidden">
+            <div className="maya-auth-card w-full bg-[#FFFFFF] border border-[#E9DED3] p-5 sm:p-8 lg:p-12 overflow-x-hidden">
               {clerkLoading ? (
                 <div className="w-full space-y-4 py-4">
                   <div className="h-7 w-1/2 bg-[#E9DED3]/60 animate-pulse" />
@@ -396,42 +396,44 @@ export function CustomerAccountView({
   if (!isSignedIn) {
     return (
       <section className="bg-[#F7F4EF] pt-10 pb-16 sm:pt-12 sm:pb-20 min-h-[70vh]">
-        <div className="max-w-xl mx-auto px-6 text-center bg-white border border-[#E9DED3] p-6 sm:p-10">
-          <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
-            Client Studio
-          </p>
-          <h1 className="font-serif text-[38px] text-[#493D36] mb-3">
-            Your Floral Account
-          </h1>
-          <p className="text-[16px] leading-[1.7] text-[#493D36]/75 mb-8">
-            Create an account or sign in to save your preferred Batangas branch
-            and follow your arrangement orders.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-3">
-            <a
-              href={ROUTE_REGISTRY['sign-up'].path}
-              onClick={(e) => {
-                if (shouldInterceptNavClick(e)) {
-                  e.preventDefault();
-                  onNavigate('sign-up');
-                }
-              }}
-              className="px-6 py-3 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
-            >
-              Create Account
-            </a>
-            <a
-              href={ROUTE_REGISTRY['sign-in'].path}
-              onClick={(e) => {
-                if (shouldInterceptNavClick(e)) {
-                  e.preventDefault();
-                  onNavigate('sign-in');
-                }
-              }}
-              className="px-6 py-3 border border-[#493D36] text-[#493D36] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#493D36] hover:text-[#F7F4EF] transition-colors"
-            >
-              Sign In
-            </a>
+        <div className="max-w-xl mx-auto px-4 sm:px-6">
+          <div className="text-center bg-white border border-[#E9DED3] p-6 sm:p-10">
+            <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
+              Client Studio
+            </p>
+            <h1 className="font-serif text-[32px] sm:text-[38px] text-[#493D36] mb-3">
+              Your Floral Account
+            </h1>
+            <p className="text-[15px] sm:text-[16px] leading-[1.7] text-[#493D36]/75 mb-8">
+              Create an account or sign in to save your preferred Batangas branch
+              and follow your arrangement orders.
+            </p>
+            <div className="flex flex-col sm:flex-row justify-center gap-3">
+              <a
+                href={ROUTE_REGISTRY['sign-up'].path}
+                onClick={(e) => {
+                  if (shouldInterceptNavClick(e)) {
+                    e.preventDefault();
+                    onNavigate('sign-up');
+                  }
+                }}
+                className="px-6 py-3 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+              >
+                Create Account
+              </a>
+              <a
+                href={ROUTE_REGISTRY['sign-in'].path}
+                onClick={(e) => {
+                  if (shouldInterceptNavClick(e)) {
+                    e.preventDefault();
+                    onNavigate('sign-in');
+                  }
+                }}
+                className="px-6 py-3 border border-[#493D36] text-[#493D36] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#493D36] hover:text-[#F7F4EF] transition-colors"
+              >
+                Sign In
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -635,10 +637,10 @@ export function CustomerAccountView({
                 {orders.map((order) => (
                   <div
                     key={order.id}
-                    className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 text-sm"
                   >
-                    <div>
-                      <p className="font-medium tabular-nums text-[#493D36]">
+                    <div className="min-w-0">
+                      <p className="font-medium tabular-nums text-[#493D36] break-all">
                         {order.receiptNumber}
                       </p>
                       <p className="text-xs text-[#6A5E56]">
@@ -651,7 +653,7 @@ export function CustomerAccountView({
                         {order.scheduledDate ? ` (${order.scheduledDate})` : ''}
                       </p>
                     </div>
-                    <div className="text-right flex flex-col items-end gap-1">
+                    <div className="flex items-center justify-between sm:flex-col sm:items-end sm:text-right gap-1.5 sm:gap-1 pt-1 sm:pt-0 border-t border-[#E9DED3]/60 sm:border-t-0">
                       <p className="font-medium tabular-nums text-[#493D36]">
                         {formatPhpCentavos(order.totalCentavos)}
                       </p>
@@ -748,7 +750,7 @@ export function CustomerAccountView({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pl-[76px] sm:pl-0">
+                      <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                         <div className="inline-flex items-center border border-[#E9DED3] bg-[#F7F4EF] shrink-0">
                           <button
                             type="button"
@@ -849,7 +851,7 @@ export function CustomerAccountView({
                         Preferred date: {inq.preferredDate}
                       </p>
                     )}
-                    <p className="text-xs text-[#493D36]/80 whitespace-pre-line">
+                    <p className="text-xs text-[#493D36]/80 whitespace-pre-line break-words">
                       {inq.message}
                     </p>
                   </div>

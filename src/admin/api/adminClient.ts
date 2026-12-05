@@ -62,6 +62,15 @@ export function formatFulfillmentLabel(
   return 'Delivery';
 }
 
+export function formatPaymentMethodLabel(
+  method: PaymentMethod | string | null | undefined
+): string {
+  if (method === 'gcash') return 'GCash';
+  if (method === 'bank_transfer') return 'Bank Transfer';
+  if (method === 'cash') return 'Cash';
+  return '—';
+}
+
 export function formatShortDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
@@ -191,8 +200,13 @@ export const adminApi = {
     fulfillmentType?: FulfillmentType;
     deliveryAddress?: string;
     scheduledDate?: string;
+    scheduledTimeSlot?: string;
     cardMessage?: string;
     deliveryFeeCentavos?: number;
+    amountCentavos?: number;
+    customTotalCentavos?: number;
+    paymentStatus?: 'unpaid' | 'partially_paid' | 'paid';
+    paymentMethod?: PaymentMethod;
     notes?: string;
     items?: Array<{
       productId: string | null;
@@ -213,11 +227,43 @@ export const adminApi = {
       orderStatus?: OrderStatus;
       statusNote?: string;
       notes?: string;
+      branchId?: BranchId;
+      fulfillmentType?: FulfillmentType;
+      scheduledDate?: string;
+      scheduledTimeSlot?: string;
+      customerName?: string;
+      customerEmail?: string;
+      customerPhone?: string;
+      recipientName?: string;
+      recipientPhone?: string;
+      deliveryAddress?: string;
+      deliveryFeeCentavos?: number;
+      totalCentavos?: number;
+      cardMessage?: string;
+      items?: Array<{
+        productId: string | null;
+        productNameSnapshot?: string;
+        unitPriceCentavos?: number;
+        quantity: number;
+      }>;
+      paymentUpdate?: {
+        status: 'unpaid' | 'partially_paid' | 'paid';
+        amountCentavos?: number;
+        method: PaymentMethod;
+        referenceNumber?: string;
+        notes?: string;
+      };
     }
   ): Promise<{ order: AdminOrder }> {
     return requestJson<{ order: AdminOrder }>(`/api/admin/orders/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    });
+  },
+
+  deleteOrder(id: string): Promise<{ deletedId: string }> {
+    return requestJson<{ deletedId: string }>(`/api/admin/orders/${id}`, {
+      method: 'DELETE',
     });
   },
 

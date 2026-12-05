@@ -142,3 +142,30 @@
     justify-content: center;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .maya-printable-receipt,
+  .maya-printable-receipt * {
+    visibility: visible;
+  }
+
+  .maya-no-print {
+    display: none !important;
+  }
+
+  .maya-printable-receipt {
+    position: fixed;
+    inset: 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 560px;
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+  }
+}
+

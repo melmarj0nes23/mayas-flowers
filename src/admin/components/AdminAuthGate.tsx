@@ -89,7 +89,7 @@ export function AdminAuthGate({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F4EF] text-[#493D36] flex flex-col justify-center px-6 py-12">
+    <div className="min-h-screen bg-[#F7F4EF] text-[#493D36] flex flex-col justify-center px-4 sm:px-6 py-8 sm:py-12">
       <div className="w-full max-w-md mx-auto">
         <button
           type="button"
@@ -202,7 +202,7 @@ export function AdminAuthGate({
                     First-Time Owner Setup
                   </p>
                 </div>
-                <p className="text-sm text-[#493D36] leading-relaxed">
+                <p className="text-sm text-[#493D36] leading-relaxed break-words">
                   No studio administrator has been assigned yet. Claim primary{' '}
                   <span className="font-medium">Super Admin</span> access with
                   your Clerk account ({user.email}).
@@ -241,9 +241,9 @@ export function AdminAuthGate({
                 <h2 className="font-serif text-2xl text-[#493D36] mb-2">
                   Admin Role Required
                 </h2>
-                <p className="text-sm text-[#6A5E56] leading-relaxed">
+                <p className="text-sm text-[#6A5E56] leading-relaxed break-words">
                   Signed in as{' '}
-                  <span className="font-medium text-[#493D36]">
+                  <span className="font-medium text-[#493D36] break-all">
                     {user.email}
                   </span>
                   . Studio Admin access is restricted to accounts assigned an

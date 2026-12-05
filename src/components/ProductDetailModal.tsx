@@ -3,6 +3,7 @@ import { Check, Share2, X } from 'lucide-react';
 import { formatProductPrice } from '../data/sampleStorefrontData';
 import type { BranchInfo, Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -17,6 +18,8 @@ export function ProductDetailModal({
   onAddToBag,
 }: ProductDetailModalProps) {
   const [copied, setCopied] = useState(false);
+
+  useBodyScrollLock(Boolean(product));
 
   useEffect(() => {
     setCopied(false);
@@ -60,7 +63,7 @@ export function ProductDetailModal({
           type="button"
           onClick={onClose}
           aria-label="Close product details"
-          className="absolute top-3 right-3 md:top-4 md:right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#2C241E]/30 backdrop-blur-md border border-white/25 text-white/95 hover:bg-[#2C241E]/50 active:scale-95 md:rounded-none md:bg-transparent md:backdrop-blur-none md:border-transparent md:text-[#493D36]/70 md:hover:bg-transparent md:hover:text-[#493D36] transition-all"
+          className="absolute top-3 right-3 md:top-4 md:right-4 z-10 inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#2C241E]/35 backdrop-blur-md border border-white/25 text-white/95 hover:bg-[#2C241E]/55 active:scale-95 md:rounded-none md:bg-transparent md:backdrop-blur-none md:border-transparent md:text-[#493D36]/70 md:hover:bg-transparent md:hover:text-[#493D36] transition-all"
         >
           <X className="w-4 h-4 md:w-[18px] md:h-[18px] stroke-[1.5]" aria-hidden="true" />
         </button>
@@ -75,9 +78,9 @@ export function ProductDetailModal({
         </div>
 
         {/* Right Details */}
-        <div className="md:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+        <div className="md:col-span-6 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pr-10 mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 md:pr-10 mb-2">
               <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68]">
                 Batangas Floral Studio
               </p>
@@ -99,14 +102,14 @@ export function ProductDetailModal({
                 )}
               </button>
             </div>
-            <div className="flex items-baseline justify-between gap-4 mb-5">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-4 mb-5">
               <h2
                 id="product-modal-title"
-                className="font-serif text-[30px] sm:text-[36px] font-normal leading-[1.12] text-[#493D36] min-w-0"
+                className="font-serif text-[28px] sm:text-[36px] font-normal leading-[1.12] text-[#493D36] min-w-0"
               >
                 {product.name}
               </h2>
-              <p className="shrink-0 text-[17px] sm:text-[19px] font-medium tabular-nums text-[#493D36] text-right whitespace-nowrap">
+              <p className="shrink-0 text-[17px] sm:text-[19px] font-medium tabular-nums text-[#493D36] sm:text-right whitespace-nowrap">
                 {formatProductPrice(product.pricePhp)}
               </p>
             </div>

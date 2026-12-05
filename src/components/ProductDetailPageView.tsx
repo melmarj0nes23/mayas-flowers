@@ -89,11 +89,11 @@ export function ProductDetailPageView({
 
           <div className="lg:col-span-6 flex flex-col justify-between gap-6">
             <div>
-              <div className="flex items-baseline justify-between gap-4 mb-5">
-                <h1 className="font-serif text-[34px] sm:text-[44px] font-normal leading-[1.1] text-[#493D36] min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 sm:gap-4 mb-5">
+                <h1 className="font-serif text-[32px] sm:text-[44px] font-normal leading-[1.1] text-[#493D36] min-w-0">
                   {product.name}
                 </h1>
-                <p className="shrink-0 text-[19px] sm:text-[22px] font-medium tabular-nums text-[#493D36] text-right whitespace-nowrap">
+                <p className="shrink-0 text-[19px] sm:text-[22px] font-medium tabular-nums text-[#493D36] sm:text-right whitespace-nowrap">
                   {formatProductPrice(product.pricePhp)}
                 </p>
               </div>
@@ -159,7 +159,7 @@ export function ProductDetailPageView({
             <h2 className="font-serif text-[30px] sm:text-[34px] font-normal text-[#493D36] mb-8">
               More Seasonal Arrangements
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-1.5 gap-y-7 sm:gap-x-2">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-7 sm:gap-x-4">
               {relatedProducts.map((item) => (
                 <article key={item.id} className="group flex flex-col">
                   <button
@@ -175,7 +175,7 @@ export function ProductDetailPageView({
                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />
                   </button>
-                  <h3 className="font-serif text-[20px] font-normal text-[#493D36] mb-1">
+                  <h3 className="font-serif text-[18px] sm:text-[20px] font-normal text-[#493D36] mb-1 leading-snug">
                     {item.name}
                   </h3>
                   <span className="text-[14px] font-medium tabular-nums text-[#493D36]/80">

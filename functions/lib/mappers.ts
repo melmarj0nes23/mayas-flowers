@@ -33,9 +33,11 @@ export interface DbOrderRow {
   fulfillment_type: string;
   delivery_address: string | null;
   scheduled_date: string;
+  scheduled_time_slot?: string | null;
   card_message: string | null;
   order_status: string;
   payment_status: string;
+  payment_method?: string | null;
   subtotal_centavos: number;
   delivery_fee_centavos: number;
   total_centavos: number;
@@ -65,9 +67,16 @@ export function mapOrderRow(row: DbOrderRow): AdminOrder {
           : 'delivery',
     deliveryAddress: row.delivery_address,
     scheduledDate: row.scheduled_date,
+    scheduledTimeSlot: row.scheduled_time_slot ?? null,
     cardMessage: row.card_message,
     orderStatus: row.order_status as OrderStatus,
     paymentStatus: row.payment_status as PaymentStatus,
+    paymentMethod:
+      row.payment_method === 'cash' ||
+      row.payment_method === 'gcash' ||
+      row.payment_method === 'bank_transfer'
+        ? row.payment_method
+        : null,
     subtotalCentavos: row.subtotal_centavos,
     deliveryFeeCentavos: row.delivery_fee_centavos,
     totalCentavos: row.total_centavos,
