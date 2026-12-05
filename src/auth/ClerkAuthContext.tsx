@@ -173,28 +173,45 @@ const CLERK_APPEARANCE = {
   elements: {
     rootBox: 'w-full',
     cardBox: 'w-full shadow-none border-0 rounded-none bg-transparent',
-    card: 'w-full shadow-none rounded-none border-0 bg-transparent p-0',
+    card: 'w-full shadow-none rounded-none border-0 bg-transparent p-0 gap-6 items-stretch',
+    header: 'w-full text-left items-start gap-1.5',
     headerTitle:
-      'font-serif text-[32px] font-normal text-[#493D36] tracking-[-0.01em] leading-[1.12]',
-    headerSubtitle: 'text-[14px] text-[#493D36]/75 leading-relaxed',
+      'font-serif text-[32px] font-normal text-[#493D36] tracking-[-0.01em] leading-[1.12] text-left',
+    headerSubtitle: 'text-[14px] text-[#493D36]/75 leading-relaxed text-left',
+    main: 'w-full items-stretch',
+    form: 'w-full items-stretch text-left gap-5',
+    formHeader: 'w-full text-left items-start gap-1.5',
+    formHeaderTitle:
+      'font-serif text-[26px] font-normal text-[#493D36] leading-tight text-left',
+    formHeaderSubtitle: 'text-[14px] text-[#493D36]/75 text-left',
     socialButtonsBlockButton:
       'rounded-none border border-[#E9DED3] bg-[#F7F4EF]/70 hover:bg-[#F7F4EF] hover:border-[#493D36] text-[#493D36] shadow-none transition-colors h-11',
     socialButtonsBlockButtonText: 'text-[13px] font-medium text-[#493D36]',
     dividerLine: 'bg-[#E9DED3]',
     dividerText: 'text-[11px] uppercase tracking-[0.16em] text-[#777C68]',
     formFieldLabel:
-      'text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] font-normal',
+      'text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] font-normal text-left',
     formFieldInput:
-      'rounded-none border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[15px] focus:border-[#493D36] focus:ring-0 shadow-none h-11',
+      'rounded-none border border-[#D7C7B8] bg-[#F7F4EF] text-[#493D36] text-[15px] focus:border-[#493D36] focus:bg-[#FFFFFF] focus:ring-0 shadow-none h-11',
     formButtonPrimary:
-      'rounded-none bg-[#493D36] hover:bg-[#3A302A] text-[#F7F4EF] tracking-[0.15em] uppercase text-[13px] font-medium py-3 shadow-none transition-colors',
-    footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-4',
-    footerAction: 'bg-transparent',
+      'w-full rounded-none bg-[#493D36] hover:bg-[#3A302A] text-[#F7F4EF] tracking-[0.15em] uppercase text-[13px] font-medium py-3.5 shadow-none transition-colors',
+    identityPreview:
+      'w-full flex items-center justify-between rounded-none border border-[#D7C7B8] bg-[#F7F4EF] px-4 py-3 text-left',
+    identityPreviewText: 'text-[14px] text-[#493D36] font-normal text-left truncate',
+    identityPreviewEditButton: 'text-[#6A5E56] hover:text-[#493D36] shrink-0',
+    otpCodeField: 'w-full flex flex-col items-start gap-3',
+    otpCodeFieldInputs: 'w-full flex flex-wrap items-center justify-start gap-1.5 sm:gap-2.5',
+    otpCodeFieldInput:
+      'w-10 h-11 sm:w-12 sm:h-12 rounded-none border-[1.5px] border-[#C9AFA3] bg-[#F7F4EF] text-[#493D36] text-[18px] font-medium text-center focus:border-[#493D36] focus:bg-[#FFFFFF] focus:ring-0 shadow-none transition-colors',
+    otpCodeFieldErrorText: 'text-xs text-[#8F4A43] text-left',
+    otpCodeFieldSuccessText: 'text-xs text-[#777C68] text-left',
+    formResendCodeLink:
+      'text-[13px] text-[#493D36] underline underline-offset-4 hover:text-[#777C68] self-start text-left',
+    footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-4 items-start text-left',
+    footerAction: 'bg-transparent justify-start text-left',
     footerActionText: 'text-[13px] text-[#493D36]/70',
     footerActionLink:
       'text-[13px] text-[#493D36] underline underline-offset-4 hover:text-[#777C68]',
-    identityPreview: 'rounded-none border border-[#E9DED3] bg-[#F7F4EF]',
-    formResendCodeLink: 'text-[#777C68] hover:text-[#493D36]',
   },
 };
 

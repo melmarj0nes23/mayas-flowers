@@ -37,12 +37,12 @@ interface ClerkAuthPageViewProps {
 const EMBEDDED_CLERK_ELEMENTS = {
   rootBox: 'w-full',
   cardBox: 'w-full shadow-none border-0 rounded-none bg-transparent',
-  card: 'w-full shadow-none border-0 rounded-none bg-transparent p-0 gap-6',
-  header: 'text-left items-start gap-1.5',
+  card: 'w-full shadow-none border-0 rounded-none bg-transparent p-0 gap-6 items-stretch',
+  header: 'w-full text-left items-start gap-1.5',
   headerTitle:
     'font-serif text-[32px] font-normal text-[#493D36] tracking-[-0.01em] leading-[1.12] text-left',
   headerSubtitle: 'text-[14px] text-[#493D36]/75 leading-relaxed text-left',
-  footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-2',
+  footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-2 items-start text-left',
 };
 
 export function ClerkAuthPageView({
@@ -100,7 +100,7 @@ export function ClerkAuthPageView({
         </div>
 
         {/* Two-Column Editorial Split */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left Column: Atelier Brand Narrative & Studio Photography */}
           <div className="lg:col-span-6 flex flex-col justify-between gap-8">
             <div className="space-y-6">
@@ -167,10 +167,10 @@ export function ClerkAuthPageView({
           </div>
 
           {/* Right Column: Architectural Clerk Auth Frame */}
-          <div className="lg:col-span-6 flex">
-            <div className="w-full bg-[#FFFFFF] border border-[#E9DED3] p-5 sm:p-10 lg:p-12 flex flex-col justify-center overflow-x-hidden">
+          <div className="lg:col-span-6">
+            <div className="w-full bg-[#FFFFFF] border border-[#E9DED3] p-6 sm:p-10 lg:p-12 overflow-x-hidden">
               {clerkLoading ? (
-                <div className="w-full max-w-[420px] mx-auto space-y-4 py-6">
+                <div className="w-full space-y-4 py-4">
                   <div className="h-7 w-1/2 bg-[#E9DED3]/60 animate-pulse" />
                   <div className="h-4 w-3/4 bg-[#E9DED3]/40 animate-pulse" />
                   <div className="h-11 bg-[#F7F4EF] animate-pulse mt-4" />
@@ -178,7 +178,7 @@ export function ClerkAuthPageView({
                   <div className="h-11 bg-[#E9DED3]/60 animate-pulse" />
                 </div>
               ) : !clerkEnabled ? (
-                <div className="w-full max-w-[420px] mx-auto py-6 space-y-4">
+                <div className="w-full py-4 space-y-4">
                   <p className="text-[11px] tracking-[0.2em] uppercase text-[#777C68]">
                     Authentication Pending
                   </p>
@@ -195,7 +195,7 @@ export function ClerkAuthPageView({
                   </p>
                 </div>
               ) : (
-                <div className="w-full max-w-[420px] mx-auto">
+                <div className="w-full">
                   <p className="text-[11px] tracking-[0.2em] uppercase text-[#777C68] mb-2">
                     {isSignUp ? 'Client Registration' : 'Member Access'}
                   </p>
