@@ -1,0 +1,286 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, MapPin, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
+import type { BranchId, BranchInfo, StorefrontRoute } from '../types/storefront';
+
+interface HeaderProps {
+  activeRoute: StorefrontRoute;
+  onNavigate: (route: StorefrontRoute) => void;
+  branches: BranchInfo[];
+  selectedBranchId: BranchId;
+  onSelectBranch: (branchId: BranchId) => void;
+  bagCount: number;
+  onOpenBag: () => void;
+  onOpenAccount: () => void;
+}
+
+const NAV_ITEMS: { id: StorefrontRoute; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'shop', label: 'Shop Flowers' },
+  { id: 'occasions', label: 'Occasions' },
+  { id: 'about', label: 'About Us' },
+  { id: 'contact', label: 'Contact' },
+];
+
+export function Header({
+  activeRoute,
+  onNavigate,
+  branches,
+  selectedBranchId,
+  onSelectBranch,
+  bagCount,
+  onOpenBag,
+  onOpenAccount,
+}: HeaderProps) {
+  const [branchMenuOpen, setBranchMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const branchDropdownRef = useRef<HTMLDivElement>(null);
+
+  const selectedBranch =
+    branches.find((b) => b.id === selectedBranchId) ?? branches[0];
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        branchDropdownRef.current &&
+        !branchDropdownRef.current.contains(event.target as Node)
+      ) {
+        setBranchMenuOpen(false);
+      }
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setBranchMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
+  const handleNavClick = (route: StorefrontRoute) => {
+    onNavigate(route);
+    setMobileMenuOpen(false);
+  };
+
+  return (
+    <header className="w-full bg-[#F7F4EF] text-[#493D36] relative z-30">
+      {/* Primary Navigation Row */}
+      <div className="border-b border-[#E9DED3]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-[68px] lg:h-[76px] flex items-center justify-between gap-6 lg:gap-8">
+          {/* Left: Wordmark (plus mobile menu toggle on small screens) */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 -ml-2 text-[#493D36] hover:text-[#777C68] transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5 stroke-[1.5]" aria-hidden="true" />
+              ) : (
+                <Menu className="w-5 h-5 stroke-[1.5]" aria-hidden="true" />
+              )}
+            </button>
+
+            <a
+              href={ROUTE_REGISTRY.home.path}
+              onClick={(e) => {
+                if (shouldInterceptNavClick(e)) {
+                  e.preventDefault();
+                  handleNavClick('home');
+                }
+              }}
+              className="inline-flex items-center gap-2.5 font-serif text-[28px] sm:text-[32px] font-normal tracking-[-0.01em] text-[#493D36] whitespace-nowrap shrink-0 leading-none"
+            >
+              <img
+                src="/assets/maya-logo.png"
+                alt="Maya's Flower Shop logo"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover shrink-0"
+              />
+              <span>Maya&apos;s.</span>
+            </a>
+          </div>
+
+          {/* Center: Navigation Links (Desktop) */}
+          <nav
+            aria-label="Main navigation"
+            className="hidden lg:flex items-center justify-center gap-8 xl:gap-10"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeRoute === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={ROUTE_REGISTRY[item.id].path}
+                  onClick={(e) => {
+                    if (shouldInterceptNavClick(e)) {
+                      e.preventDefault();
+                      handleNavClick(item.id);
+                    }
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative py-1.5 text-[14px] xl:text-[15px] tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors duration-200 ${
+                    isActive
+                      ? 'text-[#493D36] font-medium'
+                      : 'text-[#493D36]/75 hover:text-[#493D36]'
+                  }`}
+                >
+                  {item.label}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 bottom-0 h-px bg-[#493D36] transition-transform duration-200 origin-left ${
+                      isActive ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
+                </a>
+              );
+            })}
+          </nav>
+
+          {/* Right: Account & Shopping Bag Icons */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenAccount}
+              aria-label="Account"
+              className="inline-flex items-center justify-center w-10 h-10 text-[#493D36] hover:text-[#777C68] transition-colors duration-150"
+            >
+              <User className="w-[19px] h-[19px] stroke-[1.4]" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenBag}
+              aria-label={`Shopping bag${bagCount > 0 ? `, ${bagCount} items` : ''}`}
+              className="inline-flex items-center justify-center gap-1.5 min-w-10 h-10 px-1 text-[#493D36] hover:text-[#777C68] transition-colors duration-150"
+            >
+              <ShoppingBag className="w-[19px] h-[19px] stroke-[1.4]" aria-hidden="true" />
+              {bagCount > 0 && (
+                <span className="text-[13px] font-medium tabular-nums text-[#493D36]">
+                  ({bagCount})
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Discreet Branch Selector Bar */}
+      <div className="border-b border-[#E9DED3]/80 bg-[#F7F4EF]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-10 flex items-center justify-between text-[13px] text-[#493D36]/80">
+          <div className="relative flex items-center" ref={branchDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setBranchMenuOpen((prev) => !prev)}
+              aria-haspopup="listbox"
+              aria-expanded={branchMenuOpen}
+              className="inline-flex items-center gap-2 py-1.5 text-[13px] tracking-[0.02em] text-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap shrink-0"
+            >
+              <MapPin className="w-3.5 h-3.5 stroke-[1.5] text-[#777C68]" aria-hidden="true" />
+              <span className="text-[#493D36]/65">Studio Branch:</span>
+              <span className="font-medium text-[#493D36]">{selectedBranch.name}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 stroke-[1.5] text-[#493D36]/70 transition-transform duration-150 ${
+                  branchMenuOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {branchMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="Select studio branch"
+                className="absolute left-0 top-full mt-1 w-72 bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
+              >
+                {branches.map((branch) => {
+                  const isSelected = branch.id === selectedBranchId;
+                  return (
+                    <button
+                      key={branch.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        onSelectBranch(branch.id);
+                        setBranchMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 flex flex-col gap-0.5 transition-colors ${
+                        isSelected
+                          ? 'bg-[#F7F4EF] text-[#493D36]'
+                          : 'text-[#493D36]/80 hover:bg-[#F7F4EF]/60 hover:text-[#493D36]'
+                      }`}
+                    >
+                      <span className="text-[14px] font-medium flex items-center justify-between">
+                        <span>{branch.name}</span>
+                        {isSelected && (
+                          <span className="text-[11px] tracking-[0.08em] uppercase text-[#777C68]">
+                            Selected
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-[12px] text-[#493D36]/65 truncate">
+                        {branch.address}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <span className="hidden sm:inline text-[12px] tracking-[0.05em] text-[#777C68] whitespace-nowrap">
+            Batangas Floral Atelier
+          </span>
+        </div>
+      </div>
+
+      {/* Mobile Navigation Overlay (does not push page content down) */}
+      {mobileMenuOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileMenuOpen(false)}
+            className="lg:hidden fixed inset-0 top-[69px] z-30 bg-[#493D36]/25"
+          />
+          <nav
+            aria-label="Mobile navigation"
+            className="lg:hidden absolute left-0 right-0 top-[69px] z-40 border-b border-[#E9DED3] bg-[#F7F4EF] px-6 py-5 shadow-[0_18px_40px_-14px_rgba(73,61,54,0.18)]"
+          >
+            <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeRoute === item.id;
+                return (
+                  <li key={item.id}>
+                    <a
+                      href={ROUTE_REGISTRY[item.id].path}
+                      onClick={(e) => {
+                        if (shouldInterceptNavClick(e)) {
+                          e.preventDefault();
+                          handleNavClick(item.id);
+                        }
+                      }}
+                      className={`block py-3.5 text-[16px] tracking-[0.04em] transition-colors ${
+                        isActive
+                          ? 'text-[#493D36] font-medium'
+                          : 'text-[#493D36]/75 hover:text-[#493D36]'
+                      }`}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </>
+      )}
+    </header>
+  );
+}
