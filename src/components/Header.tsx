@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, MapPin, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
 import type { BranchId, BranchInfo, StorefrontRoute } from '../types/storefront';
@@ -35,6 +36,7 @@ export function Header({
   const [branchMenuOpen, setBranchMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const branchDropdownRef = useRef<HTMLDivElement>(null);
+  const restoreScrollOnCloseRef = useRef(true);
 
   const selectedBranch =
     branches.find((b) => b.id === selectedBranchId) ?? branches[0];
@@ -62,9 +64,52 @@ export function Header({
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    restoreScrollOnCloseRef.current = true;
+
+    const scrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overflow = prevBodyOverflow;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+
+      if (restoreScrollOnCloseRef.current) {
+        window.scrollTo(0, scrollY);
+      }
+    };
+  }, [mobileMenuOpen]);
+
   const handleNavClick = (route: StorefrontRoute) => {
-    onNavigate(route);
+    restoreScrollOnCloseRef.current = false;
     setMobileMenuOpen(false);
+    onNavigate(route);
   };
 
   return (
@@ -241,88 +286,156 @@ export function Header({
         </div>
       </div>
 
-      {/* Mobile Navigation Overlay (does not push page content down) */}
-      {mobileMenuOpen && (
-        <>
+      {/* Mobile Full-Screen Navigation Portal (locks background scroll & keeps header pinned) */}
+      {mobileMenuOpen &&
+        createPortal(
           <div
-            aria-hidden="true"
-            onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden fixed inset-0 top-[69px] z-30 bg-[#493D36]/25"
-          />
-          <nav
+            role="dialog"
+            aria-modal="true"
             aria-label="Mobile navigation"
-            className="lg:hidden absolute left-0 right-0 top-[69px] z-40 border-b border-[#E9DED3] bg-[#F7F4EF] px-6 py-5 max-h-[calc(100dvh-69px)] overflow-y-auto shadow-[0_18px_40px_-14px_rgba(73,61,54,0.18)]"
+            className="lg:hidden fixed inset-0 z-50 bg-[#F7F4EF] text-[#493D36] flex flex-col overscroll-none"
           >
-            <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
-              {NAV_ITEMS.map((item) => {
-                const isActive = activeRoute === item.id;
-                return (
-                  <li key={item.id}>
-                    <a
-                      href={ROUTE_REGISTRY[item.id].path}
-                      onClick={(e) => {
-                        if (shouldInterceptNavClick(e)) {
-                          e.preventDefault();
-                          handleNavClick(item.id);
-                        }
-                      }}
-                      className={`block py-3.5 text-[16px] tracking-[0.04em] transition-colors ${
-                        isActive
-                          ? 'text-[#493D36] font-medium'
-                          : 'text-[#493D36]/75 hover:text-[#493D36]'
-                      }`}
-                    >
-                      {item.label}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            {/* Pinned Top Header Bar inside Full-Screen Menu */}
+            <div className="shrink-0 border-b border-[#E9DED3] bg-[#F7F4EF]">
+              <div className="max-w-[1520px] mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between gap-6">
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="inline-flex items-center justify-center w-10 h-10 -ml-2 text-[#493D36] hover:text-[#777C68] transition-colors"
+                  >
+                    <X className="w-5 h-5 stroke-[1.5]" aria-hidden="true" />
+                  </button>
 
-            {/* Mobile Studio Branch Switcher inside Hamburger Menu */}
-            <div className="mt-4 pt-4 border-t border-[#E9DED3]">
-              <p className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase text-[#777C68] mb-3">
-                <MapPin className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
-                <span>Studio Branch</span>
-              </p>
-              <div role="radiogroup" aria-label="Select studio branch" className="grid grid-cols-1 gap-2">
-                {branches.map((branch) => {
-                  const isSelected = branch.id === selectedBranchId;
-                  return (
-                    <button
-                      key={branch.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      onClick={() => {
-                        onSelectBranch(branch.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`w-full text-left px-3.5 py-2.5 border transition-colors ${
-                        isSelected
-                          ? 'bg-[#FFFFFF] border-[#493D36] text-[#493D36]'
-                          : 'bg-transparent border-[#E9DED3] text-[#493D36]/80 hover:border-[#493D36]/50'
-                      }`}
-                    >
-                      <span className="flex items-center justify-between gap-2 text-[14px] font-medium">
-                        <span>{branch.name}</span>
-                        {isSelected && (
-                          <span className="text-[10px] tracking-[0.12em] uppercase text-[#777C68]">
-                            Selected
-                          </span>
-                        )}
+                  <a
+                    href={ROUTE_REGISTRY.home.path}
+                    onClick={(e) => {
+                      if (shouldInterceptNavClick(e)) {
+                        e.preventDefault();
+                        handleNavClick('home');
+                      }
+                    }}
+                    className="inline-flex items-center gap-2.5 font-serif text-[28px] sm:text-[32px] font-normal tracking-[-0.01em] text-[#493D36] whitespace-nowrap shrink-0 leading-none"
+                  >
+                    <img
+                      src="/assets/maya-logo.png"
+                      alt="Maya's Flower Shop logo"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover shrink-0"
+                    />
+                    <span>Maya&apos;s.</span>
+                  </a>
+                </div>
+
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenAccount();
+                    }}
+                    aria-label="Account"
+                    className="inline-flex items-center justify-center w-10 h-10 text-[#493D36] hover:text-[#777C68] transition-colors duration-150"
+                  >
+                    <User className="w-[19px] h-[19px] stroke-[1.4]" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenBag();
+                    }}
+                    aria-label={`Shopping bag${bagCount > 0 ? `, ${bagCount} items` : ''}`}
+                    className="inline-flex items-center justify-center gap-1.5 min-w-10 h-10 px-1 text-[#493D36] hover:text-[#777C68] transition-colors duration-150"
+                  >
+                    <ShoppingBag className="w-[19px] h-[19px] stroke-[1.4]" aria-hidden="true" />
+                    {bagCount > 0 && (
+                      <span className="text-[13px] font-medium tabular-nums text-[#493D36]">
+                        ({bagCount})
                       </span>
-                      <span className="block text-[12px] text-[#493D36]/65 truncate mt-0.5">
-                        {branch.address}
-                      </span>
-                    </button>
-                  );
-                })}
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
-          </nav>
-        </>
-      )}
+
+            {/* Scrollable Full-Screen Menu Body (isolated scroll, zero background chaining) */}
+            <nav
+              aria-label="Mobile navigation links"
+              className="flex-1 overflow-y-auto overscroll-contain px-6 pt-6 pb-8 flex flex-col justify-between"
+            >
+              <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
+                {NAV_ITEMS.map((item) => {
+                  const isActive = activeRoute === item.id;
+                  return (
+                    <li key={item.id}>
+                      <a
+                        href={ROUTE_REGISTRY[item.id].path}
+                        onClick={(e) => {
+                          if (shouldInterceptNavClick(e)) {
+                            e.preventDefault();
+                            handleNavClick(item.id);
+                          }
+                        }}
+                        className={`block py-4 text-[18px] tracking-[0.04em] transition-colors ${
+                          isActive
+                            ? 'text-[#493D36] font-medium'
+                            : 'text-[#493D36]/75 hover:text-[#493D36]'
+                        }`}
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Mobile Studio Branch Switcher anchored cleanly inside Full-Screen Menu */}
+              <div className="mt-8 pt-6 border-t border-[#E9DED3]">
+                <p className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase text-[#777C68] mb-3.5">
+                  <MapPin className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                  <span>Studio Branch</span>
+                </p>
+                <div role="radiogroup" aria-label="Select studio branch" className="grid grid-cols-1 gap-2.5">
+                  {branches.map((branch) => {
+                    const isSelected = branch.id === selectedBranchId;
+                    return (
+                      <button
+                        key={branch.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => {
+                          onSelectBranch(branch.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-3 border transition-colors ${
+                          isSelected
+                            ? 'bg-[#FFFFFF] border-[#493D36] text-[#493D36]'
+                            : 'bg-transparent border-[#E9DED3] text-[#493D36]/80 hover:border-[#493D36]/50'
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2 text-[14px] font-medium">
+                          <span>{branch.name}</span>
+                          {isSelected && (
+                            <span className="text-[10px] tracking-[0.12em] uppercase text-[#777C68]">
+                              Selected
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-[12px] text-[#493D36]/65 truncate mt-0.5">
+                          {branch.address}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </nav>
+          </div>,
+          document.body
+        )}
     </header>
   );
 }

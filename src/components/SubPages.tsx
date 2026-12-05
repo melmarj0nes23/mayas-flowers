@@ -551,19 +551,19 @@ export function ContactView({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Mobile Number
                   </label>
                   <input
-                    type="text"
+                    type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="09XX XXX XXXX"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Preferred Date
                   </label>
@@ -571,7 +571,7 @@ export function ContactView({
                     type="date"
                     value={preferredDate}
                     onChange={(e) => setPreferredDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   />
                 </div>
               </div>

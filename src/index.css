@@ -19,12 +19,15 @@
     color: #493D36;
     scroll-behavior: smooth;
     overflow-x: clip;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     overflow-x: clip;
+    touch-action: manipulation;
   }
 
   h1, h2, h3, h4, .font-editorial {
@@ -42,6 +45,27 @@
     outline: 1.5px solid #493D36;
     outline-offset: 3px;
   }
+
+  /* Prevent iOS Safari/WebKit native date/time inputs from overflowing parent containers */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+    text-align: left;
+    min-height: 44px;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -55,12 +79,17 @@
   }
 }
 
-@media (max-width: 639px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+/* Prevent iPhone / iPad Safari from auto-zooming on any focused form field (portrait, landscape, & touch devices) */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="button"]):not([type="submit"]),
   select,
-  textarea {
-    font-size: 16px;
+  textarea,
+  [contenteditable="true"] {
+    font-size: 16px !important;
   }
+}
+
+@media (max-width: 639px) {
 
   .maya-auth-card:has(.cl-otpCodeField, .cl-verificationLinkStatusBox) {
     text-align: center;

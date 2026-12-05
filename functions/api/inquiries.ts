@@ -11,6 +11,12 @@ import {
   requireDb,
   type PagesFunction,
 } from '../lib/cloudflare';
+import {
+  DEFAULT_EMAIL_BRANCHES,
+  sendInquiryConfirmationEmail,
+  sendStudioInquiryNotificationEmail,
+  type EmailBranchDetails,
+} from '../lib/resend';
 
 interface IncomingBagItem {
   name?: unknown;
@@ -53,6 +59,7 @@ export const onRequestPost: PagesFunction = async (context) => {
   if (!isValidBranchId(body.branchId)) {
     return jsonError('Please select a valid branch (Calaca or Lemery).', 400);
   }
+  const branchId = body.branchId;
 
   const customerName = cleanString(body.customerName, 160);
   const email = cleanString(body.email, 200).toLowerCase();
@@ -142,17 +149,107 @@ export const onRequestPost: PagesFunction = async (context) => {
     .run();
 
   await writeAuditLog(db, {
-    branchId: body.branchId,
+    branchId,
     action: 'storefront_inquiry_submitted',
     entityType: 'inquiry',
     entityId: inquiryId,
     summary: `Storefront bag inquiry from ${customerName} (${email}).`,
   });
 
+  // Resolve live branch details from D1 for accurate email headers/footer
+  let branchDetails: EmailBranchDetails = DEFAULT_EMAIL_BRANCHES[branchId];
+  try {
+    const branchRow = await db
+      .prepare('SELECT id, name, address, hours, phone, email FROM branches WHERE id = ?')
+      .bind(branchId)
+      .first<{
+        id: string;
+        name: string;
+        address: string;
+        hours: string;
+        phone: string;
+        email: string;
+      }>();
+    if (branchRow) {
+      branchDetails = {
+        id: branchId,
+        name: branchRow.name || branchDetails.name,
+        address: branchRow.address || branchDetails.address,
+        hours: branchRow.hours || branchDetails.hours,
+        phone: branchRow.phone || branchDetails.phone,
+        email: branchRow.email || branchDetails.email,
+      };
+    }
+  } catch {
+    // Use default branch contact details if branches lookup fails
+  }
+
+  // Send customer confirmation + studio notification non-blockingly via Resend
+  const emailPayload = {
+    inquiryId,
+    branch: branchDetails,
+    customerName,
+    customerEmail: email,
+    phone,
+    occasion,
+    preferredDate,
+    customerNotes: rawMessage,
+    items: sanitizedItems,
+  };
+
+  const emailDispatchTask = (async () => {
+    const [clientResult, studioResult] = await Promise.all([
+      sendInquiryConfirmationEmail(context.env, emailPayload),
+      sendStudioInquiryNotificationEmail(context.env, emailPayload),
+    ]);
+
+    if (clientResult.ok) {
+      await writeAuditLog(db, {
+        branchId,
+        action: 'inquiry_confirmation_email_sent',
+        entityType: 'inquiry',
+        entityId: inquiryId,
+        summary: `Sent inquiry confirmation email to ${email}.`,
+      });
+    } else if (!clientResult.skipped) {
+      await writeAuditLog(db, {
+        branchId,
+        action: 'inquiry_confirmation_email_failed',
+        entityType: 'inquiry',
+        entityId: inquiryId,
+        summary: `Failed to send inquiry confirmation to ${email}: ${clientResult.error ?? 'Unknown error'}`,
+      });
+    }
+
+    if (studioResult.ok) {
+      await writeAuditLog(db, {
+        branchId,
+        action: 'inquiry_studio_notification_sent',
+        entityType: 'inquiry',
+        entityId: inquiryId,
+        summary: `Sent new inquiry alert email to ${branchDetails.name} studio.`,
+      });
+    } else if (!studioResult.skipped) {
+      await writeAuditLog(db, {
+        branchId,
+        action: 'inquiry_studio_notification_failed',
+        entityType: 'inquiry',
+        entityId: inquiryId,
+        summary: `Failed to send studio inquiry alert: ${studioResult.error ?? 'Unknown error'}`,
+      });
+    }
+  })();
+
+  if (typeof context.waitUntil === 'function') {
+    context.waitUntil(emailDispatchTask);
+  } else {
+    await emailDispatchTask;
+  }
+
   return jsonOk(
     {
       inquiryId,
-      branchId: body.branchId,
+      branchId,
       status: 'new',
     },
     201

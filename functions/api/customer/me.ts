@@ -23,6 +23,7 @@ import {
   type DbInquiryRow,
   type DbOrderRow,
 } from '../../lib/mappers';
+import { sendWelcomeEmail } from '../../lib/resend';
 
 export interface SavedBagEntry {
   productId: string;
@@ -120,7 +121,7 @@ async function ensureCustomerLinked(
     phone: string | null;
   },
   preferredBranchId?: 'calaca' | 'lemery' | null
-): Promise<DbCustomerWithBagRow> {
+): Promise<{ customer: DbCustomerWithBagRow; isNewlyRegistered: boolean }> {
   // 1. Check by clerk_user_id first
   let existing = await db
     .prepare(
@@ -137,7 +138,7 @@ async function ensureCustomerLinked(
     .first<DbCustomerWithBagRow>();
 
   if (existing) {
-    return existing;
+    return { customer: existing, isNewlyRegistered: false };
   }
 
   // 2. Link existing studio customer by email if they previously ordered as guest
@@ -178,7 +179,9 @@ async function ensureCustomerLinked(
       .bind(byEmail.id)
       .first<DbCustomerWithBagRow>();
 
-    if (existing) return existing;
+    if (existing) {
+      return { customer: existing, isNewlyRegistered: true };
+    }
   }
 
   // 3. Create new customer record linked to Clerk account
@@ -214,7 +217,58 @@ async function ensureCustomerLinked(
     .bind(customerId)
     .first<DbCustomerWithBagRow>();
 
-  return created!;
+  return { customer: created!, isNewlyRegistered: true };
+}
+
+function dispatchWelcomeEmailOnce(
+  context: Parameters<PagesFunction>[0],
+  db: NonNullable<ReturnType<typeof requireDb>>,
+  customer: DbCustomerWithBagRow,
+  isNewlyRegistered: boolean
+): void {
+  if (!isNewlyRegistered || !customer.email || !context.env.RESEND_API_KEY) {
+    return;
+  }
+
+  const task = (async () => {
+    const alreadySent = await db
+      .prepare(
+        `SELECT id FROM audit_logs
+         WHERE action = 'welcome_email_sent' AND entity_id = ?
+         LIMIT 1`
+      )
+      .bind(customer.id)
+      .first<{ id: string }>();
+
+    if (alreadySent) return;
+
+    const result = await sendWelcomeEmail(context.env, {
+      to: customer.email,
+      fullName: customer.name,
+    });
+
+    if (result.ok) {
+      await writeAuditLog(db, {
+        branchId: customer.preferred_branch_id ?? 'calaca',
+        action: 'welcome_email_sent',
+        entityType: 'customer',
+        entityId: customer.id,
+        summary: `Sent welcome email via Resend to ${customer.email}.`,
+      });
+    } else if (!result.skipped) {
+      await writeAuditLog(db, {
+        branchId: customer.preferred_branch_id ?? 'calaca',
+        action: 'welcome_email_failed',
+        entityType: 'customer',
+        entityId: customer.id,
+        summary: `Failed to send welcome email to ${customer.email}: ${result.error ?? 'Unknown error'}`,
+      });
+    }
+  })();
+
+  if (typeof context.waitUntil === 'function') {
+    context.waitUntil(task);
+  }
 }
 
 async function loadCustomerActivity(
@@ -261,7 +315,9 @@ export const onRequestGet: PagesFunction = async (context) => {
   if (auth.error || !auth.profile) return auth.error!;
 
   try {
-    const customerRow = await ensureCustomerLinked(db, auth.profile);
+    const { customer: customerRow, isNewlyRegistered } =
+      await ensureCustomerLinked(db, auth.profile);
+    dispatchWelcomeEmailOnce(context, db, customerRow, isNewlyRegistered);
     const payload = await loadCustomerActivity(db, customerRow, auth.profile.email);
     return jsonOk(payload);
   } catch (err) {
@@ -294,11 +350,9 @@ export const onRequestPost: PagesFunction = async (context) => {
     : null;
 
   try {
-    const customerRow = await ensureCustomerLinked(
-      db,
-      auth.profile,
-      preferredBranchId
-    );
+    const { customer: customerRow, isNewlyRegistered } =
+      await ensureCustomerLinked(db, auth.profile, preferredBranchId);
+    dispatchWelcomeEmailOnce(context, db, customerRow, isNewlyRegistered);
     const payload = await loadCustomerActivity(db, customerRow, auth.profile.email);
     return jsonOk(payload);
   } catch (err) {
@@ -334,7 +388,11 @@ export const onRequestPatch: PagesFunction = async (context) => {
     return jsonError('Valid JSON request body is required.', 400);
   }
 
-  const existing = await ensureCustomerLinked(db, auth.profile);
+  const { customer: existing, isNewlyRegistered } = await ensureCustomerLinked(
+    db,
+    auth.profile
+  );
+  dispatchWelcomeEmailOnce(context, db, existing, isNewlyRegistered);
   const name =
     body.name !== undefined ? cleanString(body.name, 160) : existing.name;
   if (!name) {

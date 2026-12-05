@@ -1,8 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  MessageCircle,
+  MessageSquare,
   Minus,
+  Phone,
   Plus,
   Send,
   ShoppingBag,
@@ -36,6 +40,69 @@ const OCCASION_OPTIONS = [
   'Custom / Event',
 ];
 
+function normalizePhoneForUri(rawPhone: string): string {
+  const cleaned = rawPhone.replace(/[^0-9+]/g, '');
+  if (cleaned.startsWith('09') && cleaned.length === 11) {
+    return `+63${cleaned.slice(1)}`;
+  }
+  return cleaned;
+}
+
+function buildMessengerUrl(facebookUrl: string, text: string): string {
+  const encodedText = encodeURIComponent(text);
+  try {
+    const parsed = new URL(facebookUrl);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'm.me' || host.endsWith('.m.me')) {
+      const target = parsed.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
+      if (target) {
+        return `https://m.me/${encodeURIComponent(target)}?text=${encodedText}`;
+      }
+    }
+    const profileId = parsed.searchParams.get('id')?.trim();
+    if (profileId) {
+      return `https://m.me/${encodeURIComponent(profileId)}?text=${encodedText}`;
+    }
+    const firstSegment = parsed.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
+    if (firstSegment && firstSegment !== 'profile.php') {
+      return `https://m.me/${encodeURIComponent(firstSegment)}?text=${encodedText}`;
+    }
+  } catch {
+    // Fallback below
+  }
+  return facebookUrl;
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback to execCommand copy below
+    }
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
 export function BagDrawer({
   open,
   initialView = 'bag',
@@ -60,6 +127,7 @@ export function BagDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [directActionNotice, setDirectActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -74,9 +142,11 @@ export function BagDrawer({
     if (!open) {
       setView('bag');
       setSubmitError(null);
+      setDirectActionNotice(null);
       return;
     }
     setView(initialView);
+    setDirectActionNotice(null);
     if (user) {
       setCustomerName((prev) => prev || user.fullName || user.firstName || '');
       setEmail((prev) => prev || user.email || '');
@@ -175,6 +245,66 @@ export function BagDrawer({
     }
   };
 
+  const normalizedPhone = normalizePhoneForUri(selectedBranch.phone);
+
+  const formattedInquiryMessage = (() => {
+    const lines: string[] = [
+      `Hello Maya's Flower Shop (${selectedBranch.name})!`,
+      'I would like to send a floral inquiry:',
+    ];
+
+    if (items.length > 0) {
+      lines.push('');
+      lines.push('Selected Arrangements:');
+      items.forEach(({ product, quantity }) => {
+        const linePrice =
+          product.pricePhp > 0
+            ? formatPhp(product.pricePhp * quantity)
+            : 'Inquire Now';
+        lines.push(`- ${quantity} x ${product.name} (${linePrice})`);
+      });
+      lines.push(`Estimated Subtotal: ${subtotalDisplay}`);
+    }
+
+    const details: string[] = [];
+    if (customerName.trim()) details.push(`Name: ${customerName.trim()}`);
+    if (email.trim()) details.push(`Email: ${email.trim()}`);
+    if (phone.trim()) details.push(`Mobile: ${phone.trim()}`);
+    if (occasion.trim()) details.push(`Occasion: ${occasion.trim()}`);
+    if (preferredDate.trim()) {
+      details.push(`Preferred Date: ${preferredDate.trim()}`);
+    }
+    if (message.trim()) details.push(`Notes: ${message.trim()}`);
+
+    if (details.length > 0) {
+      lines.push('');
+      lines.push('Inquiry Details:');
+      lines.push(...details);
+    }
+
+    return lines.join('\n');
+  })();
+
+  const isIosDevice =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+  const smsHref = `sms:${normalizedPhone}${isIosDevice ? '&' : '?'}body=${encodeURIComponent(
+    formattedInquiryMessage
+  )}`;
+  const messengerHref = buildMessengerUrl(
+    selectedBranch.facebookUrl,
+    formattedInquiryMessage
+  );
+
+  const handleCopyBeforeHandoff = (channel: 'Messages' | 'Messenger') => {
+    void copyTextToClipboard(formattedInquiryMessage);
+    setDirectActionNotice(
+      `Inquiry copied & pre-filled — opening ${channel}...`
+    );
+  };
+
   return (
     <div
       role="dialog"
@@ -184,7 +314,7 @@ export function BagDrawer({
       onClick={onClose}
     >
       <aside
-        className="w-full max-w-md h-dvh bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between"
+        className="w-full max-w-md h-dvh bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between overflow-x-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
@@ -336,9 +466,9 @@ export function BagDrawer({
         {view === 'inquiry' && (
           <form
             onSubmit={handleSubmitInquiry}
-            className="flex-1 flex flex-col justify-between overflow-hidden"
+            className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain"
           >
-            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-6 space-y-4 text-sm">
+            <div className="flex-1 px-5 sm:px-6 py-6 space-y-4 text-sm min-w-0">
               {items.length > 0 && (
                 <div className="p-4 bg-[#FFFFFF] border border-[#E9DED3] space-y-2">
                   <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-[#777C68]">
@@ -402,19 +532,19 @@ export function BagDrawer({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Mobile Number
                   </label>
                   <input
-                    type="text"
+                    type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="09XX XXX XXXX"
-                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Preferred Date
                   </label>
@@ -422,7 +552,7 @@ export function BagDrawer({
                     type="date"
                     value={preferredDate}
                     onChange={(e) => setPreferredDate(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                    className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
                   />
                 </div>
               </div>
@@ -459,7 +589,7 @@ export function BagDrawer({
               </div>
             </div>
 
-            <div className="px-5 sm:px-6 py-5 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-3">
+            <div className="px-5 sm:px-6 py-5 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-2.5">
               <button
                 type="submit"
                 disabled={submitting}
@@ -468,13 +598,57 @@ export function BagDrawer({
                 <Send className="w-4 h-4" aria-hidden="true" />
                 <span>{submitting ? 'Sending...' : 'Send Inquiry to Studio'}</span>
               </button>
+
+              <div className="flex items-center gap-3 py-1">
+                <span className="h-px flex-1 bg-[#493D36]/15" aria-hidden="true" />
+                <span className="text-[10px] tracking-[0.18em] uppercase text-[#6A5E56]">
+                  Or Send Directly
+                </span>
+                <span className="h-px flex-1 bg-[#493D36]/15" aria-hidden="true" />
+              </div>
+
+              {directActionNotice && (
+                <div className="px-3 py-2 bg-[#FFFFFF] border border-[#777C68]/40 text-[12px] text-[#493D36] flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#777C68] shrink-0" aria-hidden="true" />
+                  <span>{directActionNotice}</span>
+                </div>
+              )}
+
+              <a
+                href={smsHref}
+                onClick={() => handleCopyBeforeHandoff('Messages')}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 bg-[#FFFFFF] border border-[#493D36]/30 text-[#493D36] text-[12px] tracking-[0.15em] uppercase font-medium hover:border-[#493D36] hover:bg-[#F7F4EF] transition-colors"
+              >
+                <MessageSquare className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
+                <span>Send Inquiry via Text</span>
+              </a>
+
+              <a
+                href={messengerHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => handleCopyBeforeHandoff('Messenger')}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 bg-[#FFFFFF] border border-[#493D36]/30 text-[#493D36] text-[12px] tracking-[0.15em] uppercase font-medium hover:border-[#493D36] hover:bg-[#F7F4EF] transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
+                <span>Send Inquiry via Messenger</span>
+              </a>
+
+              <a
+                href={`tel:${normalizedPhone}`}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 bg-transparent border border-[#493D36]/25 text-[#493D36] text-[12px] tracking-[0.15em] uppercase font-medium hover:border-[#493D36] hover:bg-[#FFFFFF]/70 transition-colors"
+              >
+                <Phone className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
+                <span>Call Studio Now</span>
+              </a>
+
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onInquireStudio();
                 }}
-                className="w-full text-center text-[12px] tracking-[0.1em] uppercase text-[#6A5E56] hover:text-[#493D36] transition-colors"
+                className="w-full pt-1 text-center text-[11px] tracking-[0.1em] uppercase text-[#6A5E56] hover:text-[#493D36] transition-colors"
               >
                 Or view branch phone &amp; studio address
               </button>
