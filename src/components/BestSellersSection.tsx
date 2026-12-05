@@ -19,7 +19,7 @@ export function BestSellersSection({
       aria-labelledby="best-sellers-heading"
       className="bg-[#F7F4EF] pb-16 sm:pb-20 lg:pb-24 border-t border-[#E9DED3]/70"
     >
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pt-12 sm:pt-16 lg:pt-20">
+      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pt-12 sm:pt-16 lg:pt-20">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10 text-center sm:text-left">
           <h2
             id="best-sellers-heading"
@@ -33,48 +33,57 @@ export function BestSellersSection({
         </div>
 
         {/* 2 columns on mobile, 3 on tablet, 4 on desktop */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:gap-x-7">
-          {products.map((product) => (
-            <article key={product.id} className="group flex flex-col">
-              <button
-                type="button"
-                onClick={() => onViewProduct(product)}
-                className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 border border-[#E9DED3] mb-4 text-left"
-                aria-label={`View ${product.name}`}
-              >
-                <EditorialImage
-                  src={product.imageSrc}
-                  alt={product.imageAlt}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                />
-              </button>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-2 gap-y-8 sm:gap-x-2.5 sm:gap-y-10 lg:gap-x-3">
+          {products.map((product) => {
+            const hasPrice =
+              typeof product.pricePhp === 'number' &&
+              Number.isFinite(product.pricePhp) &&
+              product.pricePhp > 0;
 
-              <div className="flex flex-col flex-1 justify-between">
-                <div>
-                  <h3 className="font-serif text-[19px] sm:text-[23px] lg:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
-                    {product.name}
-                  </h3>
-                  <p className="text-[13px] sm:text-[15px] leading-[1.55] sm:leading-[1.6] text-[#493D36]/75 mb-3 line-clamp-2">
-                    {product.shortDescription}
-                  </p>
-                </div>
+            return (
+              <article key={product.id} className="group flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => onViewProduct(product)}
+                  className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 border border-[#E9DED3] mb-3.5 text-left"
+                  aria-label={`View ${product.name}`}
+                >
+                  <EditorialImage
+                    src={product.imageSrc}
+                    alt={product.imageAlt}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  />
+                </button>
 
-                <div className="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <span className="text-[15px] sm:text-[16px] font-medium tabular-nums text-[#493D36]">
-                    {formatProductPrice(product.pricePhp)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onViewProduct(product)}
-                    className="self-start sm:self-auto text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
-                  >
-                    View Product
-                  </button>
+                <div className="flex flex-col flex-1 justify-between">
+                  <div>
+                    <h3 className="font-serif text-[19px] sm:text-[23px] lg:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
+                      {product.name}
+                    </h3>
+                    <p className="text-[13px] sm:text-[15px] leading-[1.55] sm:leading-[1.6] text-[#493D36]/75 mb-3 line-clamp-2">
+                      {product.shortDescription}
+                    </p>
+                  </div>
+
+                  <div className="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    {hasPrice && (
+                      <span className="text-[15px] sm:text-[16px] font-medium tabular-nums text-[#493D36]">
+                        {formatProductPrice(product.pricePhp)}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onViewProduct(product)}
+                      className="self-start sm:self-auto text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
+                    >
+                      View Product
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

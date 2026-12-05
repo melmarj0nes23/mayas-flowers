@@ -14,7 +14,7 @@ import {
 import { mapProductRow, type DbProductRow } from '../../../lib/mappers';
 import { sanitizeCentavos } from '../../../lib/money';
 
-const MAX_BEST_SELLERS = 10;
+const MAX_BEST_SELLERS = 16;
 
 function toSlug(name: string): string {
   return name

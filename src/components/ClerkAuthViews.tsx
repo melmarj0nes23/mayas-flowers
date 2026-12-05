@@ -63,7 +63,7 @@ export function ClerkAuthPageView({
 
   return (
     <section className="bg-[#F7F4EF] pt-6 pb-12 sm:pt-8 sm:pb-16 lg:pt-10 lg:pb-20 min-h-[78vh]">
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
         {/* Quiet Editorial Top Bar */}
         <div className="border-b border-[#E9DED3] pb-4 mb-6 sm:mb-8 lg:mb-10 flex flex-wrap items-center justify-between gap-4">
           <a
@@ -438,7 +438,7 @@ export function CustomerAccountView({
 
   return (
     <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 min-h-[75vh]">
-      <div className="max-w-[1120px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 space-y-8">
         <div className="border-b border-[#E9DED3] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-2">

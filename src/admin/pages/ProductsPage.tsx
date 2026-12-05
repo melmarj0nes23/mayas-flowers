@@ -36,7 +36,7 @@ import {
 
 const DEFAULT_PRODUCT_IMAGE =
   '/src/assets/images/product_maya_classic_1796464755430.jpg';
-const MAX_BEST_SELLERS = 10;
+const MAX_BEST_SELLERS = 16;
 
 const OCCASION_OPTIONS = [
   { id: 'birthday', label: 'Birthday' },

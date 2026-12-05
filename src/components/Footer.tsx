@@ -10,7 +10,7 @@ interface FooterProps {
 export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
   return (
     <footer className="bg-[#E9DED3]/70 text-[#493D36] border-t border-[#C9AFA3]/40">
-      <div className="max-w-[1280px] lg:max-w-[1472px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20">
+      <div className="max-w-[1520px] lg:max-w-[1580px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 py-16 lg:py-20">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 text-center sm:text-left">
           {/* Brand Column */}
           <div className="lg:col-span-4 pr-0 lg:pr-8">

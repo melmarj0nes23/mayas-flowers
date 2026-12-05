@@ -17,7 +17,7 @@ export function BrandStorySection({
       aria-labelledby="brand-story-heading"
       className="bg-[#E9DED3]/45 border-t border-[#E9DED3] py-16 sm:py-22 lg:py-28"
     >
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           {/* Editorial Floral Photograph */}
           <div className="lg:col-span-7">

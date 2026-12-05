@@ -71,7 +71,7 @@ export function Header({
     <header className="sticky top-0 z-30 w-full bg-[#F7F4EF]/95 backdrop-blur-sm text-[#493D36]">
       {/* Primary Navigation Row */}
       <div className="border-b border-[#E9DED3]">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-[68px] lg:h-[76px] flex items-center justify-between gap-6 lg:gap-8">
+        <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 h-[68px] lg:h-[76px] flex items-center justify-between gap-6 lg:gap-8">
           {/* Left: Wordmark (plus mobile menu toggle on small screens) */}
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -173,7 +173,7 @@ export function Header({
 
       {/* Discreet Branch Selector Bar */}
       <div className="border-b border-[#E9DED3]/80 bg-[#F7F4EF]/95">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-10 flex items-center justify-center sm:justify-between text-[13px] text-[#493D36]/80">
+        <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 h-10 flex items-center justify-center sm:justify-between text-[13px] text-[#493D36]/80">
           <div className="relative flex items-center min-w-0" ref={branchDropdownRef}>
             <button
               type="button"

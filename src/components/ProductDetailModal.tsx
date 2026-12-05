@@ -99,15 +99,17 @@ export function ProductDetailModal({
                 )}
               </button>
             </div>
-            <h2
-              id="product-modal-title"
-              className="font-serif text-[34px] sm:text-[38px] font-normal leading-[1.12] text-[#493D36] mb-2"
-            >
-              {product.name}
-            </h2>
-            <p className="text-[19px] font-medium tabular-nums text-[#493D36] mb-5">
-              {formatProductPrice(product.pricePhp)}
-            </p>
+            <div className="flex items-baseline justify-between gap-4 mb-5">
+              <h2
+                id="product-modal-title"
+                className="font-serif text-[30px] sm:text-[36px] font-normal leading-[1.12] text-[#493D36] min-w-0"
+              >
+                {product.name}
+              </h2>
+              <p className="shrink-0 text-[17px] sm:text-[19px] font-medium tabular-nums text-[#493D36] text-right whitespace-nowrap">
+                {formatProductPrice(product.pricePhp)}
+              </p>
+            </div>
 
             <p className="text-[15px] sm:text-[16px] leading-[1.7] text-[#493D36]/80 mb-6">
               {product.fullDescription}

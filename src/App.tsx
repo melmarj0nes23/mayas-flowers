@@ -524,7 +524,7 @@ export default function App() {
     setBagItems((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
-  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 10);
+  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 16);
 
   if (activeRoute === 'admin') {
     return (

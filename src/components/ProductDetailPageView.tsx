@@ -24,7 +24,7 @@ export function ProductDetailPageView({
   if (!product && !catalogLoaded) {
     return (
       <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
+        <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-6 aspect-square bg-[#E9DED3]/50 animate-pulse" />
             <div className="lg:col-span-6 space-y-4">
@@ -66,7 +66,7 @@ export function ProductDetailPageView({
 
   return (
     <section className="bg-[#F7F4EF] pt-6 pb-14 sm:pt-8 sm:pb-16 lg:pt-10 lg:pb-20">
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="mb-5 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -89,15 +89,14 @@ export function ProductDetailPageView({
 
           <div className="lg:col-span-6 flex flex-col justify-between gap-6">
             <div>
-              <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68] mb-2">
-                Maya&apos;s Flower Shop · Calaca &amp; Lemery, Batangas
-              </p>
-              <h1 className="font-serif text-[36px] sm:text-[46px] font-normal leading-[1.1] text-[#493D36] mb-3">
-                {product.name}
-              </h1>
-              <p className="text-[22px] font-medium tabular-nums text-[#493D36] mb-5">
-                {formatProductPrice(product.pricePhp)}
-              </p>
+              <div className="flex items-baseline justify-between gap-4 mb-5">
+                <h1 className="font-serif text-[34px] sm:text-[44px] font-normal leading-[1.1] text-[#493D36] min-w-0">
+                  {product.name}
+                </h1>
+                <p className="shrink-0 text-[19px] sm:text-[22px] font-medium tabular-nums text-[#493D36] text-right whitespace-nowrap">
+                  {formatProductPrice(product.pricePhp)}
+                </p>
+              </div>
 
               <p className="text-[16px] leading-[1.75] text-[#493D36]/80 mb-7">
                 {product.fullDescription}

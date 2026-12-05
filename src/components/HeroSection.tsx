@@ -16,17 +16,17 @@ export function HeroSection({
       aria-label="Featured seasonal bouquet"
       className="relative w-full bg-[#E9DED3]/45 overflow-hidden"
     >
-      {/* Mobile & Tablet Layout: Dominant Photographic Showcase + Spacious Editorial Copy */}
-      <div className="lg:hidden flex flex-col">
-        <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] md:aspect-[2/1] bg-[#E9DED3]">
+      {/* Mobile & Tablet Layout: Full-Viewport Editorial Showcase (fills 100% screen below 110px sticky header) */}
+      <div className="lg:hidden flex flex-col min-h-[calc(100dvh-110px)]">
+        <div className="relative flex-1 min-h-[44svh] sm:min-h-[50svh] w-full bg-[#E9DED3] overflow-hidden">
           <EditorialImage
             src={content.imageSrc}
             alt={content.imageAlt}
-            className="w-full h-full object-cover object-[72%_52%]"
+            className="absolute inset-0 w-full h-full object-cover object-[72%_52%]"
           />
         </div>
 
-        <div className="bg-[#F7F4EF] px-5 sm:px-10 py-10 sm:py-14 border-b border-[#E9DED3]/70">
+        <div className="shrink-0 bg-[#F7F4EF] px-5 sm:px-10 py-8 sm:py-12 border-b border-[#E9DED3]/70">
           <div className="max-w-xl mx-auto sm:mx-0 text-center sm:text-left">
             <p className="text-[12px] sm:text-[13px] tracking-[0.2em] uppercase text-[#777C68] mb-3 sm:mb-4">
               {content.eyebrow}
@@ -34,7 +34,7 @@ export function HeroSection({
             <h1 className="font-serif text-[38px] sm:text-[50px] font-normal leading-[1.08] tracking-[-0.01em] text-[#493D36] mb-4">
               {content.headline}
             </h1>
-            <p className="text-[15px] sm:text-[17px] leading-[1.7] text-[#493D36]/80 mb-7 sm:mb-8 max-w-md mx-auto sm:mx-0">
+            <p className="text-[15px] sm:text-[17px] leading-[1.7] text-[#493D36]/80 mb-6 sm:mb-8 max-w-md mx-auto sm:mx-0">
               {content.subheadline}
             </p>
             <button
@@ -48,29 +48,29 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* Desktop Layout: Full Editorial Canvas with Bouquet Dominant on Warm Neutral Ground */}
-      <div className="hidden lg:block relative w-full min-h-[600px] xl:min-h-[680px]">
+      {/* Desktop Layout: Full-Viewport Editorial Canvas (fills 100% screen below 118px sticky header) */}
+      <div className="hidden lg:flex relative w-full min-h-[max(560px,calc(100dvh-118px))] items-center">
         <div className="absolute inset-0">
           <EditorialImage
             src={content.imageSrc}
             alt={content.imageAlt}
-            className="w-full h-full object-cover object-[65%_50%]"
+            className="w-full h-full object-cover object-[66%_50%]"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#F7F4EF]/92 via-[#F7F4EF]/55 to-transparent w-[66%] xl:w-[56%]"
+            className="absolute inset-0 bg-gradient-to-r from-[#F7F4EF]/94 via-[#F7F4EF]/60 to-transparent w-[62%] xl:w-[52%]"
           />
         </div>
 
-        <div className="relative z-10 max-w-[1280px] mx-auto px-12 min-h-[600px] xl:min-h-[680px] flex items-center">
-          <div className="max-w-[500px] py-16">
+        <div className="relative z-10 w-full max-w-[1520px] mx-auto px-12 xl:px-16 py-16 flex items-center">
+          <div className="max-w-[540px]">
             <p className="text-[12px] tracking-[0.22em] uppercase text-[#777C68] mb-5">
               {content.eyebrow}
             </p>
-            <h1 className="font-serif text-[56px] xl:text-[66px] font-normal leading-[1.06] tracking-[-0.01em] text-[#493D36] mb-5">
+            <h1 className="font-serif text-[58px] xl:text-[68px] 2xl:text-[74px] font-normal leading-[1.05] tracking-[-0.01em] text-[#493D36] mb-5">
               {content.headline}
             </h1>
-            <p className="text-[17px] leading-[1.75] text-[#493D36]/85 mb-9 max-w-[400px]">
+            <p className="text-[17px] xl:text-[18px] leading-[1.75] text-[#493D36]/85 mb-9 max-w-[440px]">
               {content.subheadline}
             </p>
             <button

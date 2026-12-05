@@ -203,7 +203,7 @@ export function AdminLayout({
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-30 bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] px-4 sm:px-8 py-4">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -244,7 +244,7 @@ export function AdminLayout({
         </header>
 
         <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
+          <div className="max-w-[1520px] mx-auto">{children}</div>
         </main>
       </div>
     </div>

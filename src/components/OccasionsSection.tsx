@@ -14,14 +14,14 @@ export function OccasionsSection({
     <section
       id="occasions-section"
       aria-labelledby="occasions-heading"
-      className="bg-[#F7F4EF] py-12 sm:py-16 lg:py-20"
+      className="bg-[#F7F4EF] scroll-mt-[110px] lg:scroll-mt-[118px] min-h-[calc(100dvh-110px)] lg:min-h-[calc(100dvh-118px)] flex flex-col py-6 sm:py-8 lg:py-8"
     >
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10 text-center sm:text-left">
+      <div className="flex-1 flex flex-col w-full max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
+        <div className="shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4 mb-4 sm:mb-5 lg:mb-6 text-center sm:text-left">
           <div>
             <h2
               id="occasions-heading"
-              className="font-serif text-[34px] sm:text-[42px] lg:text-[46px] font-normal leading-[1.14] text-[#493D36]"
+              className="font-serif text-[34px] sm:text-[42px] lg:text-[46px] font-normal leading-[1.12] text-[#493D36]"
             >
               Shop by Occasion
             </h2>
@@ -31,27 +31,27 @@ export function OccasionsSection({
           </p>
         </div>
 
-        {/* 2 columns on mobile, 4 columns on desktop */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7">
+        {/* Full-viewport tall editorial grid: 2x2 on mobile/tablet, 4x1 on desktop with tight gutters */}
+        <div className="flex-1 grid grid-cols-2 grid-rows-2 lg:grid-cols-4 lg:grid-rows-1 gap-2 sm:gap-2.5 lg:gap-3">
           {occasions.map((occasion) => (
             <button
               key={occasion.id}
               type="button"
               onClick={() => onSelectOccasion(occasion.id)}
-              className="group relative text-left overflow-hidden bg-[#E9DED3] aspect-[3/4] focus-visible:outline-[#493D36]"
+              className="group relative w-full h-full min-h-[210px] sm:min-h-[260px] lg:min-h-[420px] text-left overflow-hidden bg-[#E9DED3] focus-visible:outline-[#493D36]"
             >
               <EditorialImage
                 src={occasion.imageSrc}
                 alt={occasion.imageAlt}
                 loading="lazy"
-                className={`w-full h-full object-cover transition-transform duration-500 ease-out ${occasion.cropClassName}`}
+                className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out ${occasion.cropClassName}`}
               />
               <div
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-t from-[#493D36]/75 via-[#493D36]/15 to-transparent transition-opacity duration-300 group-hover:from-[#493D36]/80"
               />
-              <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-6 flex items-end justify-between">
-                <span className="font-serif text-[20px] sm:text-[26px] lg:text-[28px] font-normal text-[#FFFFFF] tracking-[0.01em] leading-tight">
+              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 flex items-end justify-between">
+                <span className="font-serif text-[22px] sm:text-[26px] lg:text-[30px] font-normal text-[#FFFFFF] tracking-[0.01em] leading-tight">
                   {occasion.title}
                 </span>
                 <span
