@@ -439,8 +439,8 @@ export function CustomerAccountView({
   return (
     <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 min-h-[75vh]">
       <div className="max-w-[1120px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
-        <div className="border-b border-[#E9DED3] pb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
+        <div className="border-b border-[#E9DED3] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-2">
               Client Account
             </p>
@@ -449,17 +449,21 @@ export function CustomerAccountView({
             </h1>
             <p className="text-[15px] text-[#493D36]/75 mt-1 break-all">{user?.email}</p>
           </div>
-          <div className="flex items-center gap-4">
-            {clerkEnabled && <UserButton />}
+          <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-1 sm:pt-0">
+            {clerkEnabled && (
+              <div className="shrink-0 flex items-center">
+                <UserButton />
+              </div>
+            )}
             <button
               type="button"
               onClick={async () => {
                 await signOut();
                 onNavigate('home');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] bg-white text-[13px] tracking-[0.12em] uppercase text-[#493D36] hover:border-[#493D36] transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#E9DED3] bg-white text-[13px] tracking-[0.12em] uppercase text-[#493D36] hover:border-[#493D36] transition-colors whitespace-nowrap shrink-0"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
@@ -656,10 +660,10 @@ export function CustomerAccountView({
         </div>
 
         {/* Row 2: Synced Bag & Studio Inquiries */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Synced Bag Selection */}
-          <div className="lg:col-span-6 bg-white border border-[#E9DED3] p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div className="lg:col-span-6 bg-white border border-[#E9DED3] p-6 sm:p-8 flex flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="font-serif text-[28px] text-[#493D36]">
                   Your Saved Bag
@@ -681,7 +685,7 @@ export function CustomerAccountView({
             </div>
 
             {bagItems.length === 0 ? (
-              <div className="py-8 text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6">
+              <div className="flex-1 flex flex-col items-center justify-center py-8 text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6">
                 <p className="text-[14px] text-[#493D36]/75 mb-4">
                   Your curated bag is currently empty.
                 </p>
@@ -790,8 +794,8 @@ export function CustomerAccountView({
           </div>
 
           {/* Customer Studio Inquiries */}
-          <div className="lg:col-span-6 bg-white border border-[#E9DED3] p-6 sm:p-8">
-            <div className="flex items-center justify-between mb-6">
+          <div className="lg:col-span-6 bg-white border border-[#E9DED3] p-6 sm:p-8 flex flex-col">
+            <div className="flex items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="font-serif text-[28px] text-[#493D36]">
                   Your Studio Inquiries
@@ -800,13 +804,13 @@ export function CustomerAccountView({
                   Bag reservations and messages sent to our Batangas florists.
                 </p>
               </div>
-              <MessageSquare className="w-5 h-5 text-[#777C68]" aria-hidden="true" />
+              <MessageSquare className="w-5 h-5 text-[#777C68] shrink-0" aria-hidden="true" />
             </div>
 
             {loading ? (
-              <div className="h-16 bg-[#F7F4EF] animate-pulse" />
+              <div className="flex-1 min-h-24 bg-[#F7F4EF] animate-pulse" />
             ) : inquiries.length === 0 ? (
-              <div className="py-8 text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6 text-[14px] text-[#493D36]/75">
+              <div className="flex-1 flex items-center justify-center py-8 text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6 text-[14px] text-[#493D36]/75">
                 No studio inquiries sent under {user?.email} yet.
               </div>
             ) : (
