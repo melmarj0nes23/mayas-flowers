@@ -92,6 +92,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     { path: '/shop', changefreq: 'daily', priority: '0.9' },
     { path: '/shop/birthday', changefreq: 'weekly', priority: '0.8' },
     { path: '/shop/anniversary', changefreq: 'weekly', priority: '0.8' },
+    { path: '/shop/wedding', changefreq: 'weekly', priority: '0.8' },
     { path: '/shop/just-because', changefreq: 'weekly', priority: '0.8' },
     { path: '/shop/sympathy', changefreq: 'weekly', priority: '0.8' },
     { path: '/occasions', changefreq: 'weekly', priority: '0.8' },

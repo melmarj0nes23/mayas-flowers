@@ -97,48 +97,68 @@ export function ShopCollectionView({
           </div>
         </div>
 
-        <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
-          {filteredProducts.map((product) => (
-            <article key={product.id} className="group flex flex-col">
+        {filteredProducts.length === 0 ? (
+          <div className="mx-5 sm:mx-0 py-16 px-6 text-center bg-[#FFFFFF]/60 border border-[#E9DED3]">
+            <p className="font-serif text-[26px] font-normal text-[#493D36] mb-2">
+              Arrangements Coming Soon
+            </p>
+            <p className="text-[15px] leading-[1.7] text-[#493D36]/75 max-w-md mx-auto mb-6">
+              Our florists are curating seasonal stems for this category. Browse all blooms or message our studio for a bespoke arrangement.
+            </p>
+            {selectedOccasion !== 'all' && (
               <button
                 type="button"
-                onClick={() => onViewProduct(product)}
-                className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 sm:mb-2.5 text-left"
-                aria-label={`View ${product.name}`}
+                onClick={() => onSelectOccasion('all')}
+                className="inline-flex items-center justify-center px-6 py-2.5 bg-[#493D36] text-[#F7F4EF] text-[12px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
               >
-                <EditorialImage
-                  src={product.imageSrc}
-                  alt={product.imageAlt}
-                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                />
+                View All Blooms
               </button>
+            )}
+          </div>
+        ) : (
+          <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
+            {filteredProducts.map((product) => (
+              <article key={product.id} className="group flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => onViewProduct(product)}
+                  className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 sm:mb-2.5 text-left"
+                  aria-label={`View ${product.name}`}
+                >
+                  <EditorialImage
+                    src={product.imageSrc}
+                    alt={product.imageAlt}
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  />
+                </button>
 
-              <div className="flex flex-col flex-1 justify-between px-2 sm:px-1.5">
-                <div>
-                  <h2 className="font-serif text-[18px] sm:text-[22px] lg:text-[24px] font-normal leading-[1.18] text-[#493D36] mb-1">
-                    {product.name}
-                  </h2>
-                  <p className="text-[12.5px] sm:text-[14px] leading-[1.5] text-[#493D36]/75 mb-2 line-clamp-2">
-                    {product.shortDescription}
-                  </p>
-                </div>
+                <div className="flex flex-col flex-1 justify-between px-2 sm:px-1.5">
+                  <div>
+                    <h2 className="font-serif text-[18px] sm:text-[22px] lg:text-[24px] font-normal leading-[1.18] text-[#493D36] mb-1">
+                      {product.name}
+                    </h2>
+                    <p className="text-[12.5px] sm:text-[14px] leading-[1.5] text-[#493D36]/75 mb-2 line-clamp-2">
+                      {product.shortDescription}
+                    </p>
+                  </div>
 
-                <div className="pt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
-                  <span className="text-[14px] sm:text-[15px] font-medium tabular-nums text-[#493D36]">
-                    {formatProductPrice(product.pricePhp)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onViewProduct(product)}
-                    className="self-start sm:self-auto text-[12px] sm:text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
-                  >
-                    View Product
-                  </button>
+                  <div className="pt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
+                    <span className="text-[14px] sm:text-[15px] font-medium tabular-nums text-[#493D36]">
+                      {formatProductPrice(product.pricePhp)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onViewProduct(product)}
+                      className="self-start sm:self-auto text-[12px] sm:text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
+                    >
+                      View Product
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -271,6 +291,7 @@ const CONTACT_OCCASIONS = [
   'Bouquet Reservation',
   'Birthday',
   'Anniversary',
+  'Wedding',
   'Just Because',
   'Sympathy',
   'Custom / Event',

@@ -75,6 +75,7 @@ export const ROUTE_REGISTRY: Record<StorefrontRoute, RouteDefinition> = {
 const VALID_OCCASIONS: ReadonlySet<OccasionSlug> = new Set<OccasionSlug>([
   'birthday',
   'anniversary',
+  'wedding',
   'just-because',
   'sympathy',
 ]);
@@ -321,6 +322,7 @@ export function getRouteDocumentTitle(
     const labelMap: Record<OccasionSlug, string> = {
       birthday: 'Birthday',
       anniversary: 'Anniversary',
+      wedding: 'Wedding',
       'just-because': 'Just Because',
       sympathy: 'Sympathy',
     };

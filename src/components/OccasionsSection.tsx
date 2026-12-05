@@ -6,10 +6,26 @@ interface OccasionsSectionProps {
   onSelectOccasion: (occasion: OccasionSlug) => void;
 }
 
+const LANDING_OCCASION_ORDER: readonly OccasionSlug[] = [
+  'birthday',
+  'anniversary',
+  'wedding',
+  'just-because',
+];
+
 export function OccasionsSection({
   occasions,
   onSelectOccasion,
 }: OccasionsSectionProps) {
+  const orderedLandingOccasions = LANDING_OCCASION_ORDER.map((id) =>
+    occasions.find((occasion) => occasion.id === id)
+  ).filter((occasion): occasion is OccasionCategory => Boolean(occasion));
+
+  const landingOccasions =
+    orderedLandingOccasions.length > 0
+      ? orderedLandingOccasions
+      : occasions.filter((occasion) => occasion.id !== 'sympathy').slice(0, 4);
+
   return (
     <section
       id="occasions-section"
@@ -33,7 +49,7 @@ export function OccasionsSection({
 
         {/* Full-viewport tall editorial grid: 2x2 on mobile/tablet, 4x1 on desktop with uniform 3px mobile edge & inner seams */}
         <div className="px-[3px] sm:px-0 flex-1 grid grid-cols-2 grid-rows-2 lg:grid-cols-4 lg:grid-rows-1 gap-[3px] sm:gap-1.5 lg:gap-1.5">
-          {occasions.map((occasion) => (
+          {landingOccasions.map((occasion) => (
             <button
               key={occasion.id}
               type="button"

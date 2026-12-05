@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -10,6 +11,7 @@ import {
 import {
   Check,
   CheckCircle2,
+  Filter,
   Flower2,
   ImagePlus,
   Link2,
@@ -17,12 +19,14 @@ import {
   Pencil,
   Plus,
   Power,
+  RotateCcw,
+  Search,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import type { AdminProduct } from '../../types/admin';
-import type { BranchId } from '../../types/storefront';
+import type { BranchId, OccasionSlug } from '../../types/storefront';
 import {
   adminApi,
   formatPhp,
@@ -39,12 +43,21 @@ const DEFAULT_PRODUCT_IMAGE =
   '/src/assets/images/product_maya_classic_1796464755430.jpg';
 const MAX_BEST_SELLERS = 16;
 
-const OCCASION_OPTIONS = [
+const OCCASION_OPTIONS: Array<{ id: OccasionSlug; label: string }> = [
   { id: 'birthday', label: 'Birthday' },
   { id: 'anniversary', label: 'Anniversary' },
+  { id: 'wedding', label: 'Wedding' },
   { id: 'just-because', label: 'Just Because' },
   { id: 'sympathy', label: 'Sympathy' },
 ];
+
+const OCCASION_LABEL_MAP: Record<string, string> = Object.fromEntries(
+  OCCASION_OPTIONS.map((o) => [o.id, o.label])
+);
+
+type ProductOccasionFilter = 'all' | 'uncategorized' | OccasionSlug;
+type ProductBranchFilter = 'all' | BranchId;
+type ProductStatusFilter = 'all' | 'active' | 'inactive' | 'best-seller';
 
 export function ProductsPage() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -56,6 +69,13 @@ export function ProductsPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Filter state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [occasionFilter, setOccasionFilter] =
+    useState<ProductOccasionFilter>('all');
+  const [branchFilter, setBranchFilter] = useState<ProductBranchFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
 
   // Form state
   const [name, setName] = useState('');
@@ -311,37 +331,197 @@ export function ProductsPage() {
   const bestSellerCount = products.filter((p) => p.isBestSeller).length;
   const bestSellerLimitReached = !isBestSeller && bestSellerCount >= MAX_BEST_SELLERS;
 
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    occasionFilter !== 'all' ||
+    branchFilter !== 'all' ||
+    statusFilter !== 'all';
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setOccasionFilter('all');
+    setBranchFilter('all');
+    setStatusFilter('all');
+  };
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((product) => {
+      if (q) {
+        const haystack = [
+          product.name,
+          product.slug,
+          product.shortDescription,
+          product.stemsNote,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+
+      if (occasionFilter === 'uncategorized') {
+        if (product.occasions.length > 0) return false;
+      } else if (occasionFilter !== 'all') {
+        if (!product.occasions.includes(occasionFilter)) return false;
+      }
+
+      if (branchFilter !== 'all') {
+        if (!product.availableBranches.includes(branchFilter)) return false;
+      }
+
+      if (statusFilter === 'active' && !product.isActive) return false;
+      if (statusFilter === 'inactive' && product.isActive) return false;
+      if (statusFilter === 'best-seller' && !product.isBestSeller) return false;
+
+      return true;
+    });
+  }, [products, searchQuery, occasionFilter, branchFilter, statusFilter]);
+
+  const formatOccasionLabels = (slugs: string[]) => {
+    if (slugs.length === 0) return 'Uncategorized';
+    return slugs.map((s) => OCCASION_LABEL_MAP[s] ?? s).join(', ');
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {error && (
         <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-xs sm:text-sm text-[#8F4A43]">
           {error}
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs sm:text-sm">
-          <span className="text-[#6A5E56]">
-            <span className="font-medium text-[#493D36] tabular-nums">
-              {products.length}
-            </span>{' '}
-            {products.length === 1 ? 'arrangement' : 'arrangements'}
-          </span>
-          <span className="text-[#777C68] text-xs">
-            Best Sellers:{' '}
-            <span className="font-medium text-[#493D36] tabular-nums">
-              {bestSellerCount}/{MAX_BEST_SELLERS}
+      {/* Top Summary + Filter Toolbar */}
+      <div className="bg-white border border-[#E9DED3] p-3 space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs sm:text-sm">
+            <span className="text-[#6A5E56]">
+              {hasActiveFilters ? (
+                <>
+                  Showing{' '}
+                  <span className="font-medium text-[#493D36] tabular-nums">
+                    {filteredProducts.length}
+                  </span>{' '}
+                  of{' '}
+                  <span className="font-medium text-[#493D36] tabular-nums">
+                    {products.length}
+                  </span>{' '}
+                  {products.length === 1 ? 'arrangement' : 'arrangements'}
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-[#493D36] tabular-nums">
+                    {products.length}
+                  </span>{' '}
+                  {products.length === 1 ? 'arrangement' : 'arrangements'}
+                </>
+              )}
             </span>
-          </span>
+            <span className="text-[#777C68] text-xs">
+              Best Sellers:{' '}
+              <span className="font-medium text-[#493D36] tabular-nums">
+                {bestSellerCount}/{MAX_BEST_SELLERS}
+              </span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] transition-colors shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Arrangement</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Arrangement</span>
-        </button>
+
+        {/* Compact Multi-Criteria Filters */}
+        <div className="pt-2.5 border-t border-[#E9DED3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 text-xs">
+          <div className="relative sm:col-span-2 lg:col-span-4 min-w-0">
+            <Search
+              className="w-3.5 h-3.5 text-[#7D7068] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, slug, or stems..."
+              aria-label="Search arrangements"
+              className="w-full pl-8 pr-7 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] placeholder:text-[#8E8178] focus:outline-none focus:border-[#493D36]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[#7D7068] hover:text-[#493D36]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="lg:col-span-3 min-w-0">
+            <select
+              value={occasionFilter}
+              onChange={(e) =>
+                setOccasionFilter(e.target.value as ProductOccasionFilter)
+              }
+              aria-label="Filter by occasion"
+              className="w-full px-2.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+            >
+              <option value="all">All Occasions</option>
+              {OCCASION_OPTIONS.map((occ) => (
+                <option key={occ.id} value={occ.id}>
+                  {occ.label}
+                </option>
+              ))}
+              <option value="uncategorized">Uncategorized</option>
+            </select>
+          </div>
+
+          <div className="lg:col-span-2 min-w-0">
+            <select
+              value={branchFilter}
+              onChange={(e) =>
+                setBranchFilter(e.target.value as ProductBranchFilter)
+              }
+              aria-label="Filter by branch"
+              className="w-full px-2.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+            >
+              <option value="all">All Branches</option>
+              <option value="calaca">Calaca</option>
+              <option value="lemery">Lemery</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-2 min-w-0">
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as ProductStatusFilter)
+              }
+              aria-label="Filter by status"
+              className="w-full px-2.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Active Only</option>
+              <option value="inactive">Hidden Only</option>
+              <option value="best-seller">Best Sellers</option>
+            </select>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                title="Clear all filters"
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-2 border border-[#E9DED3] bg-[#FAF8F4] text-[#493D36] hover:bg-[#EFE9E0] shrink-0 whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Clear</span>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="bg-white border border-[#E9DED3]">
@@ -370,11 +550,29 @@ export function ProductsPage() {
               <span>Add First Arrangement</span>
             </button>
           </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="px-5 py-10 text-center max-w-md mx-auto">
+            <Filter className="w-6 h-6 text-[#C9AFA3] mx-auto mb-2" />
+            <p className="font-serif text-lg text-[#493D36] mb-1">
+              No arrangements match these filters
+            </p>
+            <p className="text-xs sm:text-sm text-[#6A5E56] mb-4">
+              Try adjusting your search term, occasion, branch, or status filter.
+            </p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#493D36] text-[#493D36] text-xs font-medium hover:bg-[#F7F4EF]"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Clear Filters</span>
+            </button>
+          </div>
         ) : (
           <>
             {/* Mobile & Tablet Accordion Rows */}
             <div className="lg:hidden divide-y divide-[#E9DED3]">
-              {products.map((product) => (
+              {filteredProducts.map((product) => (
                 <AdminRowAccordion
                   key={product.id}
                   header={
@@ -404,6 +602,11 @@ export function ProductsPage() {
                               Best Seller
                             </span>
                           )}
+                          {product.occasions.length > 0 && (
+                            <span className="text-[11px] text-[#6A5E56] truncate">
+                              · {formatOccasionLabels(product.occasions)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -413,12 +616,15 @@ export function ProductsPage() {
                     {product.shortDescription}
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6A5E56]">
+                    <span>
+                      Occasions: {formatOccasionLabels(product.occasions)}
+                    </span>
                     <span className="capitalize">
                       Branches: {product.availableBranches.join(', ')}
                     </span>
-                    <span className="text-[#777C68] truncate">
-                      /product/{product.slug}
-                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#777C68] truncate">
+                    /product/{product.slug}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     <button
@@ -480,6 +686,7 @@ export function ProductsPage() {
                 <thead>
                   <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
                     <th className="py-2.5 px-4 font-medium">Arrangement</th>
+                    <th className="py-2.5 px-3 font-medium">Occasions</th>
                     <th className="py-2.5 px-3 font-medium">Branches</th>
                     <th className="py-2.5 px-3 font-medium">Status</th>
                     <th className="py-2.5 px-3 font-medium text-right">Price</th>
@@ -487,7 +694,7 @@ export function ProductsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
-                  {products.map((product) => (
+                  {filteredProducts.map((product) => (
                     <tr key={product.id} className="hover:bg-[#F7F4EF]/40">
                       <td className="py-2.5 px-4">
                         <div className="flex items-center gap-3">
@@ -510,6 +717,9 @@ export function ProductsPage() {
                             </div>
                           </div>
                         </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-[#6A5E56] max-w-[180px]">
+                        {formatOccasionLabels(product.occasions)}
                       </td>
                       <td className="py-2.5 px-3 text-[#6A5E56] capitalize whitespace-nowrap">
                         {product.availableBranches.join(', ')}

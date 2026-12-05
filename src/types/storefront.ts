@@ -12,7 +12,12 @@ export interface BranchInfo {
   pickupNote: string;
 }
 
-export type OccasionSlug = 'birthday' | 'anniversary' | 'just-because' | 'sympathy';
+export type OccasionSlug =
+  | 'birthday'
+  | 'anniversary'
+  | 'wedding'
+  | 'just-because'
+  | 'sympathy';
 
 export interface OccasionCategory {
   id: OccasionSlug;

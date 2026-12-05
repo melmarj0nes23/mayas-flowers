@@ -42,6 +42,7 @@ const OCCASION_OPTIONS = [
   'Bouquet Reservation',
   'Birthday',
   'Anniversary',
+  'Wedding',
   'Just Because',
   'Sympathy',
   'Custom / Event',

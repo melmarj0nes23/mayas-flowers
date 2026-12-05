@@ -16,6 +16,7 @@ import { mapProductRow, type DbProductRow } from '../lib/mappers';
 const VALID_OCCASIONS = new Set<string>([
   'birthday',
   'anniversary',
+  'wedding',
   'just-because',
   'sympathy',
 ]);

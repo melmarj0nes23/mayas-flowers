@@ -14,6 +14,7 @@ import type { DbBranchRow, DbProductRow } from './mappers';
 const OCCASION_LABELS: Record<string, string> = {
   birthday: 'Birthday',
   anniversary: 'Anniversary',
+  wedding: 'Wedding',
   'just-because': 'Just Because',
   sympathy: 'Sympathy',
 };
@@ -398,7 +399,7 @@ export async function renderSeoHeadTags(
   } else if (pathname === '/occasions') {
     title = "Flowers by Occasion — Maya's Flower Shop · Calaca & Lemery, Batangas";
     description =
-      "Seasonal bouquets curated for birthdays, anniversaries, everyday gifting, and sympathy in Calaca and Lemery, Batangas.";
+      "Seasonal bouquets curated for birthdays, anniversaries, weddings, everyday gifting, and sympathy in Calaca and Lemery, Batangas.";
   } else if (pathname === '/about') {
     title = "About Us — Maya's Flower Shop · Calaca & Lemery, Batangas";
     description =

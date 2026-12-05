@@ -31,22 +31,27 @@ const OCCASION_EDITOR_ITEMS: Array<{ id: OccasionSlug; title: string; subtitle: 
   {
     id: 'birthday',
     title: 'Birthday',
-    subtitle: 'Featured cover tile for birthday arrangements.',
+    subtitle: 'Landing page & Occasions cover tile for birthday arrangements.',
   },
   {
     id: 'anniversary',
     title: 'Anniversary',
-    subtitle: 'Featured cover tile for romantic & anniversary bouquets.',
+    subtitle: 'Landing page & Occasions cover tile for romantic & anniversary bouquets.',
+  },
+  {
+    id: 'wedding',
+    title: 'Wedding',
+    subtitle: 'Landing page & Occasions cover tile for bridal & ceremony florals.',
   },
   {
     id: 'just-because',
     title: 'Just Because',
-    subtitle: 'Featured cover tile for everyday & spontaneous florals.',
+    subtitle: 'Landing page & Occasions cover tile for everyday & spontaneous florals.',
   },
   {
     id: 'sympathy',
     title: 'Sympathy',
-    subtitle: 'Featured cover tile for serene tribute & sympathy arrangements.',
+    subtitle: 'Occasions page cover tile for serene tribute & sympathy arrangements.',
   },
 ];
 
@@ -290,10 +295,10 @@ export function SettingsPage() {
       setOurCraftForm(
         data.landingContent?.ourCraft ?? DEFAULT_LANDING_CONTENT.ourCraft
       );
-      setOccasionCoversForm(
-        data.landingContent?.occasionCovers ??
-          DEFAULT_LANDING_CONTENT.occasionCovers
-      );
+      setOccasionCoversForm({
+        ...DEFAULT_LANDING_CONTENT.occasionCovers,
+        ...(data.landingContent?.occasionCovers ?? {}),
+      });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to load settings.'
@@ -383,6 +388,10 @@ export function SettingsPage() {
             imageSrc: occasionCoversForm.anniversary.imageSrc.trim(),
             imageAlt: occasionCoversForm.anniversary.imageAlt.trim(),
           },
+          wedding: {
+            imageSrc: occasionCoversForm.wedding.imageSrc.trim(),
+            imageAlt: occasionCoversForm.wedding.imageAlt.trim(),
+          },
           'just-because': {
             imageSrc: occasionCoversForm['just-because'].imageSrc.trim(),
             imageAlt: occasionCoversForm['just-because'].imageAlt.trim(),
@@ -394,7 +403,10 @@ export function SettingsPage() {
         },
       });
       setSettings(updated);
-      setOccasionCoversForm(updated.landingContent.occasionCovers);
+      setOccasionCoversForm({
+        ...DEFAULT_LANDING_CONTENT.occasionCovers,
+        ...(updated.landingContent?.occasionCovers ?? {}),
+      });
       setSavedMessage('Shop by Occasion cover photos saved to D1.');
     } catch (err) {
       setError(
@@ -744,10 +756,10 @@ export function SettingsPage() {
         compact
         eyebrow="Landing Page Collections"
         title="Shop by Occasion Cover Photos"
-        subtitle="Custom cover photos for Birthday, Anniversary, Just Because, and Sympathy."
+        subtitle="Birthday, Anniversary, Wedding & Just Because appear on the landing page; Sympathy appears on the Occasions page."
         rightMeta={
           <span className="text-[11px] text-[#6A5E56] hidden sm:inline">
-            4 covers
+            5 covers · 4 on landing
           </span>
         }
       >

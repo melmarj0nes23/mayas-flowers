@@ -22,6 +22,10 @@ export const OCCASION_SETTING_KEY_MAP: Record<
     urlKey: 'occasion_anniversary_image_url',
     altKey: 'occasion_anniversary_image_alt',
   },
+  wedding: {
+    urlKey: 'occasion_wedding_image_url',
+    altKey: 'occasion_wedding_image_alt',
+  },
   'just-because': {
     urlKey: 'occasion_just_because_image_url',
     altKey: 'occasion_just_because_image_alt',
@@ -49,6 +53,8 @@ export const LANDING_SETTING_KEYS = [
   'occasion_birthday_image_alt',
   'occasion_anniversary_image_url',
   'occasion_anniversary_image_alt',
+  'occasion_wedding_image_url',
+  'occasion_wedding_image_alt',
   'occasion_just_because_image_url',
   'occasion_just_because_image_alt',
   'occasion_sympathy_image_url',
@@ -71,6 +77,7 @@ export function buildOccasionCoversFromMap(
   return {
     birthday: resolveCover('birthday'),
     anniversary: resolveCover('anniversary'),
+    wedding: resolveCover('wedding'),
     'just-because': resolveCover('just-because'),
     sympathy: resolveCover('sympathy'),
   };

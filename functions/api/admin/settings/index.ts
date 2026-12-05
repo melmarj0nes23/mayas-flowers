@@ -312,6 +312,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
     const slugs: OccasionSlug[] = [
       'birthday',
       'anniversary',
+      'wedding',
       'just-because',
       'sympathy',
     ];

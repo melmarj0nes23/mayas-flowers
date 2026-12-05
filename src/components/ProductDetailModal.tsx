@@ -56,7 +56,7 @@ export function ProductDetailModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[920px] max-h-[90dvh] overflow-y-auto bg-[#F7F4EF] border border-[#E9DED3] grid grid-cols-1 md:grid-cols-12"
+        className="relative w-full max-w-[920px] lg:w-fit lg:max-w-[min(1120px,calc(100vw-4rem))] max-h-[90dvh] overflow-y-auto bg-[#F7F4EF] border border-[#E9DED3] grid grid-cols-1 md:grid-cols-12 lg:grid-cols-[auto_410px] xl:grid-cols-[auto_440px]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -69,16 +69,16 @@ export function ProductDetailModal({
         </button>
 
         {/* Left Image */}
-        <div className="md:col-span-6 aspect-square md:aspect-auto md:min-h-[420px] bg-[#E9DED3]/40">
+        <div className="md:col-span-6 lg:col-span-1 aspect-square md:aspect-auto md:min-h-[420px] lg:min-h-0 lg:flex lg:items-center lg:justify-center bg-[#E9DED3]/40 lg:bg-transparent">
           <EditorialImage
             src={product.imageSrc}
             alt={product.imageAlt}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover lg:block lg:w-auto lg:h-auto lg:max-w-[min(660px,54vw)] lg:max-h-[min(86dvh,680px)]"
           />
         </div>
 
         {/* Right Details */}
-        <div className="md:col-span-6 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+        <div className="md:col-span-6 lg:col-span-1 p-5 sm:p-8 lg:p-8 flex flex-col justify-between gap-6 lg:gap-5">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 md:pr-10 mb-2">
               <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68]">
@@ -102,7 +102,7 @@ export function ProductDetailModal({
                 )}
               </button>
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-4 mb-5">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-4 mb-5 lg:mb-4">
               <h2
                 id="product-modal-title"
                 className="font-serif text-[28px] sm:text-[36px] font-normal leading-[1.12] text-[#493D36] min-w-0"
@@ -114,24 +114,24 @@ export function ProductDetailModal({
               </p>
             </div>
 
-            <p className="text-[15px] sm:text-[16px] leading-[1.7] text-[#493D36]/80 mb-6">
+            <p className="text-[15px] sm:text-[16px] leading-[1.7] text-[#493D36]/80 mb-6 lg:mb-5">
               {product.fullDescription}
             </p>
 
             <dl className="border-t border-[#E9DED3] divide-y divide-[#E9DED3] text-[14px]">
-              <div className="py-3">
+              <div className="py-3 lg:py-2.5">
                 <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
                   Botanical Stems
                 </dt>
                 <dd className="text-[#493D36]/85">{product.stemsNote}</dd>
               </div>
-              <div className="py-3">
+              <div className="py-3 lg:py-2.5">
                 <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
                   Presentation
                 </dt>
                 <dd className="text-[#493D36]/85">{product.wrappingNote}</dd>
               </div>
-              <div className="py-3">
+              <div className="py-3 lg:py-2.5">
                 <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
                   Dimensions
                 </dt>

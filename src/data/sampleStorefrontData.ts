@@ -50,6 +50,11 @@ export const DEFAULT_LANDING_CONTENT: LandingContentSettings = {
       imageAlt:
         'Blush peonies, dahlias, and spray roses curated for anniversaries',
     },
+    wedding: {
+      imageSrc: '/src/assets/images/product_maya_classic_1796464755430.jpg',
+      imageAlt:
+        'Bridal hand-tied bouquet of blush and ivory garden roses finished in silk ribbon for weddings',
+    },
     'just-because': {
       imageSrc: '/src/assets/images/hero_maya_bouquet_1796464756037.jpg',
       imageAlt:
@@ -106,6 +111,15 @@ export const OCCASIONS: OccasionCategory[] = [
     cropClassName: 'object-[46%_44%] scale-[1.48] group-hover:scale-[1.54]',
   },
   {
+    id: 'wedding',
+    title: 'Wedding',
+    subtitle: 'Bridal bouquets, entourage florals, and timeless ceremony blooms.',
+    imageSrc: '/src/assets/images/product_maya_classic_1796464755430.jpg',
+    imageAlt:
+      'Bridal hand-tied bouquet of blush and ivory garden roses finished in silk ribbon for weddings',
+    cropClassName: 'object-[50%_38%] scale-[1.36] group-hover:scale-[1.42]',
+  },
+  {
     id: 'just-because',
     title: 'Just Because',
     subtitle: 'Thoughtful everyday bouquets to brighten quiet mornings.',
@@ -151,7 +165,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     pricePhp: 3650,
     imageSrc: '/src/assets/images/product_pure_elegance_1796464757027.jpg',
     imageAlt: 'Pure Elegance white orchids and ivory garden roses in a matte beige ceramic vase',
-    occasions: ['sympathy', 'anniversary'],
+    occasions: ['sympathy', 'anniversary', 'wedding'],
     stemsNote: 'White phalaenopsis orchids, ivory garden roses, sweet pea, olive branches.',
     wrappingNote: 'Presented in a reusable warm beige matte ceramic vessel.',
     dimensionsNote: 'Approx. 44 cm height · 40 cm span',
@@ -168,7 +182,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     pricePhp: 3400,
     imageSrc: '/src/assets/images/product_blush_romance_1796464756152.jpg',
     imageAlt: 'Blush Romance bouquet with blush peonies, cream dahlias, and spray roses',
-    occasions: ['anniversary', 'birthday'],
+    occasions: ['anniversary', 'birthday', 'wedding'],
     stemsNote: 'Blush peonies, cream dahlias, pink spray roses, lamb’s ear, eucalyptus.',
     wrappingNote: 'Textured beige linen wrap finished with muted blush silk ribbon.',
     dimensionsNote: 'Approx. 40 cm height · 36 cm diameter',

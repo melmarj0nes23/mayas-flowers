@@ -80,11 +80,11 @@ export function ProductDetailPageView({
 
         <div className="px-5 sm:px-0">
           <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start bg-white border border-[#E9DED3] p-5 sm:p-8 lg:p-10">
-          <div className="lg:col-span-6 aspect-square bg-[#E9DED3]/40 overflow-hidden border border-[#E9DED3]">
+          <div className="lg:col-span-6 aspect-square lg:aspect-auto lg:flex lg:items-start lg:justify-center bg-[#E9DED3]/40 lg:bg-transparent overflow-hidden border border-[#E9DED3] lg:border-0">
             <EditorialImage
               src={product.imageSrc}
               alt={product.imageAlt}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover lg:block lg:w-auto lg:max-w-full lg:h-auto lg:max-h-[82dvh] lg:border lg:border-[#E9DED3]"
             />
           </div>
 
