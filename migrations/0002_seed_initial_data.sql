@@ -3,7 +3,7 @@
 
 INSERT OR IGNORE INTO app_settings (key, value) VALUES
   ('shop_name', 'Maya''s Flower Shop'),
-  ('tagline', 'Make Every Moment Bloom.');
+  ('shop_tagline', 'Make Every Moment Bloom.');
 
 INSERT OR IGNORE INTO branches (
   id, name, city_province, address, hours, phone, email, facebook_url, pickup_note, default_delivery_fee_centavos, is_active

@@ -1,3 +1,4 @@
+import { ensureD1Schema } from './lib/bootstrapSchema';
 import { jsonError, type PagesFunction } from './lib/cloudflare';
 
 export const onRequest: PagesFunction = async (context) => {
@@ -18,6 +19,13 @@ export const onRequest: PagesFunction = async (context) => {
   }
 
   try {
+    if (
+      context.request.url.includes('/api/') &&
+      context.env.DB &&
+      typeof context.env.DB.prepare === 'function'
+    ) {
+      await ensureD1Schema(context.env.DB);
+    }
     const response = await context.next();
     const headers = new Headers(response.headers);
     headers.set('X-Content-Type-Options', 'nosniff');
