@@ -50,8 +50,8 @@ export function OccasionsSection({
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-t from-[#493D36]/75 via-[#493D36]/15 to-transparent transition-opacity duration-300 group-hover:from-[#493D36]/80"
               />
-              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 flex items-end justify-between">
-                <span className="font-serif text-[24px] sm:text-[28px] font-normal text-[#FFFFFF] tracking-[0.01em] leading-tight">
+              <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-6 flex items-end justify-between">
+                <span className="font-serif text-[20px] sm:text-[26px] lg:text-[28px] font-normal text-[#FFFFFF] tracking-[0.01em] leading-tight">
                   {occasion.title}
                 </span>
                 <span

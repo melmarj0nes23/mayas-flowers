@@ -1,4 +1,4 @@
-import type { BranchId } from './storefront';
+import type { BranchId, LandingContentSettings } from './storefront';
 
 export type AdminSection =
   | 'overview'
@@ -197,6 +197,7 @@ export interface AdminBranchSetting {
 export interface AdminSettingsResponse {
   shopName: string;
   tagline: string;
+  landingContent: LandingContentSettings;
   branches: AdminBranchSetting[];
   integrations: {
     d1Configured: boolean;

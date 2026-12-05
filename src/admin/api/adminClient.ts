@@ -17,7 +17,7 @@ import type {
   PaymentMethod,
   StudioRole,
 } from '../../types/admin';
-import type { BranchId } from '../../types/storefront';
+import type { BranchId, HeroContent, OurCraftContent } from '../../types/storefront';
 
 let dynamicTokenResolver: (() => Promise<string | null>) | null = null;
 
@@ -262,13 +262,17 @@ export const adminApi = {
     });
   },
 
-  uploadProductImage(file: File): Promise<{
+  uploadProductImage(
+    file: File,
+    folder: 'products' | 'landing' = 'products'
+  ): Promise<{
     url: string;
     key: string;
     sizeBytes: number;
     contentType: string;
   }> {
     const formData = new FormData();
+    formData.append('folder', folder);
     formData.append('file', file, file.name);
     return requestJson('/api/admin/uploads', {
       method: 'POST',
@@ -453,6 +457,8 @@ export const adminApi = {
   updateSettings(payload: {
     shopName?: string;
     tagline?: string;
+    hero?: HeroContent;
+    ourCraft?: OurCraftContent;
     branch?: {
       id: BranchId;
       name: string;

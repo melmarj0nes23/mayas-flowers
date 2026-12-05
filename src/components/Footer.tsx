@@ -199,7 +199,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
         {/* Bottom Hairline Legal Bar */}
         <div className="mt-14 pt-6 border-t border-[#C9AFA3]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13px] text-[#493D36]/70">
           <p>&copy; {new Date().getFullYear()} Maya&apos;s Flower Shop. All rights reserved.</p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <button
               type="button"
               onClick={() => onOpenPolicy('privacy')}

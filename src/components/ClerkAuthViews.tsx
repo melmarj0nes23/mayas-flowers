@@ -1,11 +1,32 @@
 import { SignIn, SignUp, UserButton } from '@clerk/react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, LogOut, Save, ShoppingBag } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  LogOut,
+  MessageSquare,
+  Minus,
+  Plus,
+  Save,
+  Send,
+  ShoppingBag,
+  Trash2,
+} from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
-import { BRAND_STORY_MEDIA, HERO_MEDIA } from '../data/sampleStorefrontData';
+import {
+  BRAND_STORY_MEDIA,
+  HERO_MEDIA,
+  formatPhp,
+  formatProductPrice,
+} from '../data/sampleStorefrontData';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
-import type { AdminCustomer, AdminOrder } from '../types/admin';
-import type { BranchId, BranchInfo, StorefrontRoute } from '../types/storefront';
+import type { AdminCustomer, AdminInquiry, AdminOrder } from '../types/admin';
+import type {
+  BagItem,
+  BranchId,
+  BranchInfo,
+  StorefrontRoute,
+} from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
 interface ClerkAuthPageViewProps {
@@ -83,7 +104,7 @@ export function ClerkAuthPageView({
                 <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
                   Maya&apos;s Client Studio
                 </p>
-                <h1 className="font-serif text-[40px] sm:text-[48px] lg:text-[54px] font-normal leading-[1.08] text-[#493D36] mb-4">
+                <h1 className="font-serif text-[34px] sm:text-[46px] lg:text-[54px] font-normal leading-[1.08] text-[#493D36] mb-4">
                   {isSignUp
                     ? 'Join Our Batangas Floral Studio.'
                     : "Welcome Back to Maya's."}
@@ -143,7 +164,7 @@ export function ClerkAuthPageView({
 
           {/* Right Column: Architectural Clerk Auth Frame */}
           <div className="lg:col-span-6 flex">
-            <div className="w-full bg-[#FFFFFF] border border-[#E9DED3] p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+            <div className="w-full bg-[#FFFFFF] border border-[#E9DED3] p-5 sm:p-10 lg:p-12 flex flex-col justify-center overflow-x-hidden">
               {clerkLoading ? (
                 <div className="w-full max-w-[420px] mx-auto space-y-4 py-6">
                   <div className="h-7 w-1/2 bg-[#E9DED3]/60 animate-pulse" />
@@ -214,6 +235,11 @@ interface CustomerAccountViewProps {
   selectedBranchId: BranchId;
   onSelectBranch: (id: BranchId) => void;
   onNavigate: (route: StorefrontRoute) => void;
+  bagItems: BagItem[];
+  onUpdateBagQuantity: (productId: string, delta: number) => void;
+  onRemoveBagItem: (productId: string) => void;
+  onOpenBag: () => void;
+  inquiryRefreshKey?: number;
 }
 
 function formatPhpCentavos(centavos: number): string {
@@ -228,12 +254,18 @@ export function CustomerAccountView({
   selectedBranchId,
   onSelectBranch,
   onNavigate,
+  bagItems,
+  onUpdateBagQuantity,
+  onRemoveBagItem,
+  onOpenBag,
+  inquiryRefreshKey = 0,
 }: CustomerAccountViewProps) {
   const { clerkEnabled, isLoaded, isSignedIn, user, getToken, signOut } =
     useAppAuth();
 
   const [customer, setCustomer] = useState<AdminCustomer | null>(null);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [inquiries, setInquiries] = useState<AdminInquiry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -244,6 +276,15 @@ export function CustomerAccountView({
   const [address, setAddress] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  const onSelectBranchRef = useRef(onSelectBranch);
+  onSelectBranchRef.current = onSelectBranch;
+  const selectedBranchRef = useRef(selectedBranchId);
+  selectedBranchRef.current = selectedBranchId;
+
+  useEffect(() => {
+    setPreferredBranchId(selectedBranchId);
+  }, [selectedBranchId]);
 
   const loadAccount = useCallback(async () => {
     if (!isSignedIn) return;
@@ -265,6 +306,7 @@ export function CustomerAccountView({
       const data = (await res.json()) as {
         customer?: AdminCustomer;
         orders?: AdminOrder[];
+        inquiries?: AdminInquiry[];
         error?: string;
       };
       if (!res.ok) {
@@ -276,24 +318,25 @@ export function CustomerAccountView({
         setName(data.customer.name);
         setPhone(data.customer.phone ?? '');
         const branch =
-          data.customer.preferredBranchId ?? selectedBranchId;
+          data.customer.preferredBranchId ?? selectedBranchRef.current;
         setPreferredBranchId(branch);
-        onSelectBranch(branch);
+        onSelectBranchRef.current(branch);
         setAddress(data.customer.address ?? '');
       }
       setOrders(data.orders ?? []);
+      setInquiries(data.inquiries ?? []);
     } catch {
       setError('Unable to reach Maya’s Flower Shop account service.');
     } finally {
       setLoading(false);
     }
-  }, [isSignedIn, getToken, selectedBranchId, onSelectBranch]);
+  }, [isSignedIn, getToken]);
 
   useEffect(() => {
     if (isLoaded && isSignedIn) {
       loadAccount();
     }
-  }, [isLoaded, isSignedIn, loadAccount]);
+  }, [isLoaded, isSignedIn, inquiryRefreshKey, loadAccount]);
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -349,7 +392,7 @@ export function CustomerAccountView({
   if (!isSignedIn) {
     return (
       <section className="bg-[#F7F4EF] py-20 min-h-[70vh]">
-        <div className="max-w-xl mx-auto px-6 text-center bg-white border border-[#E9DED3] p-10">
+        <div className="max-w-xl mx-auto px-6 text-center bg-white border border-[#E9DED3] p-6 sm:p-10">
           <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
             Client Studio
           </p>
@@ -395,14 +438,14 @@ export function CustomerAccountView({
     <section className="bg-[#F7F4EF] py-16 sm:py-20 min-h-[75vh]">
       <div className="max-w-[1120px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
         <div className="border-b border-[#E9DED3] pb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-2">
               Client Account
             </p>
-            <h1 className="font-serif text-[38px] sm:text-[46px] font-normal leading-[1.1] text-[#493D36]">
+            <h1 className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-normal leading-[1.1] text-[#493D36] break-words">
               Welcome, {customer?.name || user?.firstName || 'Valued Client'}
             </h1>
-            <p className="text-[15px] text-[#493D36]/75 mt-1">{user?.email}</p>
+            <p className="text-[15px] text-[#493D36]/75 mt-1 break-all">{user?.email}</p>
           </div>
           <div className="flex items-center gap-4">
             {clerkEnabled && <UserButton />}
@@ -432,9 +475,10 @@ export function CustomerAccountView({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Row 1: Delivery & Branch Profile + Your Floral Orders (buttons aligned horizontally) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Client Details Form */}
-          <div className="lg:col-span-5 bg-white border border-[#E9DED3] p-6 sm:p-8">
+          <div className="lg:col-span-5 bg-white border border-[#E9DED3] p-6 sm:p-8 flex flex-col">
             <h2 className="font-serif text-[28px] text-[#493D36] mb-1">
               Delivery &amp; Branch Profile
             </h2>
@@ -443,87 +487,94 @@ export function CustomerAccountView({
             </p>
 
             {loading && !customer ? (
-              <div className="space-y-3">
+              <div className="space-y-3 flex-1">
                 <div className="h-10 bg-[#F7F4EF] animate-pulse" />
                 <div className="h-10 bg-[#F7F4EF] animate-pulse" />
                 <div className="h-10 bg-[#F7F4EF] animate-pulse" />
               </div>
             ) : (
-              <form onSubmit={handleSaveProfile} className="space-y-4 text-sm">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
-                  />
+              <form
+                onSubmit={handleSaveProfile}
+                className="flex-1 flex flex-col justify-between gap-4 text-sm"
+              >
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
+                      Mobile Number
+                    </label>
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="09XX XXX XXXX"
+                      className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
+                      Preferred Batangas Branch
+                    </label>
+                    <select
+                      value={preferredBranchId}
+                      onChange={(e) =>
+                        setPreferredBranchId(e.target.value as BranchId)
+                      }
+                      className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    >
+                      {branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
+                      Default Delivery Address
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="Street, Barangay, Municipality, Batangas"
+                      className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
-                    Mobile Number
-                  </label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="09XX XXX XXXX"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
-                    Preferred Batangas Branch
-                  </label>
-                  <select
-                    value={preferredBranchId}
-                    onChange={(e) =>
-                      setPreferredBranchId(e.target.value as BranchId)
-                    }
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                <div className="pt-1 lg:pb-6">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
                   >
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
+                    <Save className="w-4 h-4" />
+                    <span>{saving ? 'Saving...' : 'Save Preferences'}</span>
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
-                    Default Delivery Address
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Street, Barangay, Municipality, Batangas"
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{saving ? 'Saving...' : 'Save Preferences'}</span>
-                </button>
               </form>
             )}
           </div>
 
           {/* Customer Order History */}
-          <div className="lg:col-span-7 bg-white border border-[#E9DED3] p-6 sm:p-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="font-serif text-[28px] text-[#493D36]">
+          <div className="lg:col-span-7 bg-white border border-[#E9DED3] p-6 sm:p-8 flex flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div className="min-w-0">
+                <h2 className="font-serif text-[26px] sm:text-[28px] text-[#493D36]">
                   Your Floral Orders
                 </h2>
-                <p className="text-[14px] text-[#493D36]/70">
+                <p className="text-[14px] text-[#493D36]/70 break-all">
                   Orders placed using {user?.email}.
                 </p>
               </div>
@@ -535,27 +586,29 @@ export function CustomerAccountView({
                     onNavigate('shop');
                   }
                 }}
-                className="text-[13px] tracking-[0.12em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:text-[#777C68]"
+                className="text-[13px] tracking-[0.12em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:text-[#777C68] whitespace-nowrap shrink-0"
               >
                 Shop Blooms
               </a>
             </div>
 
             {loading ? (
-              <div className="space-y-3">
+              <div className="space-y-3 flex-1">
                 <div className="h-16 bg-[#F7F4EF] animate-pulse" />
                 <div className="h-16 bg-[#F7F4EF] animate-pulse" />
               </div>
             ) : orders.length === 0 ? (
-              <div className="py-12 text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6">
-                <ShoppingBag className="w-7 h-7 text-[#C9AFA3] mx-auto mb-3" />
-                <p className="font-serif text-2xl text-[#493D36] mb-1">
-                  No studio orders linked yet
-                </p>
-                <p className="text-[14px] text-[#493D36]/75 mb-5">
-                  Browse our seasonal arrangements or message our Calaca or
-                  Lemery studios for bespoke florals.
-                </p>
+              <div className="flex-1 flex flex-col items-center justify-between text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6 pt-10 pb-6">
+                <div className="my-auto max-w-sm">
+                  <ShoppingBag className="w-7 h-7 text-[#C9AFA3] mx-auto mb-3" />
+                  <p className="font-serif text-2xl text-[#493D36] mb-1">
+                    No studio orders linked yet
+                  </p>
+                  <p className="text-[14px] text-[#493D36]/75">
+                    Browse our seasonal arrangements or message our Calaca or
+                    Lemery studios for bespoke florals.
+                  </p>
+                </div>
                 <a
                   href={ROUTE_REGISTRY.shop.path}
                   onClick={(e) => {
@@ -564,7 +617,7 @@ export function CustomerAccountView({
                       onNavigate('shop');
                     }
                   }}
-                  className="inline-block px-5 py-2.5 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.14em] uppercase"
+                  className="mt-6 inline-flex items-center justify-center px-6 py-3 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
                 >
                   Explore Arrangements
                 </a>
@@ -593,6 +646,188 @@ export function CustomerAccountView({
                         {order.orderStatus.replace(/_/g, ' ')}
                       </p>
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Row 2: Synced Bag & Studio Inquiries */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Synced Bag Selection */}
+          <div className="lg:col-span-6 bg-white border border-[#E9DED3] p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+              <div>
+                <h2 className="font-serif text-[28px] text-[#493D36]">
+                  Your Saved Bag
+                </h2>
+                <p className="text-[14px] text-[#493D36]/70">
+                  Synced automatically with the shopping bag icon across sessions.
+                </p>
+              </div>
+              {bagItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenBag}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-[#F7F4EF] text-[12px] tracking-[0.14em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Contact Studio About Bag</span>
+                </button>
+              )}
+            </div>
+
+            {bagItems.length === 0 ? (
+              <div className="py-8 text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6">
+                <p className="text-[14px] text-[#493D36]/75 mb-4">
+                  Your curated bag is currently empty.
+                </p>
+                <a
+                  href={ROUTE_REGISTRY.shop.path}
+                  onClick={(e) => {
+                    if (shouldInterceptNavClick(e)) {
+                      e.preventDefault();
+                      onNavigate('shop');
+                    }
+                  }}
+                  className="inline-block px-5 py-2 border border-[#493D36] text-[#493D36] text-[12px] tracking-[0.14em] uppercase hover:bg-[#493D36] hover:text-[#F7F4EF] transition-colors"
+                >
+                  Browse Arrangements
+                </a>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <ul className="divide-y divide-[#E9DED3] border border-[#E9DED3]">
+                  {bagItems.map(({ product, quantity }) => (
+                    <li
+                      key={product.id}
+                      className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+                    >
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="w-16 h-16 shrink-0 bg-[#E9DED3]/40 border border-[#E9DED3] overflow-hidden">
+                          <EditorialImage
+                            src={product.imageSrc}
+                            alt={product.imageAlt}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-serif text-[20px] text-[#493D36] leading-tight truncate">
+                            {product.name}
+                          </p>
+                          <p className="text-xs text-[#6A5E56] mt-0.5 tabular-nums">
+                            {product.pricePhp > 0
+                              ? `${formatPhp(product.pricePhp)} each`
+                              : 'Inquire Now'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pl-[76px] sm:pl-0">
+                        <div className="inline-flex items-center border border-[#E9DED3] bg-[#F7F4EF] shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateBagQuantity(product.id, -1)}
+                            aria-label={`Decrease quantity of ${product.name}`}
+                            className="w-7 h-7 inline-flex items-center justify-center text-[#493D36] hover:bg-white transition-colors"
+                          >
+                            <Minus className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                          <span className="w-7 text-center text-xs tabular-nums text-[#493D36]">
+                            {quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateBagQuantity(product.id, 1)}
+                            aria-label={`Increase quantity of ${product.name}`}
+                            className="w-7 h-7 inline-flex items-center justify-center text-[#493D36] hover:bg-white transition-colors"
+                          >
+                            <Plus className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-sm font-medium tabular-nums text-[#493D36] sm:min-w-[78px] text-right">
+                            {product.pricePhp > 0
+                              ? formatPhp(product.pricePhp * quantity)
+                              : 'Inquire Now'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onRemoveBagItem(product.id)}
+                            aria-label={`Remove ${product.name}`}
+                            className="p-1.5 text-[#6A5E56] hover:text-[#8F4A43] transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm pt-1">
+                  <span className="text-[#6A5E56]">Estimated Bag Subtotal</span>
+                  <span className="font-medium tabular-nums text-[#493D36] text-base">
+                    {(() => {
+                      const subtotal = bagItems.reduce(
+                        (sum, item) => sum + item.product.pricePhp * item.quantity,
+                        0
+                      );
+                      const hasInquiryItem = bagItems.some(
+                        (item) => item.product.pricePhp <= 0
+                      );
+                      if (subtotal <= 0) return 'Inquire Now';
+                      return hasInquiryItem
+                        ? `${formatPhp(subtotal)} + Custom Quote`
+                        : formatProductPrice(subtotal);
+                    })()}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Customer Studio Inquiries */}
+          <div className="lg:col-span-6 bg-white border border-[#E9DED3] p-6 sm:p-8">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="font-serif text-[28px] text-[#493D36]">
+                  Your Studio Inquiries
+                </h2>
+                <p className="text-[14px] text-[#493D36]/70">
+                  Bag reservations and messages sent to our Batangas florists.
+                </p>
+              </div>
+              <MessageSquare className="w-5 h-5 text-[#777C68]" aria-hidden="true" />
+            </div>
+
+            {loading ? (
+              <div className="h-16 bg-[#F7F4EF] animate-pulse" />
+            ) : inquiries.length === 0 ? (
+              <div className="py-8 text-center border border-[#E9DED3] bg-[#F7F4EF]/50 px-6 text-[14px] text-[#493D36]/75">
+                No studio inquiries sent under {user?.email} yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#E9DED3] border border-[#E9DED3]">
+                {inquiries.map((inq) => (
+                  <div key={inq.id} className="p-4 space-y-1.5 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium text-[#493D36] capitalize">
+                        {inq.branchId} Studio
+                        {inq.occasion ? ` · ${inq.occasion}` : ''}
+                      </p>
+                      <span className="text-xs uppercase tracking-[0.1em] text-[#777C68]">
+                        {inq.status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                    {inq.preferredDate && (
+                      <p className="text-xs text-[#6A5E56]">
+                        Preferred date: {inq.preferredDate}
+                      </p>
+                    )}
+                    <p className="text-xs text-[#493D36]/80 whitespace-pre-line">
+                      {inq.message}
+                    </p>
                   </div>
                 ))}
               </div>

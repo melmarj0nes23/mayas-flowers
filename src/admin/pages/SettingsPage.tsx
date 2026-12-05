@@ -1,7 +1,227 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Save } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from 'react';
+import {
+  CheckCircle2,
+  ImagePlus,
+  Loader2,
+  RotateCcw,
+  Save,
+  Upload,
+} from 'lucide-react';
+import { DEFAULT_LANDING_CONTENT } from '../../data/sampleStorefrontData';
 import type { AdminBranchSetting, AdminSettingsResponse } from '../../types/admin';
+import type { HeroContent, OurCraftContent } from '../../types/storefront';
 import { adminApi, parsePesoInputToCentavos } from '../api/adminClient';
+import { formatKb, optimizeImageForR2 } from '../utils/imageOptimizer';
+
+interface LandingMediaUploaderProps {
+  label: string;
+  aspectClassName: string;
+  imageSrc: string;
+  imageAlt: string;
+  defaultImageSrc: string;
+  defaultImageAlt: string;
+  onChangeImage: (nextSrc: string) => void;
+  onChangeAlt: (nextAlt: string) => void;
+}
+
+function LandingMediaUploader({
+  label,
+  aspectClassName,
+  imageSrc,
+  imageAlt,
+  defaultImageSrc,
+  defaultImageAlt,
+  onChangeImage,
+  onChangeAlt,
+}: LandingMediaUploaderProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [stage, setStage] = useState<'idle' | 'optimizing' | 'uploading'>('idle');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleUploadFile = async (file: File) => {
+    setUploadError(null);
+    setNotice(null);
+    setStage('optimizing');
+    try {
+      const optimized = await optimizeImageForR2(file);
+      setStage('uploading');
+      const uploaded = await adminApi.uploadProductImage(
+        optimized.file,
+        'landing'
+      );
+      onChangeImage(uploaded.url);
+      setNotice(
+        `Optimized ${formatKb(optimized.originalBytes)} → ${formatKb(uploaded.sizeBytes)} (${optimized.width}×${optimized.height}) · Saved to R2 CDN`
+      );
+    } catch (err) {
+      setUploadError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to optimize and upload image.'
+      );
+    } finally {
+      setStage('idle');
+      if (inputRef.current) {
+        inputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void handleUploadFile(file);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragActive(false);
+    if (stage !== 'idle') return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) void handleUploadFile(file);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56]">
+          {label} (Cloudflare R2 · Max 250 KB)
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            onChangeImage(defaultImageSrc);
+            onChangeAlt(defaultImageAlt);
+            setNotice(null);
+            setUploadError(null);
+          }}
+          className="inline-flex items-center gap-1.5 text-xs text-[#6A5E56] hover:text-[#493D36] underline-offset-4 hover:underline"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Reset Default Photo</span>
+        </button>
+      </div>
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragActive(true);
+        }}
+        onDragLeave={() => setDragActive(false)}
+        onDrop={handleDrop}
+        className={`border border-dashed p-4 transition-colors ${
+          dragActive
+            ? 'border-[#493D36] bg-[#EFE9E0]'
+            : 'border-[#D7C7B8] bg-[#F7F4EF]/70'
+        }`}
+      >
+        <div className="flex flex-col md:flex-row gap-4 items-start">
+          <div
+            className={`w-full md:w-56 ${aspectClassName} bg-[#EFE9E0] border border-[#E9DED3] shrink-0 overflow-hidden flex items-center justify-center`}
+          >
+            {imageSrc ? (
+              <img
+                src={imageSrc}
+                alt={imageAlt || label}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <ImagePlus className="w-6 h-6 text-[#9B8D84]" />
+            )}
+          </div>
+
+          <div className="flex-1 min-w-0 space-y-2.5 w-full">
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="sr-only"
+              aria-label={`Upload ${label}`}
+            />
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={stage !== 'idle'}
+                onClick={() => inputRef.current?.click()}
+                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#493D36] text-white text-xs font-medium tracking-wide hover:bg-[#3A302A] disabled:opacity-60"
+              >
+                {stage !== 'idle' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {stage === 'optimizing'
+                    ? 'Optimizing under 250 KB...'
+                    : stage === 'uploading'
+                      ? 'Uploading to R2...'
+                      : 'Upload Photo'}
+                </span>
+              </button>
+              <span className="text-xs text-[#6A5E56]">
+                iPhone Camera, Photo Library, or drag & drop
+              </span>
+            </div>
+
+            <p className="text-[11px] text-[#7D7068] leading-relaxed">
+              Images are automatically resized, orientation-corrected, and compressed under 250 KB without quality loss before saving to cdn.mayas-flowers.cc.
+            </p>
+
+            {notice && (
+              <p className="text-xs text-[#493D36] flex items-start gap-1.5 break-words">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#777C68] shrink-0 mt-0.5" />
+                <span>{notice}</span>
+              </p>
+            )}
+
+            {uploadError && (
+              <p className="text-xs text-[#8F4A43]">{uploadError}</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[11px] uppercase tracking-[0.14em] text-[#7D7068] mb-1">
+            Image CDN URL / Path
+          </label>
+          <input
+            type="text"
+            required
+            value={imageSrc}
+            onChange={(e) => onChangeImage(e.target.value)}
+            placeholder="https://cdn.mayas-flowers.cc/landing/..."
+            className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-xs text-[#493D36]"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] uppercase tracking-[0.14em] text-[#7D7068] mb-1">
+            Image Alt Description
+          </label>
+          <input
+            type="text"
+            value={imageAlt}
+            onChange={(e) => onChangeAlt(e.target.value)}
+            placeholder="Describe the floral scene for accessibility"
+            className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-xs text-[#493D36]"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<AdminSettingsResponse | null>(null);
@@ -11,6 +231,15 @@ export function SettingsPage() {
 
   const [shopName, setShopName] = useState('');
   const [tagline, setTagline] = useState('');
+  const [heroForm, setHeroForm] = useState<HeroContent>(
+    DEFAULT_LANDING_CONTENT.hero
+  );
+  const [ourCraftForm, setOurCraftForm] = useState<OurCraftContent>(
+    DEFAULT_LANDING_CONTENT.ourCraft
+  );
+
+  const [savingHero, setSavingHero] = useState(false);
+  const [savingOurCraft, setSavingOurCraft] = useState(false);
   const [savingShop, setSavingShop] = useState(false);
   const [savingBranchId, setSavingBranchId] = useState<string | null>(null);
 
@@ -22,6 +251,10 @@ export function SettingsPage() {
       setSettings(data);
       setShopName(data.shopName);
       setTagline(data.tagline);
+      setHeroForm(data.landingContent?.hero ?? DEFAULT_LANDING_CONTENT.hero);
+      setOurCraftForm(
+        data.landingContent?.ourCraft ?? DEFAULT_LANDING_CONTENT.ourCraft
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to load settings.'
@@ -34,6 +267,66 @@ export function SettingsPage() {
   useEffect(() => {
     loadSettings();
   }, [loadSettings]);
+
+  const handleSaveHero = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavedMessage(null);
+    setError(null);
+    setSavingHero(true);
+    try {
+      const updated = await adminApi.updateSettings({
+        hero: {
+          eyebrow: heroForm.eyebrow.trim(),
+          headline: heroForm.headline.trim(),
+          subheadline: heroForm.subheadline.trim(),
+          ctaLabel: heroForm.ctaLabel.trim(),
+          imageSrc: heroForm.imageSrc.trim(),
+          imageAlt: heroForm.imageAlt.trim(),
+        },
+      });
+      setSettings(updated);
+      setHeroForm(updated.landingContent.hero);
+      setSavedMessage('Landing page Hero section saved to D1.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save landing page Hero section.'
+      );
+    } finally {
+      setSavingHero(false);
+    }
+  };
+
+  const handleSaveOurCraft = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavedMessage(null);
+    setError(null);
+    setSavingOurCraft(true);
+    try {
+      const updated = await adminApi.updateSettings({
+        ourCraft: {
+          eyebrow: ourCraftForm.eyebrow.trim(),
+          headline: ourCraftForm.headline.trim(),
+          description: ourCraftForm.description.trim(),
+          ctaLabel: ourCraftForm.ctaLabel.trim(),
+          imageSrc: ourCraftForm.imageSrc.trim(),
+          imageAlt: ourCraftForm.imageAlt.trim(),
+        },
+      });
+      setSettings(updated);
+      setOurCraftForm(updated.landingContent.ourCraft);
+      setSavedMessage('Landing page Our Craft section saved to D1.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save Our Craft section.'
+      );
+    } finally {
+      setSavingOurCraft(false);
+    }
+  };
 
   const handleSaveShop = async (e: FormEvent) => {
     e.preventDefault();
@@ -105,8 +398,9 @@ export function SettingsPage() {
   if (loading) {
     return (
       <div className="space-y-4">
+        <div className="h-56 bg-white border border-[#E9DED3] animate-pulse" />
+        <div className="h-56 bg-white border border-[#E9DED3] animate-pulse" />
         <div className="h-44 bg-white border border-[#E9DED3] animate-pulse" />
-        <div className="h-64 bg-white border border-[#E9DED3] animate-pulse" />
       </div>
     );
   }
@@ -120,13 +414,242 @@ export function SettingsPage() {
       )}
       {savedMessage && (
         <div className="p-4 bg-[#F2F5EE] border border-[#C6CEBA] text-sm text-[#493D36] flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#777C68]" />
+          <CheckCircle2 className="w-4 h-4 text-[#777C68] shrink-0" />
           <span>{savedMessage}</span>
         </div>
       )}
 
+      {/* Landing Page: Hero Section */}
+      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
+        <div className="border-b border-[#E9DED3] pb-4 mb-6">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68] mb-1">
+            Landing Page Showcase
+          </p>
+          <h2 className="font-serif text-2xl text-[#493D36] mb-1">
+            Hero Section Content &amp; Image
+          </h2>
+          <p className="text-sm text-[#6A5E56]">
+            Customize the main banner headline, copy, button label, and featured bouquet photograph shown at the top of the storefront.
+          </p>
+        </div>
+
+        <form onSubmit={handleSaveHero} className="space-y-5 text-sm">
+          <LandingMediaUploader
+            label="Hero Banner Photograph"
+            aspectClassName="aspect-[16/9]"
+            imageSrc={heroForm.imageSrc}
+            imageAlt={heroForm.imageAlt}
+            defaultImageSrc={DEFAULT_LANDING_CONTENT.hero.imageSrc}
+            defaultImageAlt={DEFAULT_LANDING_CONTENT.hero.imageAlt}
+            onChangeImage={(nextSrc) =>
+              setHeroForm((prev) => ({ ...prev, imageSrc: nextSrc }))
+            }
+            onChangeAlt={(nextAlt) =>
+              setHeroForm((prev) => ({ ...prev, imageAlt: nextAlt }))
+            }
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                Eyebrow Label *
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={80}
+                value={heroForm.eyebrow}
+                onChange={(e) =>
+                  setHeroForm((prev) => ({ ...prev, eyebrow: e.target.value }))
+                }
+                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                Button Label *
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={60}
+                value={heroForm.ctaLabel}
+                onChange={(e) =>
+                  setHeroForm((prev) => ({ ...prev, ctaLabel: e.target.value }))
+                }
+                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              Main Headline *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={140}
+              value={heroForm.headline}
+              onChange={(e) =>
+                setHeroForm((prev) => ({ ...prev, headline: e.target.value }))
+              }
+              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              Subheadline *
+            </label>
+            <textarea
+              rows={2}
+              required
+              maxLength={320}
+              value={heroForm.subheadline}
+              onChange={(e) =>
+                setHeroForm((prev) => ({
+                  ...prev,
+                  subheadline: e.target.value,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingHero}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+          >
+            <Save className="w-4 h-4" />
+            <span>{savingHero ? 'Saving Hero...' : 'Save Hero Section'}</span>
+          </button>
+        </form>
+      </section>
+
+      {/* Landing Page: Our Craft Section */}
+      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
+        <div className="border-b border-[#E9DED3] pb-4 mb-6">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68] mb-1">
+            Landing Page Editorial Story
+          </p>
+          <h2 className="font-serif text-2xl text-[#493D36] mb-1">
+            Our Craft Section Content &amp; Image
+          </h2>
+          <p className="text-sm text-[#6A5E56]">
+            Edit the atelier photograph, story heading, description, and link label in the Our Craft section below Best Sellers.
+          </p>
+        </div>
+
+        <form onSubmit={handleSaveOurCraft} className="space-y-5 text-sm">
+          <LandingMediaUploader
+            label="Our Craft Atelier Photograph"
+            aspectClassName="aspect-[4/3]"
+            imageSrc={ourCraftForm.imageSrc}
+            imageAlt={ourCraftForm.imageAlt}
+            defaultImageSrc={DEFAULT_LANDING_CONTENT.ourCraft.imageSrc}
+            defaultImageAlt={DEFAULT_LANDING_CONTENT.ourCraft.imageAlt}
+            onChangeImage={(nextSrc) =>
+              setOurCraftForm((prev) => ({ ...prev, imageSrc: nextSrc }))
+            }
+            onChangeAlt={(nextAlt) =>
+              setOurCraftForm((prev) => ({ ...prev, imageAlt: nextAlt }))
+            }
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                Eyebrow Label *
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={80}
+                value={ourCraftForm.eyebrow}
+                onChange={(e) =>
+                  setOurCraftForm((prev) => ({
+                    ...prev,
+                    eyebrow: e.target.value,
+                  }))
+                }
+                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                Link Button Label *
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={60}
+                value={ourCraftForm.ctaLabel}
+                onChange={(e) =>
+                  setOurCraftForm((prev) => ({
+                    ...prev,
+                    ctaLabel: e.target.value,
+                  }))
+                }
+                className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              Section Headline *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={140}
+              value={ourCraftForm.headline}
+              onChange={(e) =>
+                setOurCraftForm((prev) => ({
+                  ...prev,
+                  headline: e.target.value,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+              Story Copy *
+            </label>
+            <textarea
+              rows={3}
+              required
+              maxLength={500}
+              value={ourCraftForm.description}
+              onChange={(e) =>
+                setOurCraftForm((prev) => ({
+                  ...prev,
+                  description: e.target.value,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingOurCraft}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+          >
+            <Save className="w-4 h-4" />
+            <span>
+              {savingOurCraft ? 'Saving Our Craft...' : 'Save Our Craft Section'}
+            </span>
+          </button>
+        </form>
+      </section>
+
       {/* Brand Identity */}
-      <section className="bg-white border border-[#E9DED3] p-6 sm:p-8">
+      <section className="bg-white border border-[#E9DED3] p-5 sm:p-8">
         <h2 className="font-serif text-2xl text-[#493D36] mb-1">
           Shop Identity
         </h2>
@@ -165,7 +688,7 @@ export function SettingsPage() {
           <button
             type="submit"
             disabled={savingShop}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             <span>{savingShop ? 'Saving...' : 'Save Shop Identity'}</span>
@@ -178,9 +701,9 @@ export function SettingsPage() {
         {(settings?.branches ?? []).map((branch) => (
           <div
             key={branch.id}
-            className="bg-white border border-[#E9DED3] p-6 space-y-4 text-sm"
+            className="bg-white border border-[#E9DED3] p-5 sm:p-6 space-y-4 text-sm"
           >
-            <div className="flex items-center justify-between border-b border-[#E9DED3] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9DED3] pb-3">
               <div>
                 <h3 className="font-serif text-2xl text-[#493D36]">
                   {branch.name}
@@ -311,7 +834,7 @@ export function SettingsPage() {
               type="button"
               disabled={savingBranchId === branch.id}
               onClick={() => handleSaveBranch(branch)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
               <span>
@@ -325,7 +848,7 @@ export function SettingsPage() {
       </section>
 
       {/* Platform Bindings Checklist */}
-      <section className="bg-white border border-[#E9DED3] p-6">
+      <section className="bg-white border border-[#E9DED3] p-5 sm:p-6">
         <h2 className="font-serif text-2xl text-[#493D36] mb-1">
           Cloudflare Environment Readiness
         </h2>

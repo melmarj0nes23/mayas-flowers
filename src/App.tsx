@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppAuth } from './auth/ClerkAuthContext';
 import { AccountDrawer } from './components/AccountDrawer';
 import { BagDrawer } from './components/BagDrawer';
 import { BestSellersSection } from './components/BestSellersSection';
@@ -19,7 +20,12 @@ import {
   ClerkAuthPageView,
   CustomerAccountView,
 } from './components/ClerkAuthViews';
-import { BRANCHES, OCCASIONS, SAMPLE_PRODUCTS } from './data/sampleStorefrontData';
+import {
+  BRANCHES,
+  DEFAULT_LANDING_CONTENT,
+  OCCASIONS,
+  SAMPLE_PRODUCTS,
+} from './data/sampleStorefrontData';
 import {
   buildRoutePath,
   getRouteDocumentTitle,
@@ -32,6 +38,7 @@ import type {
   BagItem,
   BranchId,
   BranchInfo,
+  LandingContentSettings,
   OccasionCategory,
   OccasionSlug,
   PolicyDocumentType,
@@ -39,7 +46,90 @@ import type {
   StorefrontRoute,
 } from './types/storefront';
 
+const STORAGE_BAG_KEY = 'mayas_bag_v1';
+const STORAGE_BRANCH_KEY = 'mayas_branch_v1';
+
+interface StoredBagSnapshotItem {
+  productId: string;
+  quantity: number;
+  branchId: BranchId;
+}
+
+function readStoredBranch(): BranchId {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_BRANCH_KEY);
+    if (raw === 'calaca' || raw === 'lemery') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'calaca';
+}
+
+function readStoredBagSnapshot(): StoredBagSnapshotItem[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_BAG_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Record<string, unknown> =>
+        Boolean(item && typeof item === 'object')
+      )
+      .map((item) => ({
+        productId: typeof item.productId === 'string' ? item.productId : '',
+        quantity:
+          typeof item.quantity === 'number' && Number.isFinite(item.quantity)
+            ? Math.min(99, Math.max(1, Math.trunc(item.quantity)))
+            : 0,
+        branchId: (item.branchId === 'lemery' ? 'lemery' : 'calaca') as BranchId,
+      }))
+      .filter((item) => item.productId && item.quantity > 0);
+  } catch {
+    return [];
+  }
+}
+
+function toBagSnapshot(items: BagItem[]): StoredBagSnapshotItem[] {
+  return items.map((item) => ({
+    productId: item.product.id,
+    quantity: item.quantity,
+    branchId: item.branchId,
+  }));
+}
+
+function hydrateBagFromSnapshots(
+  snapshots: StoredBagSnapshotItem[],
+  catalogProducts: Product[]
+): BagItem[] {
+  const byId = new Map(catalogProducts.map((p) => [p.id, p]));
+  const result: BagItem[] = [];
+  for (const snap of snapshots) {
+    const product = byId.get(snap.productId);
+    if (product) {
+      result.push({
+        product,
+        quantity: snap.quantity,
+        branchId: snap.branchId,
+      });
+    }
+  }
+  return result;
+}
+
+function writeStoredBagSnapshot(items: BagItem[]): void {
+  try {
+    window.localStorage.setItem(
+      STORAGE_BAG_KEY,
+      JSON.stringify(toBagSnapshot(items))
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function App() {
+  const { isLoaded, isSignedIn, user, getToken } = useAppAuth();
+
   const initialLocation = resolveLocation(
     window.location.pathname,
     window.location.search
@@ -48,6 +138,10 @@ export default function App() {
   const [branches, setBranches] = useState<BranchInfo[]>(BRANCHES);
   const [occasions, setOccasions] = useState<OccasionCategory[]>(OCCASIONS);
   const [products, setProducts] = useState<Product[]>(SAMPLE_PRODUCTS);
+  const [landingContent, setLandingContent] = useState<LandingContentSettings>(
+    DEFAULT_LANDING_CONTENT
+  );
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
 
   const [activeRoute, setActiveRoute] = useState<StorefrontRoute>(
     initialLocation.route
@@ -55,16 +149,29 @@ export default function App() {
   const [adminSection, setAdminSection] = useState<AdminSection>(
     initialLocation.adminSection
   );
-  const [selectedBranchId, setSelectedBranchId] = useState<BranchId>('calaca');
+  const [selectedBranchId, setSelectedBranchId] = useState<BranchId>(() =>
+    readStoredBranch()
+  );
   const [selectedOccasionFilter, setSelectedOccasionFilter] = useState<
     OccasionSlug | 'all'
   >(initialLocation.occasionFilter);
 
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
+  const [bagInitialView, setBagInitialView] = useState<'bag' | 'inquiry'>('bag');
   const [accountOpen, setAccountOpen] = useState(false);
   const [policyDoc, setPolicyDoc] = useState<PolicyDocumentType | null>(null);
-  const [bagItems, setBagItems] = useState<BagItem[]>([]);
+  const [bagItems, setBagItems] = useState<BagItem[]>(() =>
+    hydrateBagFromSnapshots(readStoredBagSnapshot(), SAMPLE_PRODUCTS)
+  );
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [inquiryRefreshKey, setInquiryRefreshKey] = useState(0);
+
+  const hydratedUserIdRef = useRef<string | null>(null);
+  const skipNextRemoteBagSyncRef = useRef(false);
+  const branchTouchedByUserRef = useRef(false);
+  const bagItemsRef = useRef<BagItem[]>(bagItems);
+  bagItemsRef.current = bagItems;
 
   useEffect(() => {
     let mounted = true;
@@ -72,16 +179,158 @@ export default function App() {
       sampleCatalogAdapter.getBranches(),
       sampleCatalogAdapter.getOccasions(),
       sampleCatalogAdapter.getProducts(),
-    ]).then(([branchData, occasionData, productData]) => {
+      sampleCatalogAdapter.getLandingContent(),
+    ]).then(([branchData, occasionData, productData, landingData]) => {
       if (!mounted) return;
       setBranches(branchData);
       setOccasions(occasionData);
       setProducts(productData);
+      setLandingContent(landingData);
+      setCatalogLoaded(true);
+
+      // Reconcile any locally stored or in-state bag items against live catalog products
+      const currentSnapshots =
+        bagItemsRef.current.length > 0
+          ? toBagSnapshot(bagItemsRef.current)
+          : readStoredBagSnapshot();
+      if (currentSnapshots.length > 0) {
+        skipNextRemoteBagSyncRef.current = true;
+        setBagItems(hydrateBagFromSnapshots(currentSnapshots, productData));
+      }
     });
     return () => {
       mounted = false;
     };
   }, []);
+
+  // Always persist bag locally so reloads keep the customer's curated selection
+  useEffect(() => {
+    writeStoredBagSnapshot(bagItems);
+  }, [bagItems]);
+
+  // Hydrate & merge customer profile, preferred branch, and saved bag from D1 when signed in
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn || !user?.id) {
+      hydratedUserIdRef.current = null;
+      setCustomerPhone('');
+      return;
+    }
+    if (!catalogLoaded) return;
+    if (hydratedUserIdRef.current === user.id) return;
+
+    hydratedUserIdRef.current = user.id;
+    let active = true;
+
+    (async () => {
+      try {
+        const token = await getToken();
+        if (!token || !active) return;
+
+        const res = await fetch('/api/customer/me', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const ct = res.headers.get('Content-Type') ?? '';
+        if (!res.ok || !ct.toLowerCase().includes('application/json')) return;
+
+        const data = (await res.json()) as {
+          customer?: {
+            phone?: string | null;
+            preferredBranchId?: BranchId | null;
+          };
+          savedBag?: StoredBagSnapshotItem[];
+        };
+        if (!active) return;
+
+        if (data.customer?.phone) {
+          setCustomerPhone(data.customer.phone);
+        }
+        if (
+          !branchTouchedByUserRef.current &&
+          (data.customer?.preferredBranchId === 'calaca' ||
+            data.customer?.preferredBranchId === 'lemery')
+        ) {
+          setSelectedBranchId(data.customer.preferredBranchId);
+          try {
+            window.localStorage.setItem(
+              STORAGE_BRANCH_KEY,
+              data.customer.preferredBranchId
+            );
+          } catch {
+            // ignore
+          }
+        }
+
+        const remoteSnapshots = Array.isArray(data.savedBag) ? data.savedBag : [];
+        const localSnapshots = toBagSnapshot(bagItemsRef.current);
+
+        // Merge local guest selections with any remote saved bag items
+        const mergedMap = new Map<string, StoredBagSnapshotItem>();
+        for (const item of remoteSnapshots) {
+          mergedMap.set(item.productId, item);
+        }
+        for (const item of localSnapshots) {
+          const existing = mergedMap.get(item.productId);
+          mergedMap.set(item.productId, {
+            productId: item.productId,
+            quantity: existing
+              ? Math.max(existing.quantity, item.quantity)
+              : item.quantity,
+            branchId: item.branchId,
+          });
+        }
+
+        const mergedSnapshots = Array.from(mergedMap.values());
+        const hydrated = hydrateBagFromSnapshots(mergedSnapshots, products);
+        const mergedCleanSnapshots = toBagSnapshot(hydrated);
+
+        const differsFromRemote =
+          JSON.stringify(mergedCleanSnapshots) !==
+          JSON.stringify(remoteSnapshots);
+
+        skipNextRemoteBagSyncRef.current = !differsFromRemote;
+        setBagItems(hydrated);
+      } catch {
+        // Non-blocking when Pages Functions are offline
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [isLoaded, isSignedIn, user?.id, catalogLoaded, products, getToken]);
+
+  // Sync bag changes back to the user's D1 profile whenever signed in
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !user?.id) return;
+    if (hydratedUserIdRef.current !== user.id) return;
+
+    if (skipNextRemoteBagSyncRef.current) {
+      skipNextRemoteBagSyncRef.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        await fetch('/api/customer/me', {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            savedBag: toBagSnapshot(bagItems),
+          }),
+        });
+      } catch {
+        // Ignore transient offline sync issues; localStorage retains state
+      }
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [bagItems, isLoaded, isSignedIn, user?.id, getToken]);
 
   useEffect(() => {
     document.title = getRouteDocumentTitle(
@@ -129,6 +378,38 @@ export default function App() {
 
   const totalBagCount = bagItems.reduce((sum, item) => sum + item.quantity, 0);
 
+  const handleSelectBranch = useCallback(
+    (branchId: BranchId, persistToProfile = true) => {
+      branchTouchedByUserRef.current = true;
+      setSelectedBranchId(branchId);
+      try {
+        window.localStorage.setItem(STORAGE_BRANCH_KEY, branchId);
+      } catch {
+        // ignore
+      }
+
+      if (persistToProfile && isSignedIn) {
+        void (async () => {
+          try {
+            const token = await getToken();
+            if (!token) return;
+            await fetch('/api/customer/me', {
+              method: 'PATCH',
+              headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ preferredBranchId: branchId }),
+            });
+          } catch {
+            // non-blocking
+          }
+        })();
+      }
+    },
+    [isSignedIn, getToken]
+  );
+
   const handleNavigate = (route: StorefrontRoute) => {
     syncUrlAndNavigate(route, 'all');
   };
@@ -145,6 +426,11 @@ export default function App() {
     setSelectedOccasionFilter(occasion);
   };
 
+  const openBagDrawer = (initialView: 'bag' | 'inquiry' = 'bag') => {
+    setBagInitialView(initialView);
+    setBagOpen(true);
+  };
+
   const handleAddToBag = (product: Product) => {
     setBagItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
@@ -158,7 +444,7 @@ export default function App() {
       return [...prev, { product, quantity: 1, branchId: selectedBranchId }];
     });
     setActiveProduct(null);
-    setBagOpen(true);
+    openBagDrawer('bag');
   };
 
   const handleUpdateQuantity = (productId: string, delta: number) => {
@@ -177,7 +463,7 @@ export default function App() {
     setBagItems((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
-  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 4);
+  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 10);
 
   if (activeRoute === 'admin') {
     return (
@@ -199,9 +485,9 @@ export default function App() {
         onNavigate={handleNavigate}
         branches={branches}
         selectedBranchId={selectedBranchId}
-        onSelectBranch={setSelectedBranchId}
+        onSelectBranch={(id) => handleSelectBranch(id, true)}
         bagCount={totalBagCount}
-        onOpenBag={() => setBagOpen(true)}
+        onOpenBag={() => openBagDrawer('bag')}
         onOpenAccount={() => setAccountOpen(true)}
       />
 
@@ -209,7 +495,10 @@ export default function App() {
         {activeRoute === 'home' && (
           <>
             {/* SECTION B — HERO */}
-            <HeroSection onShopCollection={() => handleNavigate('shop')} />
+            <HeroSection
+              content={landingContent.hero}
+              onShopCollection={() => handleNavigate('shop')}
+            />
 
             {/* SECTION C — SHOP BY OCCASION */}
             <OccasionsSection
@@ -224,7 +513,10 @@ export default function App() {
             />
 
             {/* SECTION E — BRAND STORY */}
-            <BrandStorySection onAboutClick={() => handleNavigate('about')} />
+            <BrandStorySection
+              content={landingContent.ourCraft}
+              onAboutClick={() => handleNavigate('about')}
+            />
           </>
         )}
 
@@ -247,11 +539,19 @@ export default function App() {
         )}
 
         {activeRoute === 'about' && (
-          <AboutUsView onShopClick={() => handleNavigate('shop')} />
+          <AboutUsView
+            ourCraft={landingContent.ourCraft}
+            onShopClick={() => handleNavigate('shop')}
+          />
         )}
 
         {activeRoute === 'contact' && (
-          <ContactView branches={branches} selectedBranchId={selectedBranchId} />
+          <ContactView
+            branches={branches}
+            selectedBranchId={selectedBranchId}
+            defaultPhone={customerPhone}
+            onInquirySubmitted={() => setInquiryRefreshKey((k) => k + 1)}
+          />
         )}
 
         {(activeRoute === 'sign-in' || activeRoute === 'sign-up') && (
@@ -265,8 +565,13 @@ export default function App() {
           <CustomerAccountView
             branches={branches}
             selectedBranchId={selectedBranchId}
-            onSelectBranch={setSelectedBranchId}
+            onSelectBranch={(id) => handleSelectBranch(id, false)}
             onNavigate={handleNavigate}
+            bagItems={bagItems}
+            onUpdateBagQuantity={handleUpdateQuantity}
+            onRemoveBagItem={handleRemoveBagItem}
+            onOpenBag={() => openBagDrawer('inquiry')}
+            inquiryRefreshKey={inquiryRefreshKey}
           />
         )}
       </main>
@@ -278,7 +583,7 @@ export default function App() {
         onOpenPolicy={setPolicyDoc}
       />
 
-      {/* Interactive Phase 1 Modals & Drawers */}
+      {/* Interactive Modals & Drawers */}
       <ProductDetailModal
         product={activeProduct}
         selectedBranch={selectedBranch}
@@ -288,19 +593,24 @@ export default function App() {
 
       <BagDrawer
         open={bagOpen}
+        initialView={bagInitialView}
         items={bagItems}
         selectedBranch={selectedBranch}
+        defaultPhone={customerPhone}
         onClose={() => setBagOpen(false)}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveBagItem}
         onInquireStudio={() => handleNavigate('contact')}
+        onInquirySubmitted={() => setInquiryRefreshKey((k) => k + 1)}
       />
 
       <AccountDrawer
         open={accountOpen}
         branches={branches}
         selectedBranchId={selectedBranchId}
-        onSelectBranch={setSelectedBranchId}
+        bagCount={totalBagCount}
+        onSelectBranch={(id) => handleSelectBranch(id, true)}
+        onOpenBag={() => openBagDrawer('bag')}
         onNavigate={handleNavigate}
         onClose={() => setAccountOpen(false)}
       />

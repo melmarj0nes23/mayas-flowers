@@ -10,18 +10,21 @@ import {
   X,
 } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
-import { formatPhp } from '../data/sampleStorefrontData';
+import { formatPhp, formatProductPrice } from '../data/sampleStorefrontData';
 import type { BagItem, BranchInfo } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
 interface BagDrawerProps {
   open: boolean;
+  initialView?: 'bag' | 'inquiry';
   items: BagItem[];
   selectedBranch: BranchInfo;
+  defaultPhone?: string;
   onClose: () => void;
   onUpdateQuantity: (productId: string, delta: number) => void;
   onRemoveItem: (productId: string) => void;
   onInquireStudio: () => void;
+  onInquirySubmitted?: () => void;
 }
 
 const OCCASION_OPTIONS = [
@@ -35,12 +38,15 @@ const OCCASION_OPTIONS = [
 
 export function BagDrawer({
   open,
+  initialView = 'bag',
   items,
   selectedBranch,
+  defaultPhone = '',
   onClose,
   onUpdateQuantity,
   onRemoveItem,
   onInquireStudio,
+  onInquirySubmitted,
 }: BagDrawerProps) {
   const { user } = useAppAuth();
   const [view, setView] = useState<'bag' | 'inquiry' | 'submitted'>('bag');
@@ -70,11 +76,15 @@ export function BagDrawer({
       setSubmitError(null);
       return;
     }
+    setView(initialView);
     if (user) {
       setCustomerName((prev) => prev || user.fullName || user.firstName || '');
       setEmail((prev) => prev || user.email || '');
     }
-  }, [open, user]);
+    if (defaultPhone) {
+      setPhone((prev) => prev || defaultPhone);
+    }
+  }, [open, initialView, user, defaultPhone]);
 
   if (!open) return null;
 
@@ -82,6 +92,15 @@ export function BagDrawer({
     (sum, item) => sum + item.product.pricePhp * item.quantity,
     0
   );
+  const hasInquiryItem = items.some((item) => item.product.pricePhp <= 0);
+  const subtotalDisplay =
+    subtotal <= 0
+      ? items.length > 0
+        ? 'Inquire Now'
+        : formatPhp(0)
+      : hasInquiryItem
+        ? `${formatPhp(subtotal)} + Custom Quote`
+        : formatPhp(subtotal);
 
   const handleOpenInquiryForm = () => {
     setSubmitError(null);
@@ -144,6 +163,7 @@ export function BagDrawer({
       setSubmittedRef(payload.inquiryId?.slice(0, 8).toUpperCase() ?? null);
       setMessage('');
       setView('submitted');
+      onInquirySubmitted?.();
     } catch (err) {
       setSubmitError(
         err instanceof Error
@@ -164,11 +184,11 @@ export function BagDrawer({
       onClick={onClose}
     >
       <aside
-        className="w-full max-w-md h-full bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between"
+        className="w-full max-w-md h-dvh bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
-        <div className="px-6 py-5 border-b border-[#E9DED3] flex items-center justify-between">
+        <div className="px-5 sm:px-6 py-5 border-b border-[#E9DED3] flex items-center justify-between">
           <div className="min-w-0">
             {view === 'inquiry' ? (
               <button
@@ -204,7 +224,7 @@ export function BagDrawer({
         {/* Drawer Body */}
         {view === 'bag' && (
           <>
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-6">
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-16">
                   <ShoppingBag
@@ -278,7 +298,9 @@ export function BagDrawer({
                           </div>
 
                           <span className="text-[15px] font-medium tabular-nums text-[#493D36]">
-                            {formatPhp(product.pricePhp * quantity)}
+                            {product.pricePhp > 0
+                              ? formatPhp(product.pricePhp * quantity)
+                              : formatProductPrice(product.pricePhp)}
                           </span>
                         </div>
                       </div>
@@ -288,11 +310,11 @@ export function BagDrawer({
               )}
             </div>
 
-            <div className="px-6 py-6 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-4">
-              <div className="flex items-center justify-between text-[16px] text-[#493D36]">
+            <div className="px-5 sm:px-6 py-5 sm:py-6 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[16px] text-[#493D36]">
                 <span>Estimated Subtotal</span>
                 <span className="font-medium tabular-nums">
-                  {formatPhp(subtotal)}
+                  {subtotalDisplay}
                 </span>
               </div>
               <p className="text-[13px] leading-[1.65] text-[#493D36]/75">
@@ -316,13 +338,13 @@ export function BagDrawer({
             onSubmit={handleSubmitInquiry}
             className="flex-1 flex flex-col justify-between overflow-hidden"
           >
-            <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 text-sm">
+            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-6 space-y-4 text-sm">
               {items.length > 0 && (
                 <div className="p-4 bg-[#FFFFFF] border border-[#E9DED3] space-y-2">
                   <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-[#777C68]">
                     <span>Selected Arrangements</span>
                     <span className="tabular-nums font-medium text-[#493D36]">
-                      {formatPhp(subtotal)}
+                      {subtotalDisplay}
                     </span>
                   </div>
                   <ul className="space-y-1 text-[13px] text-[#493D36]/85">
@@ -335,7 +357,9 @@ export function BagDrawer({
                           {quantity} × {product.name}
                         </span>
                         <span className="tabular-nums shrink-0 text-[#6A5E56]">
-                          {formatPhp(product.pricePhp * quantity)}
+                          {product.pricePhp > 0
+                            ? formatPhp(product.pricePhp * quantity)
+                            : 'Inquire Now'}
                         </span>
                       </li>
                     ))}
@@ -377,7 +401,7 @@ export function BagDrawer({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Mobile Number
@@ -435,7 +459,7 @@ export function BagDrawer({
               </div>
             </div>
 
-            <div className="px-6 py-5 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-3">
+            <div className="px-5 sm:px-6 py-5 border-t border-[#E9DED3] bg-[#E9DED3]/35 space-y-3">
               <button
                 type="submit"
                 disabled={submitting}

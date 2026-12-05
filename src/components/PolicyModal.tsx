@@ -62,7 +62,7 @@ export function PolicyModal({ documentType, onClose }: PolicyModalProps) {
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl bg-[#F7F4EF] border border-[#E9DED3] p-7 sm:p-10"
+        className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto bg-[#F7F4EF] border border-[#E9DED3] p-6 sm:p-10"
         onClick={(e) => e.stopPropagation()}
       >
         <button

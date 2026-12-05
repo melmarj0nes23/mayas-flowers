@@ -68,6 +68,7 @@ const SCHEMA_STATEMENTS: string[] = [
     preferred_branch_id TEXT REFERENCES branches(id) ON DELETE SET NULL,
     address TEXT,
     notes TEXT,
+    saved_bag_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   )`,
@@ -324,16 +325,25 @@ async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
     const colsRes = await db
       .prepare('PRAGMA table_info(customers)')
       .all<{ name: string }>();
-    const hasClerkColumn = (colsRes.results ?? []).some(
-      (col) => col.name === 'clerk_user_id'
-    );
-    if (!hasClerkColumn) {
-      await db.batch([
+    const existingCols = new Set((colsRes.results ?? []).map((col) => col.name));
+    const alters: ReturnType<D1Database['prepare']>[] = [];
+    if (!existingCols.has('clerk_user_id')) {
+      alters.push(
         db.prepare('ALTER TABLE customers ADD COLUMN clerk_user_id TEXT'),
         db.prepare(
           'CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_clerk_user_id ON customers(clerk_user_id) WHERE clerk_user_id IS NOT NULL'
-        ),
-      ]);
+        )
+      );
+    }
+    if (!existingCols.has('saved_bag_json')) {
+      alters.push(
+        db.prepare(
+          "ALTER TABLE customers ADD COLUMN saved_bag_json TEXT NOT NULL DEFAULT '[]'"
+        )
+      );
+    }
+    if (alters.length > 0) {
+      await db.batch(alters);
     }
     schemaInitialized = true;
     return;
@@ -341,20 +351,29 @@ async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
 
   await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
 
-  // Ensure clerk_user_id exists if an older 0001 customers table already existed
+  // Ensure clerk_user_id and saved_bag_json exist if an older customers table existed
   const colsRes = await db
     .prepare('PRAGMA table_info(customers)')
     .all<{ name: string }>();
-  const hasClerkColumn = (colsRes.results ?? []).some(
-    (col) => col.name === 'clerk_user_id'
-  );
-  if (!hasClerkColumn) {
-    await db.batch([
+  const existingCols = new Set((colsRes.results ?? []).map((col) => col.name));
+  const alters: ReturnType<D1Database['prepare']>[] = [];
+  if (!existingCols.has('clerk_user_id')) {
+    alters.push(
       db.prepare('ALTER TABLE customers ADD COLUMN clerk_user_id TEXT'),
       db.prepare(
         'CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_clerk_user_id ON customers(clerk_user_id) WHERE clerk_user_id IS NOT NULL'
-      ),
-    ]);
+      )
+    );
+  }
+  if (!existingCols.has('saved_bag_json')) {
+    alters.push(
+      db.prepare(
+        "ALTER TABLE customers ADD COLUMN saved_bag_json TEXT NOT NULL DEFAULT '[]'"
+      )
+    );
+  }
+  if (alters.length > 0) {
+    await db.batch(alters);
   }
 
   schemaInitialized = true;

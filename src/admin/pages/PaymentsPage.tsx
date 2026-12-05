@@ -162,12 +162,12 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="bg-white border border-[#E9DED3] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+            className="w-full sm:w-auto px-3.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
           >
             <option value="all">All Verification States</option>
             <option value="pending_verification">Pending Verification</option>
@@ -179,7 +179,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
         <button
           type="button"
           onClick={openRecordModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Record Payment</span>
@@ -229,7 +229,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
               <tbody className="divide-y divide-[#E9DED3] text-sm">
                 {payments.map((payment) => (
                   <tr key={payment.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6">
+                    <td className="py-3.5 px-6 whitespace-nowrap">
                       <div className="font-medium tabular-nums text-[#493D36]">
                         {payment.receiptNumber ?? payment.orderId.slice(0, 8)}
                       </div>
@@ -237,30 +237,30 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
                         {payment.customerName || formatShortDate(payment.createdAt)}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 capitalize text-[#493D36]">
+                    <td className="py-3.5 px-4 capitalize text-[#493D36] whitespace-nowrap">
                       <div>{payment.paymentMethod.replace('_', ' ')}</div>
                       <div className="text-xs text-[#6A5E56]">
                         {payment.paymentKind}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 tabular-nums text-[#6A5E56]">
+                    <td className="py-3.5 px-4 tabular-nums text-[#6A5E56] whitespace-nowrap">
                       {payment.referenceNumber || '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
                       {formatBranchLabel(payment.branchId)}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <AdminStatusBadge value={payment.verificationStatus} />
                       {payment.rejectionReason && (
-                        <p className="text-xs text-[#8F4A43] mt-0.5">
+                        <p className="text-xs text-[#8F4A43] mt-0.5 whitespace-normal max-w-[200px]">
                           {payment.rejectionReason}
                         </p>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-medium tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-medium tabular-nums whitespace-nowrap">
                       {formatPhp(payment.amountCentavos)}
                     </td>
-                    <td className="py-3.5 px-6 text-right">
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         {payment.verificationStatus !== 'verified' && (
                           <button
@@ -302,7 +302,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
             className="fixed inset-0 bg-[#493D36]/40"
             onClick={() => setModalOpen(false)}
           />
-          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg p-6 sm:p-8 z-10">
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-8 z-10">
             <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
               <h2 className="font-serif text-2xl text-[#493D36]">
                 Record Order Payment
@@ -358,7 +358,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Method
@@ -394,7 +394,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Amount (₱) *
@@ -447,18 +447,18 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2.5 border border-[#E9DED3] text-[#493D36]"
+                  className="w-full sm:w-auto px-4 py-2.5 border border-[#E9DED3] text-[#493D36]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || orders.length === 0}
-                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
                 >
                   {saving ? 'Recording...' : 'Record Payment'}
                 </button>
@@ -475,7 +475,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
             className="fixed inset-0 bg-[#493D36]/40"
             onClick={() => setRejectTarget(null)}
           />
-          <div className="relative bg-white border border-[#E9DED3] w-full max-w-md p-6 z-10">
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-md max-h-[90dvh] overflow-y-auto p-6 z-10">
             <h3 className="font-serif text-2xl text-[#493D36] mb-2">
               Reject Payment
             </h3>

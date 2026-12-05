@@ -4,7 +4,12 @@ import type {
   OccasionSlug,
   Product,
 } from '../../src/types/storefront';
+import { ensureD1Schema } from '../lib/bootstrapSchema';
 import { jsonError, jsonOk, requireDb, type PagesFunction } from '../lib/cloudflare';
+import {
+  buildLandingContentFromMap,
+  LANDING_SETTING_KEYS,
+} from '../lib/landingContent';
 import { mapProductRow, type DbProductRow } from '../lib/mappers';
 
 const VALID_OCCASIONS = new Set<string>([
@@ -36,7 +41,11 @@ export const onRequestGet: PagesFunction = async (context) => {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
 
-  const [branchesRes, productsRes] = await Promise.all([
+  await ensureD1Schema(db);
+
+  const placeholders = LANDING_SETTING_KEYS.map(() => '?').join(', ');
+
+  const [branchesRes, productsRes, settingsRes] = await Promise.all([
     db
       .prepare(
         `SELECT id, name, city_province, address, hours, phone, email, facebook_url, pickup_note
@@ -53,6 +62,10 @@ export const onRequestGet: PagesFunction = async (context) => {
          ORDER BY is_best_seller DESC, created_at ASC`
       )
       .all<DbProductRow>(),
+    db
+      .prepare(`SELECT key, value FROM app_settings WHERE key IN (${placeholders})`)
+      .bind(...LANDING_SETTING_KEYS)
+      .all<{ key: string; value: string }>(),
   ]);
 
   const branches: BranchInfo[] = (branchesRes.results ?? []).map((row) => ({
@@ -87,5 +100,11 @@ export const onRequestGet: PagesFunction = async (context) => {
     };
   });
 
-  return jsonOk({ branches, products });
+  const settingsMap = new Map<string, string>();
+  for (const row of settingsRes.results ?? []) {
+    settingsMap.set(row.key, row.value);
+  }
+  const landingContent = buildLandingContentFromMap(settingsMap);
+
+  return jsonOk({ branches, products, landingContent });
 };

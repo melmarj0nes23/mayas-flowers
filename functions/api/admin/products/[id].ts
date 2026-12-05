@@ -7,10 +7,13 @@ import {
   jsonOk,
   parseJsonBody,
   requireDb,
+  sanitizePublicImageUrl,
   type PagesFunction,
 } from '../../../lib/cloudflare';
 import { mapProductRow, type DbProductRow } from '../../../lib/mappers';
-import { sanitizePositiveCentavos } from '../../../lib/money';
+import { sanitizeCentavos } from '../../../lib/money';
+
+const MAX_BEST_SELLERS = 10;
 
 export const onRequestPatch: PagesFunction = async (context) => {
   const db = requireDb(context.env);
@@ -65,17 +68,27 @@ export const onRequestPatch: PagesFunction = async (context) => {
       : existing.full_description;
   const priceCentavos =
     body.priceCentavos !== undefined
-      ? sanitizePositiveCentavos(body.priceCentavos)
+      ? sanitizeCentavos(body.priceCentavos ?? 0)
       : existing.price_centavos;
 
   if (!name || !shortDescription || priceCentavos === null) {
     return jsonError('Invalid product name, description, or price.', 400);
   }
 
-  const imageUrl =
-    body.imageUrl !== undefined
-      ? cleanString(body.imageUrl, 500) || existing.image_url
-      : existing.image_url;
+  let imageUrl = existing.image_url;
+  if (body.imageUrl !== undefined) {
+    const rawImage = cleanString(body.imageUrl, 600);
+    if (rawImage) {
+      const sanitized = sanitizePublicImageUrl(rawImage);
+      if (!sanitized) {
+        return jsonError(
+          'Please provide a valid HTTPS or local asset image URL.',
+          400
+        );
+      }
+      imageUrl = sanitized;
+    }
+  }
   const imageAlt =
     body.imageAlt !== undefined
       ? cleanString(body.imageAlt, 200) || name
@@ -115,6 +128,22 @@ export const onRequestPatch: PagesFunction = async (context) => {
         ? 1
         : 0
       : existing.is_active;
+
+  if (isBestSeller === 1 && existing.is_best_seller !== 1) {
+    const countRow = await db
+      .prepare(
+        'SELECT COUNT(*) AS count FROM products WHERE is_best_seller = 1 AND id != ?'
+      )
+      .bind(productId)
+      .first<{ count: number }>();
+    if ((countRow?.count ?? 0) >= MAX_BEST_SELLERS) {
+      return jsonError(
+        `You can feature up to ${MAX_BEST_SELLERS} Best Seller arrangements on the landing page. Uncheck another Best Seller first.`,
+        400,
+        'BEST_SELLER_LIMIT_REACHED'
+      );
+    }
+  }
 
   await db
     .prepare(

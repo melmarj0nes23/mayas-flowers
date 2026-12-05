@@ -151,7 +151,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#E9DED3] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.16em] text-[#6A5E56]">
             Active Studio Expenses
@@ -163,7 +163,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
         <button
           type="button"
           onClick={openModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Expense</span>
@@ -213,10 +213,10 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
               <tbody className="divide-y divide-[#E9DED3] text-sm">
                 {expenses.map((exp) => (
                   <tr key={exp.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6 tabular-nums text-[#6A5E56]">
+                    <td className="py-3.5 px-6 tabular-nums text-[#6A5E56] whitespace-nowrap">
                       {formatShortDate(exp.expenseDate)}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="font-medium text-[#493D36]">
                         {exp.vendorName}
                       </div>
@@ -224,19 +224,19 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
                         {exp.description}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
                       {exp.category}
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
                       {formatBranchLabel(exp.branchId)}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <AdminStatusBadge value={exp.status} />
                     </td>
-                    <td className="py-3.5 px-4 text-right font-medium tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-medium tabular-nums whitespace-nowrap">
                       {formatPhp(exp.amountCentavos)}
                     </td>
-                    <td className="py-3.5 px-6 text-right">
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         {exp.status === 'recorded' && (
                           <button
@@ -293,7 +293,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
             className="fixed inset-0 bg-[#493D36]/40"
             onClick={() => setModalOpen(false)}
           />
-          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg p-6 sm:p-8 z-10">
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-8 z-10">
             <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
               <h2 className="font-serif text-2xl text-[#493D36]">
                 Record Business Expense
@@ -314,7 +314,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Branch
@@ -342,7 +342,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Category
@@ -403,7 +403,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Payment Method
@@ -433,18 +433,18 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2.5 border border-[#E9DED3]"
+                  className="w-full sm:w-auto px-4 py-2.5 border border-[#E9DED3]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Expense'}
                 </button>

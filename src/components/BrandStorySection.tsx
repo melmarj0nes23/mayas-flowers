@@ -1,11 +1,16 @@
-import { BRAND_STORY_MEDIA } from '../data/sampleStorefrontData';
+import { DEFAULT_LANDING_CONTENT } from '../data/sampleStorefrontData';
+import type { OurCraftContent } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
 interface BrandStorySectionProps {
+  content?: OurCraftContent;
   onAboutClick: () => void;
 }
 
-export function BrandStorySection({ onAboutClick }: BrandStorySectionProps) {
+export function BrandStorySection({
+  content = DEFAULT_LANDING_CONTENT.ourCraft,
+  onAboutClick,
+}: BrandStorySectionProps) {
   return (
     <section
       id="brand-story-section"
@@ -18,8 +23,8 @@ export function BrandStorySection({ onAboutClick }: BrandStorySectionProps) {
           <div className="lg:col-span-7">
             <div className="aspect-[4/3] w-full overflow-hidden bg-[#E9DED3] border border-[#C9AFA3]/35">
               <EditorialImage
-                src={BRAND_STORY_MEDIA.imageSrc}
-                alt={BRAND_STORY_MEDIA.imageAlt}
+                src={content.imageSrc}
+                alt={content.imageAlt}
                 loading="lazy"
                 className="w-full h-full object-cover"
               />
@@ -29,23 +34,23 @@ export function BrandStorySection({ onAboutClick }: BrandStorySectionProps) {
           {/* Editorial Brand Copy */}
           <div className="lg:col-span-5 max-w-lg">
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-4">
-              Our Craft
+              {content.eyebrow}
             </p>
             <h2
               id="brand-story-heading"
               className="font-serif text-[36px] sm:text-[42px] lg:text-[48px] font-normal leading-[1.12] text-[#493D36] mb-5"
             >
-              A Little More Meaning in Every Bloom.
+              {content.headline}
             </h2>
             <p className="text-[16px] lg:text-[17px] leading-[1.75] text-[#493D36]/80 mb-8">
-              Every bouquet is thoughtfully prepared to make someone feel special.
+              {content.description}
             </p>
             <button
               type="button"
               onClick={onAboutClick}
               className="inline-flex items-center text-[13px] tracking-[0.15em] uppercase text-[#493D36] border-b border-[#493D36] pb-1 hover:text-[#777C68] hover:border-[#777C68] transition-colors whitespace-nowrap"
             >
-              About Us
+              {content.ctaLabel}
             </button>
           </div>
         </div>

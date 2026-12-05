@@ -174,17 +174,17 @@ export function Header({
       {/* Discreet Branch Selector Bar */}
       <div className="border-b border-[#E9DED3]/80 bg-[#F7F4EF]">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-10 flex items-center justify-between text-[13px] text-[#493D36]/80">
-          <div className="relative flex items-center" ref={branchDropdownRef}>
+          <div className="relative flex items-center min-w-0" ref={branchDropdownRef}>
             <button
               type="button"
               onClick={() => setBranchMenuOpen((prev) => !prev)}
               aria-haspopup="listbox"
               aria-expanded={branchMenuOpen}
-              className="inline-flex items-center gap-2 py-1.5 text-[13px] tracking-[0.02em] text-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 py-1.5 text-[12px] sm:text-[13px] tracking-[0.02em] text-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap min-w-0 max-w-full"
             >
-              <MapPin className="w-3.5 h-3.5 stroke-[1.5] text-[#777C68]" aria-hidden="true" />
-              <span className="text-[#493D36]/65">Studio Branch:</span>
-              <span className="font-medium text-[#493D36]">{selectedBranch.name}</span>
+              <MapPin className="w-3.5 h-3.5 stroke-[1.5] text-[#777C68] shrink-0" aria-hidden="true" />
+              <span className="text-[#493D36]/65 hidden sm:inline">Studio Branch:</span>
+              <span className="font-medium text-[#493D36] truncate">{selectedBranch.name}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 stroke-[1.5] text-[#493D36]/70 transition-transform duration-150 ${
                   branchMenuOpen ? 'rotate-180' : ''
@@ -197,7 +197,7 @@ export function Header({
               <div
                 role="listbox"
                 aria-label="Select studio branch"
-                className="absolute left-0 top-full mt-1 w-72 bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
+                className="absolute left-0 top-full mt-1 w-[min(18rem,calc(100vw-2.5rem))] bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
               >
                 {branches.map((branch) => {
                   const isSelected = branch.id === selectedBranchId;
@@ -251,7 +251,7 @@ export function Header({
           />
           <nav
             aria-label="Mobile navigation"
-            className="lg:hidden absolute left-0 right-0 top-[69px] z-40 border-b border-[#E9DED3] bg-[#F7F4EF] px-6 py-5 shadow-[0_18px_40px_-14px_rgba(73,61,54,0.18)]"
+            className="lg:hidden absolute left-0 right-0 top-[69px] z-40 border-b border-[#E9DED3] bg-[#F7F4EF] px-6 py-5 max-h-[calc(100dvh-69px)] overflow-y-auto shadow-[0_18px_40px_-14px_rgba(73,61,54,0.18)]"
           >
             <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
               {NAV_ITEMS.map((item) => {

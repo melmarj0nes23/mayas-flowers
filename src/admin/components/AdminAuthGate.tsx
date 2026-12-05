@@ -100,7 +100,7 @@ export function AdminAuthGate({
           <span>Return to Storefront</span>
         </button>
 
-        <div className="bg-white border border-[#E9DED3] p-8 md:p-10">
+        <div className="bg-white border border-[#E9DED3] p-6 sm:p-8 md:p-10">
           <div className="flex items-center gap-3 mb-6">
             <img
               src="/assets/maya-logo.png"
@@ -219,7 +219,7 @@ export function AdminAuthGate({
                 type="button"
                 disabled={submitting}
                 onClick={handleClerkOwnerClaim}
-                className="w-full py-3 bg-[#777C68] text-white text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#646957] transition-colors disabled:opacity-60"
+                className="w-full py-3 px-4 bg-[#777C68] text-white text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#646957] transition-colors disabled:opacity-60 break-all"
               >
                 {submitting
                   ? 'Activating Owner Access...'

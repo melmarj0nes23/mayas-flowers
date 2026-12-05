@@ -1,4 +1,4 @@
-import { formatPhp } from '../data/sampleStorefrontData';
+import { formatProductPrice } from '../data/sampleStorefrontData';
 import type { Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
@@ -32,8 +32,8 @@ export function BestSellersSection({
           </p>
         </div>
 
-        {/* 2 columns on mobile, 4 columns on desktop */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:gap-x-7">
+        {/* 2 columns on mobile, 3 on tablet, 4 on desktop */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:gap-x-7">
           {products.map((product) => (
             <article key={product.id} className="group flex flex-col">
               <button
@@ -52,17 +52,17 @@ export function BestSellersSection({
 
               <div className="flex flex-col flex-1 justify-between">
                 <div>
-                  <h3 className="font-serif text-[21px] sm:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
+                  <h3 className="font-serif text-[19px] sm:text-[23px] lg:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
                     {product.name}
                   </h3>
-                  <p className="text-[14px] sm:text-[15px] leading-[1.6] text-[#493D36]/75 mb-3 line-clamp-2">
+                  <p className="text-[13px] sm:text-[15px] leading-[1.55] sm:leading-[1.6] text-[#493D36]/75 mb-3 line-clamp-2">
                     {product.shortDescription}
                   </p>
                 </div>
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <span className="text-[15px] sm:text-[16px] font-medium tabular-nums text-[#493D36]">
-                    {formatPhp(product.pricePhp)}
+                    {formatProductPrice(product.pricePhp)}
                   </span>
                   <button
                     type="button"

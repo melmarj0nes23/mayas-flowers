@@ -138,10 +138,13 @@ export const onRequestPost: PagesFunction = async (context) => {
     );
   }
 
+  const rawFolder = formData.get('folder');
+  const folder = rawFolder === 'landing' ? 'landing' : 'products';
+
   const now = new Date();
   const year = now.getUTCFullYear();
   const month = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const key = `products/${year}/${month}/${newId()}.${detected.ext}`;
+  const key = `${folder}/${year}/${month}/${newId()}.${detected.ext}`;
 
   await bucket.put(key, buffer, {
     httpMetadata: {
@@ -162,10 +165,11 @@ export const onRequestPost: PagesFunction = async (context) => {
   const url = `${publicBase}/${key}`;
 
   await writeAuditLog(db, {
-    action: 'product_image_uploaded',
+    action:
+      folder === 'landing' ? 'landing_image_uploaded' : 'product_image_uploaded',
     entityType: 'r2_object',
     entityId: key,
-    summary: `Uploaded optimized arrangement photo (${Math.round(buffer.byteLength / 1024)} KB) by ${principal.email}.`,
+    summary: `Uploaded optimized ${folder === 'landing' ? 'landing section' : 'arrangement'} photo (${Math.round(buffer.byteLength / 1024)} KB) by ${principal.email}.`,
   });
 
   return jsonOk(

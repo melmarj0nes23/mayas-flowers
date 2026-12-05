@@ -59,6 +59,29 @@ export type StorefrontRoute =
 
 export type PolicyDocumentType = 'privacy' | 'terms' | 'care';
 
+export interface HeroContent {
+  eyebrow: string;
+  headline: string;
+  subheadline: string;
+  ctaLabel: string;
+  imageSrc: string;
+  imageAlt: string;
+}
+
+export interface OurCraftContent {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  ctaLabel: string;
+  imageSrc: string;
+  imageAlt: string;
+}
+
+export interface LandingContentSettings {
+  hero: HeroContent;
+  ourCraft: OurCraftContent;
+}
+
 /**
  * Contract for future Phase 2+ Cloudflare Pages Functions + D1 + R2 integration.
  * Components consume data through this abstraction so swapping sample data for
@@ -68,4 +91,5 @@ export interface StorefrontCatalogAdapter {
   getBranches: () => Promise<BranchInfo[]>;
   getOccasions: () => Promise<OccasionCategory[]>;
   getProducts: () => Promise<Product[]>;
+  getLandingContent: () => Promise<LandingContentSettings>;
 }

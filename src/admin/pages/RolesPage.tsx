@@ -268,7 +268,7 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1.5">
               User Email
@@ -336,7 +336,7 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
           >
             <UserCheck className="w-4 h-4" />
             <span>{submitting ? 'Saving Role...' : 'Save Role Assignment'}</span>
@@ -346,7 +346,7 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
 
       {/* Active Studio Role Assignments */}
       <div className="bg-white border border-[#E9DED3]">
-        <div className="px-6 py-4 border-b border-[#E9DED3] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[#E9DED3] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-serif text-xl text-[#493D36]">
               Team &amp; Role Assignments
@@ -356,7 +356,7 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
               automatically on sign-in.
             </p>
           </div>
-          <span className="text-xs uppercase tracking-[0.14em] text-[#777C68]">
+          <span className="text-xs uppercase tracking-[0.14em] text-[#777C68] whitespace-nowrap">
             {roles.length} {roles.length === 1 ? 'account' : 'accounts'}
           </span>
         </div>
@@ -424,7 +424,7 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
                         </p>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         <select
                           aria-label={`Role for ${item.email}`}
                           value={item.role}
@@ -447,7 +447,7 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
                         </select>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         <select
                           aria-label={`Branch for ${item.email}`}
                           value={item.assignedBranchId ?? ''}
@@ -470,11 +470,11 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
                         </select>
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-[#6A5E56]">
+                      <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
                         {item.invitedByEmail || 'Studio'}
                       </td>
 
-                      <td className="py-3.5 px-6 text-right">
+                      <td className="py-3.5 px-6 text-right whitespace-nowrap">
                         <button
                           type="button"
                           disabled={rowDisabled}
@@ -542,24 +542,24 @@ export function RolesPage({ currentRole, currentEmail }: RolesPageProps) {
               <tbody className="divide-y divide-[#E9DED3] text-sm">
                 {unassignedCustomers.map((customer) => (
                   <tr key={customer.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6">
+                    <td className="py-3.5 px-6 whitespace-nowrap">
                       <p className="font-medium text-[#493D36]">
                         {customer.name}
                       </p>
                       <p className="text-xs text-[#6A5E56]">{customer.email}</p>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
                       {customer.clerkUserId ? 'Clerk Account' : 'Order Record'}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
                       {customer.preferredBranchId
                         ? formatBranchLabel(customer.preferredBranchId)
                         : '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-xs text-[#6A5E56] whitespace-nowrap">
                       {formatShortDate(customer.createdAt)}
                     </td>
-                    <td className="py-3.5 px-6 text-right">
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"

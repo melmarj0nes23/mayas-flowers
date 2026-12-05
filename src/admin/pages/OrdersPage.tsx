@@ -210,9 +210,9 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
       )}
 
       {/* Toolbar */}
-      <div className="bg-white border border-[#E9DED3] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
+      <div className="bg-white border border-[#E9DED3] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0 sm:max-w-sm">
             <Search className="w-4 h-4 text-[#6A5E56] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
@@ -226,7 +226,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+            className="w-full sm:w-auto px-3.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
           >
             <option value="all">All Statuses</option>
             {ORDER_STATUS_OPTIONS.map((opt) => (
@@ -240,7 +240,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>New Studio Order</span>
@@ -292,10 +292,10 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
               <tbody className="divide-y divide-[#E9DED3] text-sm">
                 {orders.map((order) => (
                   <tr key={order.id} className="hover:bg-[#F7F4EF]/50">
-                    <td className="py-3.5 px-6 font-medium tabular-nums text-[#493D36]">
+                    <td className="py-3.5 px-6 font-medium tabular-nums text-[#493D36] whitespace-nowrap">
                       {order.receiptNumber}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="font-medium text-[#493D36]">
                         {order.customerName}
                       </div>
@@ -303,19 +303,19 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                         To: {order.recipientName} ({order.fulfillmentType})
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
                       {formatBranchLabel(order.branchId)}
                     </td>
-                    <td className="py-3.5 px-4 tabular-nums text-[#6A5E56]">
+                    <td className="py-3.5 px-4 tabular-nums text-[#6A5E56] whitespace-nowrap">
                       {formatShortDate(order.scheduledDate)}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <AdminStatusBadge value={order.orderStatus} />
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <AdminStatusBadge value={order.paymentStatus} />
                     </td>
-                    <td className="py-3.5 px-4 text-right tabular-nums">
+                    <td className="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
                       <div className="font-medium text-[#493D36]">
                         {formatPhp(order.balanceDueCentavos)}
                       </div>
@@ -323,7 +323,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                         of {formatPhp(order.totalCentavos)}
                       </div>
                     </td>
-                    <td className="py-3.5 px-6 text-right">
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => openOrderDetail(order.id)}
@@ -348,7 +348,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
             className="fixed inset-0 bg-[#493D36]/35"
             onClick={() => setSelectedOrder(null)}
           />
-          <div className="relative w-full max-w-xl bg-white h-full overflow-y-auto border-l border-[#E9DED3] p-6 sm:p-8 z-10 space-y-6">
+          <div className="relative w-full max-w-xl bg-white h-dvh overflow-y-auto border-l border-[#E9DED3] p-5 sm:p-8 z-10 space-y-6">
             <div className="flex items-start justify-between border-b border-[#E9DED3] pb-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.16em] text-[#777C68]">
@@ -377,14 +377,14 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
               <>
                 {/* Customer & Fulfillment */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F7F4EF] p-4 border border-[#E9DED3] text-sm">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[11px] uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                       Customer
                     </p>
                     <p className="font-medium text-[#493D36]">
                       {selectedOrder.customerName}
                     </p>
-                    <p className="text-[#6A5E56]">{selectedOrder.customerEmail}</p>
+                    <p className="text-[#6A5E56] break-all">{selectedOrder.customerEmail}</p>
                     <p className="text-[#6A5E56]">{selectedOrder.customerPhone}</p>
                   </div>
                   <div>
@@ -559,7 +559,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
             className="fixed inset-0 bg-[#493D36]/40"
             onClick={() => setCreateOpen(false)}
           />
-          <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 z-10">
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[90dvh] overflow-y-auto p-5 sm:p-8 z-10">
             <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
               <h2 className="font-serif text-2xl text-[#493D36]">
                 Create Studio Order
@@ -759,7 +759,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                             )
                           )
                         }
-                        className="flex-1 px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                        className="flex-1 min-w-0 px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                       >
                         {products.map((prod) => (
                           <option key={prod.id} value={prod.id}>
@@ -831,18 +831,18 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="px-4 py-2.5 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
+                  className="w-full sm:w-auto px-4 py-2.5 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating || products.length === 0}
-                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
                 >
                   {creating ? 'Creating Order...' : 'Save Studio Order'}
                 </button>

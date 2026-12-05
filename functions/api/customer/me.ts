@@ -17,10 +17,53 @@ import {
 } from '../../lib/cloudflare';
 import {
   mapCustomerRow,
+  mapInquiryRow,
   mapOrderRow,
   type DbCustomerRow,
+  type DbInquiryRow,
   type DbOrderRow,
 } from '../../lib/mappers';
+
+export interface SavedBagEntry {
+  productId: string;
+  quantity: number;
+  branchId: 'calaca' | 'lemery';
+}
+
+interface DbCustomerWithBagRow extends DbCustomerRow {
+  saved_bag_json?: string | null;
+}
+
+function sanitizeSavedBag(raw: unknown): SavedBagEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const entries: SavedBagEntry[] = [];
+  const seen = new Set<string>();
+
+  for (const item of raw.slice(0, 40)) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const productId = cleanString(rec.productId, 120);
+    const quantity =
+      typeof rec.quantity === 'number' && Number.isFinite(rec.quantity)
+        ? Math.min(99, Math.max(1, Math.trunc(rec.quantity)))
+        : 0;
+    const branchId = isValidBranchId(rec.branchId) ? rec.branchId : 'calaca';
+    if (!productId || quantity <= 0 || seen.has(productId)) continue;
+    seen.add(productId);
+    entries.push({ productId, quantity, branchId });
+  }
+
+  return entries;
+}
+
+function parseSavedBagJson(raw: string | null | undefined): SavedBagEntry[] {
+  if (!raw) return [];
+  try {
+    return sanitizeSavedBag(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
+}
 
 async function authenticateClerkCustomer(
   request: Request,
@@ -77,7 +120,7 @@ async function ensureCustomerLinked(
     phone: string | null;
   },
   preferredBranchId?: 'calaca' | 'lemery' | null
-): Promise<DbCustomerRow> {
+): Promise<DbCustomerWithBagRow> {
   // 1. Check by clerk_user_id first
   let existing = await db
     .prepare(
@@ -91,7 +134,7 @@ async function ensureCustomerLinked(
        GROUP BY c.id`
     )
     .bind(profile.clerkUserId)
-    .first<DbCustomerRow>();
+    .first<DbCustomerWithBagRow>();
 
   if (existing) {
     return existing;
@@ -133,7 +176,7 @@ async function ensureCustomerLinked(
          GROUP BY c.id`
       )
       .bind(byEmail.id)
-      .first<DbCustomerRow>();
+      .first<DbCustomerWithBagRow>();
 
     if (existing) return existing;
   }
@@ -143,8 +186,8 @@ async function ensureCustomerLinked(
   await db
     .prepare(
       `INSERT INTO customers (
-        id, clerk_user_id, name, email, phone, preferred_branch_id
-      ) VALUES (?, ?, ?, ?, ?, ?)`
+        id, clerk_user_id, name, email, phone, preferred_branch_id, saved_bag_json
+      ) VALUES (?, ?, ?, ?, ?, ?, '[]')`
     )
     .bind(
       customerId,
@@ -169,9 +212,43 @@ async function ensureCustomerLinked(
       'SELECT *, 0 AS orders_count, 0 AS total_spent_centavos FROM customers WHERE id = ?'
     )
     .bind(customerId)
-    .first<DbCustomerRow>();
+    .first<DbCustomerWithBagRow>();
 
   return created!;
+}
+
+async function loadCustomerActivity(
+  db: NonNullable<ReturnType<typeof requireDb>>,
+  customerRow: DbCustomerWithBagRow,
+  email: string
+) {
+  const [ordersRes, inquiriesRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT * FROM orders
+         WHERE customer_id = ?
+         ORDER BY created_at DESC
+         LIMIT 50`
+      )
+      .bind(customerRow.id)
+      .all<DbOrderRow>(),
+    db
+      .prepare(
+        `SELECT * FROM inquiries
+         WHERE lower(email) = ?
+         ORDER BY created_at DESC
+         LIMIT 25`
+      )
+      .bind(email.toLowerCase())
+      .all<DbInquiryRow>(),
+  ]);
+
+  return {
+    customer: mapCustomerRow(customerRow),
+    orders: (ordersRes.results ?? []).map(mapOrderRow),
+    inquiries: (inquiriesRes.results ?? []).map(mapInquiryRow),
+    savedBag: parseSavedBagJson(customerRow.saved_bag_json),
+  };
 }
 
 export const onRequestGet: PagesFunction = async (context) => {
@@ -185,20 +262,8 @@ export const onRequestGet: PagesFunction = async (context) => {
 
   try {
     const customerRow = await ensureCustomerLinked(db, auth.profile);
-    const ordersRes = await db
-      .prepare(
-        `SELECT * FROM orders
-         WHERE customer_id = ?
-         ORDER BY created_at DESC
-         LIMIT 50`
-      )
-      .bind(customerRow.id)
-      .all<DbOrderRow>();
-
-    return jsonOk({
-      customer: mapCustomerRow(customerRow),
-      orders: (ordersRes.results ?? []).map(mapOrderRow),
-    });
+    const payload = await loadCustomerActivity(db, customerRow, auth.profile.email);
+    return jsonOk(payload);
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message.includes('clerk_user_id')) {
@@ -234,20 +299,8 @@ export const onRequestPost: PagesFunction = async (context) => {
       auth.profile,
       preferredBranchId
     );
-    const ordersRes = await db
-      .prepare(
-        `SELECT * FROM orders
-         WHERE customer_id = ?
-         ORDER BY created_at DESC
-         LIMIT 50`
-      )
-      .bind(customerRow.id)
-      .all<DbOrderRow>();
-
-    return jsonOk({
-      customer: mapCustomerRow(customerRow),
-      orders: (ordersRes.results ?? []).map(mapOrderRow),
-    });
+    const payload = await loadCustomerActivity(db, customerRow, auth.profile.email);
+    return jsonOk(payload);
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message.includes('clerk_user_id')) {
@@ -275,6 +328,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
     phone?: unknown;
     preferredBranchId?: unknown;
     address?: unknown;
+    savedBag?: unknown;
   }>(context.request);
   if (!body) {
     return jsonError('Valid JSON request body is required.', 400);
@@ -301,6 +355,10 @@ export const onRequestPatch: PagesFunction = async (context) => {
     body.address !== undefined
       ? cleanNullableString(body.address, 400)
       : existing.address;
+  const savedBagJson =
+    body.savedBag !== undefined
+      ? JSON.stringify(sanitizeSavedBag(body.savedBag))
+      : (existing.saved_bag_json ?? '[]');
 
   await db
     .prepare(
@@ -309,6 +367,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
         phone = ?,
         preferred_branch_id = ?,
         address = ?,
+        saved_bag_json = ?,
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ? AND clerk_user_id = ?`
     )
@@ -317,6 +376,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
       phone,
       preferredBranchId,
       address,
+      savedBagJson,
       existing.id,
       auth.profile.clerkUserId
     )
@@ -334,9 +394,10 @@ export const onRequestPatch: PagesFunction = async (context) => {
        GROUP BY c.id`
     )
     .bind(existing.id)
-    .first<DbCustomerRow>();
+    .first<DbCustomerWithBagRow>();
 
   return jsonOk({
     customer: updated ? mapCustomerRow(updated) : null,
+    savedBag: parseSavedBagJson(updated?.saved_bag_json),
   });
 };

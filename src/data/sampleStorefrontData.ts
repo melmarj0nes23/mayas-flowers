@@ -1,4 +1,9 @@
-import type { BranchInfo, OccasionCategory, Product } from '../types/storefront';
+import type {
+  BranchInfo,
+  LandingContentSettings,
+  OccasionCategory,
+  Product,
+} from '../types/storefront';
 
 /**
  * PHASE 1 SAMPLE DATA ONLY
@@ -16,6 +21,25 @@ export const BRAND_STORY_MEDIA = {
   imageAlt:
     "Florist carefully arranging cream garden roses and blush peonies on a sunlit linen studio worktable at Maya's Flower Shop",
 } as const;
+
+export const DEFAULT_LANDING_CONTENT: LandingContentSettings = {
+  hero: {
+    eyebrow: 'FLOWERS FOR EVERY MOMENT',
+    headline: 'Make Every Moment Bloom.',
+    subheadline: "Thoughtfully arranged flowers for life's most beautiful moments.",
+    ctaLabel: 'SHOP OUR COLLECTION',
+    imageSrc: HERO_MEDIA.imageSrc,
+    imageAlt: HERO_MEDIA.imageAlt,
+  },
+  ourCraft: {
+    eyebrow: 'Our Craft',
+    headline: 'A Little More Meaning in Every Bloom.',
+    description: 'Every bouquet is thoughtfully prepared to make someone feel special.',
+    ctaLabel: 'About Us',
+    imageSrc: BRAND_STORY_MEDIA.imageSrc,
+    imageAlt: BRAND_STORY_MEDIA.imageAlt,
+  },
+};
 
 export const BRANCHES: BranchInfo[] = [
   {
@@ -151,3 +175,8 @@ export const SAMPLE_PRODUCTS: Product[] = [
 export function formatPhp(amount: number): string {
   return `₱${amount.toLocaleString('en-PH')}`;
 }
+
+export function formatProductPrice(pricePhp: number): string {
+  return pricePhp > 0 ? formatPhp(pricePhp) : 'Inquire Now';
+}
+

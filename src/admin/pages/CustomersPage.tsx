@@ -144,8 +144,8 @@ export function CustomersPage() {
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
+      <div className="bg-white border border-[#E9DED3] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="relative flex-1 min-w-0 sm:max-w-sm">
           <Search className="w-4 h-4 text-[#6A5E56] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
@@ -158,7 +158,7 @@ export function CustomersPage() {
         <button
           type="button"
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Customer</span>
@@ -207,7 +207,7 @@ export function CustomersPage() {
               <tbody className="divide-y divide-[#E9DED3] text-sm">
                 {customers.map((customer) => (
                   <tr key={customer.id} className="hover:bg-[#F7F4EF]/40">
-                    <td className="py-3.5 px-6">
+                    <td className="py-3.5 px-6 whitespace-nowrap">
                       <div className="font-medium text-[#493D36]">
                         {customer.name}
                       </div>
@@ -215,21 +215,21 @@ export function CustomersPage() {
                         {customer.email}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
                       {customer.phone || '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
                       {customer.preferredBranchId
                         ? formatBranchLabel(customer.preferredBranchId)
                         : 'No preference'}
                     </td>
-                    <td className="py-3.5 px-4 text-right tabular-nums">
+                    <td className="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
                       {customer.ordersCount}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-medium tabular-nums">
+                    <td className="py-3.5 px-4 text-right font-medium tabular-nums whitespace-nowrap">
                       {formatPhp(customer.totalSpentCentavos)}
                     </td>
-                    <td className="py-3.5 px-6 text-right">
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
@@ -263,7 +263,7 @@ export function CustomersPage() {
             className="fixed inset-0 bg-[#493D36]/35"
             onClick={() => setSelectedCustomer(null)}
           />
-          <div className="relative w-full max-w-lg bg-white h-full overflow-y-auto border-l border-[#E9DED3] p-6 sm:p-8 z-10 space-y-6">
+          <div className="relative w-full max-w-lg bg-white h-dvh overflow-y-auto border-l border-[#E9DED3] p-5 sm:p-8 z-10 space-y-6">
             <div className="flex items-start justify-between border-b border-[#E9DED3] pb-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.16em] text-[#777C68]">
@@ -286,8 +286,8 @@ export function CustomersPage() {
               <div className="h-32 bg-[#F7F4EF] animate-pulse" />
             ) : (
               <>
-                <div className="bg-[#F7F4EF] border border-[#E9DED3] p-4 space-y-2 text-sm">
-                  <p>
+                <div className="bg-[#F7F4EF] border border-[#E9DED3] p-4 space-y-2 text-sm break-words">
+                  <p className="break-all">
                     <span className="text-[#6A5E56]">Email:</span>{' '}
                     {selectedCustomer.email}
                   </p>
@@ -361,7 +361,7 @@ export function CustomersPage() {
             className="fixed inset-0 bg-[#493D36]/40"
             onClick={() => setModalOpen(false)}
           />
-          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg p-6 sm:p-8 z-10">
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-8 z-10">
             <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
               <h2 className="font-serif text-2xl text-[#493D36]">
                 {editingId ? 'Edit Customer' : 'Add Customer'}
@@ -410,7 +410,7 @@ export function CustomersPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                     Phone
@@ -464,18 +464,18 @@ export function CustomersPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2.5 border border-[#E9DED3]"
+                  className="w-full sm:w-auto px-4 py-2.5 border border-[#E9DED3]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Customer'}
                 </button>

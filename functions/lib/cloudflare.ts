@@ -158,3 +158,32 @@ export function isValidEmail(value: string): boolean {
 export function newId(): string {
   return crypto.randomUUID();
 }
+
+export function sanitizePublicImageUrl(
+  value: unknown,
+  maxLength = 600
+): string | null {
+  const cleaned = cleanString(value, maxLength);
+  if (!cleaned) return null;
+
+  // Permit rooted local asset paths like /src/assets/... or /assets/...
+  if (cleaned.startsWith('/') && !cleaned.startsWith('//')) {
+    return cleaned;
+  }
+
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+    if (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

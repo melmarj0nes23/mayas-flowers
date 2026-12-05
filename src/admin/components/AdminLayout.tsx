@@ -194,7 +194,7 @@ export function AdminLayout({
             className="fixed inset-0 bg-[#493D36]/35"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] h-full z-10">
+          <aside className="relative w-72 max-w-[85vw] h-dvh z-10">
             {sidebarContent}
           </aside>
         </div>
@@ -204,26 +204,26 @@ export function AdminLayout({
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-30 bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] px-4 sm:px-8 py-4">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 bg-white border border-[#E9DED3] text-[#493D36]"
+                className="lg:hidden p-2 bg-white border border-[#E9DED3] text-[#493D36] shrink-0"
                 aria-label="Open admin menu"
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68]">
                   Maya&apos;s Flower Shop
                 </p>
-                <h1 className="font-serif text-2xl sm:text-3xl text-[#493D36] leading-tight">
+                <h1 className="font-serif text-2xl sm:text-3xl text-[#493D36] leading-tight truncate">
                   {activeNav.label}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 w-full sm:w-auto">
               <label className="sr-only" htmlFor="admin-branch-filter">
                 Filter by branch
               </label>
@@ -233,7 +233,7 @@ export function AdminLayout({
                 onChange={(e) =>
                   onChangeBranch(e.target.value as BranchId | 'all')
                 }
-                className="px-3.5 py-2 bg-white border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+                className="w-full sm:w-auto px-3.5 py-2 bg-white border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
               >
                 <option value="all">All Batangas Branches</option>
                 <option value="calaca">Calaca Branch</option>

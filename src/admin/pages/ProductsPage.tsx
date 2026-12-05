@@ -34,6 +34,7 @@ import {
 
 const DEFAULT_PRODUCT_IMAGE =
   '/src/assets/images/product_maya_classic_1796464755430.jpg';
+const MAX_BEST_SELLERS = 10;
 
 const OCCASION_OPTIONS = [
   { id: 'birthday', label: 'Birthday' },
@@ -111,7 +112,7 @@ export function ProductsPage() {
     setName('');
     setShortDescription('');
     setFullDescription('');
-    setPricePesos('2850');
+    setPricePesos('');
     setImageUrl(DEFAULT_PRODUCT_IMAGE);
     setOccasions(['birthday']);
     setAvailableBranches(['calaca', 'lemery']);
@@ -130,7 +131,11 @@ export function ProductsPage() {
     setName(product.name);
     setShortDescription(product.shortDescription);
     setFullDescription(product.fullDescription);
-    setPricePesos((product.priceCentavos / 100).toFixed(2).replace(/\.00$/, ''));
+    setPricePesos(
+      product.priceCentavos > 0
+        ? (product.priceCentavos / 100).toFixed(2).replace(/\.00$/, '')
+        : ''
+    );
     setImageUrl(product.imageUrl);
     setOccasions(product.occasions);
     setAvailableBranches(product.availableBranches);
@@ -192,9 +197,11 @@ export function ProductsPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    const priceCentavos = parsePesoInputToCentavos(pricePesos);
-    if (!name.trim() || !shortDescription.trim() || priceCentavos <= 0) {
-      setFormError('Name, short description, and positive price are required.');
+    const trimmedPrice = pricePesos.trim();
+    const priceCentavos =
+      trimmedPrice === '' ? 0 : parsePesoInputToCentavos(trimmedPrice);
+    if (!name.trim() || !shortDescription.trim()) {
+      setFormError('Arrangement name and short description are required.');
       return;
     }
 
@@ -267,6 +274,9 @@ export function ProductsPage() {
     );
   };
 
+  const bestSellerCount = products.filter((p) => p.isBestSeller).length;
+  const bestSellerLimitReached = !isBestSeller && bestSellerCount >= MAX_BEST_SELLERS;
+
   return (
     <div className="space-y-6">
       {error && (
@@ -275,16 +285,25 @@ export function ProductsPage() {
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[#6A5E56]">
-          {products.length} floral{' '}
-          {products.length === 1 ? 'arrangement' : 'arrangements'} in D1
-          catalog.
-        </p>
+      <div className="bg-white border border-[#E9DED3] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="space-y-0.5">
+          <p className="text-sm text-[#6A5E56]">
+            {products.length} floral{' '}
+            {products.length === 1 ? 'arrangement' : 'arrangements'} in D1
+            catalog.
+          </p>
+          <p className="text-xs text-[#777C68]">
+            Landing page Best Sellers:{' '}
+            <span className="font-medium text-[#493D36] tabular-nums">
+              {bestSellerCount} / {MAX_BEST_SELLERS}
+            </span>{' '}
+            featured
+          </p>
+        </div>
         <button
           type="button"
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Arrangement</span>
@@ -354,18 +373,20 @@ export function ProductsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] capitalize">
+                    <td className="py-3.5 px-4 text-[#6A5E56] capitalize whitespace-nowrap">
                       {product.availableBranches.join(', ')}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <AdminStatusBadge
                         value={product.isActive ? 'active' : 'inactive'}
                       />
                     </td>
-                    <td className="py-3.5 px-4 text-right font-medium tabular-nums">
-                      {formatPhp(product.priceCentavos)}
+                    <td className="py-3.5 px-4 text-right font-medium tabular-nums whitespace-nowrap">
+                      {product.priceCentavos > 0
+                        ? formatPhp(product.priceCentavos)
+                        : 'Inquire Now'}
                     </td>
-                    <td className="py-3.5 px-6 text-right">
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
@@ -422,7 +443,7 @@ export function ProductsPage() {
             className="fixed inset-0 bg-[#493D36]/40"
             onClick={() => setModalOpen(false)}
           />
-          <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 z-10">
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[90dvh] overflow-y-auto p-5 sm:p-8 z-10">
             <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
               <h2 className="font-serif text-2xl text-[#493D36]">
                 {editingId ? 'Edit Arrangement' : 'Add Arrangement'}
@@ -458,15 +479,15 @@ export function ProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Price (₱) *
+                    Price (₱ · Optional)
                   </label>
                   <input
                     type="number"
-                    min="1"
+                    min="0"
                     step="0.01"
-                    required
                     value={pricePesos}
                     onChange={(e) => setPricePesos(e.target.value)}
+                    placeholder="Blank = Inquire Now"
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] tabular-nums"
                   />
                 </div>
@@ -568,8 +589,8 @@ export function ProductsPage() {
                       </p>
 
                       {uploadNotice && (
-                        <p className="text-xs text-[#493D36] flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#777C68] shrink-0" />
+                        <p className="text-xs text-[#493D36] flex items-start gap-1.5 break-words">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#777C68] shrink-0 mt-0.5" />
                           <span>{uploadNotice}</span>
                         </p>
                       )}
@@ -668,37 +689,53 @@ export function ProductsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-6 pt-1">
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={isBestSeller}
-                    onChange={(e) => setIsBestSeller(e.target.checked)}
-                  />
-                  <span>Feature as Best Seller</span>
-                </label>
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                  />
-                  <span>Active on Storefront</span>
-                </label>
+              <div className="space-y-2 pt-1">
+                <div className="flex flex-wrap gap-6">
+                  <label
+                    className={`inline-flex items-center gap-2 ${
+                      bestSellerLimitReached
+                        ? 'opacity-60 cursor-not-allowed'
+                        : ''
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isBestSeller}
+                      disabled={bestSellerLimitReached}
+                      onChange={(e) => setIsBestSeller(e.target.checked)}
+                    />
+                    <span>
+                      Feature as Best Seller ({bestSellerCount} / {MAX_BEST_SELLERS})
+                    </span>
+                  </label>
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={(e) => setIsActive(e.target.checked)}
+                    />
+                    <span>Active on Storefront</span>
+                  </label>
+                </div>
+                {bestSellerLimitReached && (
+                  <p className="text-xs text-[#8F4A43]">
+                    Maximum of {MAX_BEST_SELLERS} Best Sellers reached on the landing page. Uncheck another arrangement first to feature this item.
+                  </p>
+                )}
               </div>
 
-              <div className="flex justify-end gap-3 pt-3">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-3">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2.5 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
+                  className="w-full sm:w-auto px-4 py-2.5 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || uploadStage !== 'idle'}
-                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Arrangement'}
                 </button>

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { LogOut, MapPin, User, X } from 'lucide-react';
+import { LogOut, MapPin, ShoppingBag, User, X } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
 import type { BranchId, BranchInfo, StorefrontRoute } from '../types/storefront';
@@ -8,7 +8,9 @@ interface AccountDrawerProps {
   open: boolean;
   branches: BranchInfo[];
   selectedBranchId: BranchId;
+  bagCount?: number;
   onSelectBranch: (id: BranchId) => void;
+  onOpenBag?: () => void;
   onNavigate?: (route: StorefrontRoute) => void;
   onClose: () => void;
 }
@@ -17,7 +19,9 @@ export function AccountDrawer({
   open,
   branches,
   selectedBranchId,
+  bagCount = 0,
   onSelectBranch,
+  onOpenBag,
   onNavigate,
   onClose,
 }: AccountDrawerProps) {
@@ -48,7 +52,7 @@ export function AccountDrawer({
       onClick={onClose}
     >
       <aside
-        className="w-full max-w-md h-full bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between p-6 sm:p-8 overflow-y-auto"
+        className="w-full max-w-md h-dvh bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between p-5 sm:p-8 overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div>
@@ -169,7 +173,7 @@ export function AccountDrawer({
                     Create an account or sign in to save your Batangas branch
                     preferences, recipient details, and view your orders.
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <a
                       href={ROUTE_REGISTRY['sign-up'].path}
                       onClick={(e) => {
@@ -197,6 +201,34 @@ export function AccountDrawer({
                   </div>
                 </div>
               )}
+            </div>
+
+            <div className="border-t border-[#E9DED3] pt-6">
+              <div className="flex items-center justify-between gap-3 bg-white border border-[#E9DED3] p-4">
+                <div className="flex items-center gap-3">
+                  <ShoppingBag className="w-4 h-4 stroke-[1.5] text-[#777C68]" />
+                  <div>
+                    <p className="text-[13px] font-medium text-[#493D36]">
+                      Curated Floral Bag
+                    </p>
+                    <p className="text-[12px] text-[#6A5E56]">
+                      {bagCount === 0
+                        ? 'No arrangements selected yet'
+                        : `${bagCount} ${bagCount === 1 ? 'arrangement' : 'arrangements'} ready`}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenBag?.();
+                  }}
+                  className="text-[12px] tracking-[0.12em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:text-[#777C68] whitespace-nowrap shrink-0"
+                >
+                  Open Bag
+                </button>
+              </div>
             </div>
           </div>
         </div>

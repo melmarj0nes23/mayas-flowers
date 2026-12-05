@@ -85,12 +85,12 @@ export function OverviewPage({
   return (
     <div className="space-y-8">
       {error && (
-        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43] flex items-center justify-between gap-4">
+        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43] flex flex-wrap items-center justify-between gap-4">
           <span>{error}</span>
           <button
             type="button"
             onClick={loadOverview}
-            className="px-3 py-1.5 bg-white border border-[#E2B9B4] text-xs font-medium hover:bg-[#F7F4EF]"
+            className="px-3 py-1.5 bg-white border border-[#E2B9B4] text-xs font-medium hover:bg-[#F7F4EF] shrink-0"
           >
             Retry
           </button>
@@ -129,7 +129,7 @@ export function OverviewPage({
 
       {/* Secondary Studio Snapshot */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white border border-[#E9DED3] p-6 flex items-center justify-between gap-4">
+        <div className="bg-white border border-[#E9DED3] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
               Recorded Expenses
@@ -145,14 +145,14 @@ export function OverviewPage({
           <button
             type="button"
             onClick={() => onNavigateSection('expenses')}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors whitespace-nowrap shrink-0"
           >
             <span>Manage Expenses</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="bg-white border border-[#E9DED3] p-6 flex items-center justify-between gap-4">
+        <div className="bg-white border border-[#E9DED3] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
               Open Customer Inquiries
@@ -168,7 +168,7 @@ export function OverviewPage({
           <button
             type="button"
             onClick={() => onNavigateSection('inquiries')}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] text-sm text-[#493D36] hover:bg-[#F7F4EF] transition-colors whitespace-nowrap shrink-0"
           >
             <MessageSquare className="w-4 h-4 text-[#777C68]" />
             <span>Open Inquiries</span>
@@ -259,10 +259,10 @@ export function OverviewPage({
                     onClick={() => onNavigateSection('orders')}
                     className="hover:bg-[#F7F4EF]/60 cursor-pointer transition-colors"
                   >
-                    <td className="py-3.5 px-6 font-medium tabular-nums text-[#493D36]">
+                    <td className="py-3.5 px-6 font-medium tabular-nums text-[#493D36] whitespace-nowrap">
                       {order.receiptNumber}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="font-medium text-[#493D36]">
                         {order.customerName}
                       </div>
@@ -272,19 +272,19 @@ export function OverviewPage({
                           : 'Delivery'}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                    <td className="py-3.5 px-4 text-[#6A5E56] whitespace-nowrap">
                       {formatBranchLabel(order.branchId)}
                     </td>
-                    <td className="py-3.5 px-4 text-[#6A5E56] tabular-nums">
+                    <td className="py-3.5 px-4 text-[#6A5E56] tabular-nums whitespace-nowrap">
                       {formatShortDate(order.scheduledDate)}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <AdminStatusBadge value={order.orderStatus} />
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <AdminStatusBadge value={order.paymentStatus} />
                     </td>
-                    <td className="py-3.5 px-6 text-right font-medium tabular-nums text-[#493D36]">
+                    <td className="py-3.5 px-6 text-right font-medium tabular-nums text-[#493D36] whitespace-nowrap">
                       {formatPhp(order.totalCentavos)}
                     </td>
                   </tr>

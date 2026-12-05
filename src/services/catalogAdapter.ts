@@ -1,6 +1,12 @@
-import { BRANCHES, OCCASIONS, SAMPLE_PRODUCTS } from '../data/sampleStorefrontData';
+import {
+  BRANCHES,
+  DEFAULT_LANDING_CONTENT,
+  OCCASIONS,
+  SAMPLE_PRODUCTS,
+} from '../data/sampleStorefrontData';
 import type {
   BranchInfo,
+  LandingContentSettings,
   Product,
   StorefrontCatalogAdapter,
 } from '../types/storefront';
@@ -8,6 +14,7 @@ import type {
 interface CatalogApiResponse {
   branches?: BranchInfo[];
   products?: Product[];
+  landingContent?: LandingContentSettings;
 }
 
 let inFlightCatalogRequest: Promise<CatalogApiResponse | null> | null = null;
@@ -55,5 +62,12 @@ export const sampleCatalogAdapter: StorefrontCatalogAdapter = {
       return live.products;
     }
     return SAMPLE_PRODUCTS;
+  },
+  async getLandingContent() {
+    const live = await fetchLiveCatalog();
+    if (live?.landingContent?.hero && live?.landingContent?.ourCraft) {
+      return live.landingContent;
+    }
+    return DEFAULT_LANDING_CONTENT;
   },
 };

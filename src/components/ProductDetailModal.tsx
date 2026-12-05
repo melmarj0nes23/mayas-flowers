@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Check, MapPin, X } from 'lucide-react';
-import { formatPhp } from '../data/sampleStorefrontData';
+import { formatProductPrice } from '../data/sampleStorefrontData';
 import type { BranchInfo, Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
@@ -39,7 +39,7 @@ export function ProductDetailModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[920px] max-h-[92vh] overflow-y-auto bg-[#F7F4EF] border border-[#E9DED3] grid grid-cols-1 md:grid-cols-12"
+        className="relative w-full max-w-[920px] max-h-[90dvh] overflow-y-auto bg-[#F7F4EF] border border-[#E9DED3] grid grid-cols-1 md:grid-cols-12"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -52,7 +52,7 @@ export function ProductDetailModal({
         </button>
 
         {/* Left Image */}
-        <div className="md:col-span-6 aspect-square md:aspect-auto bg-[#E9DED3]/40">
+        <div className="md:col-span-6 aspect-square md:aspect-auto md:min-h-[420px] bg-[#E9DED3]/40">
           <EditorialImage
             src={product.imageSrc}
             alt={product.imageAlt}
@@ -73,7 +73,7 @@ export function ProductDetailModal({
               {product.name}
             </h2>
             <p className="text-[19px] font-medium tabular-nums text-[#493D36] mb-5">
-              {formatPhp(product.pricePhp)}
+              {formatProductPrice(product.pricePhp)}
             </p>
 
             <p className="text-[15px] sm:text-[16px] leading-[1.7] text-[#493D36]/80 mb-6">

@@ -8,10 +8,13 @@ import {
   newId,
   parseJsonBody,
   requireDb,
+  sanitizePublicImageUrl,
   type PagesFunction,
 } from '../../../lib/cloudflare';
 import { mapProductRow, type DbProductRow } from '../../../lib/mappers';
-import { sanitizePositiveCentavos } from '../../../lib/money';
+import { sanitizeCentavos } from '../../../lib/money';
+
+const MAX_BEST_SELLERS = 10;
 
 function toSlug(name: string): string {
   return name
@@ -71,11 +74,14 @@ export const onRequestPost: PagesFunction = async (context) => {
   const shortDescription = cleanString(body.shortDescription, 280);
   const fullDescription =
     cleanString(body.fullDescription, 1200) || shortDescription;
-  const priceCentavos = sanitizePositiveCentavos(body.priceCentavos);
+  const priceCentavos =
+    body.priceCentavos === undefined || body.priceCentavos === null
+      ? 0
+      : sanitizeCentavos(body.priceCentavos);
 
   if (!name || !shortDescription || priceCentavos === null) {
     return jsonError(
-      'Product name, short description, and positive price are required.',
+      'Product name, short description, and valid non-negative price are required.',
       400
     );
   }
@@ -84,9 +90,16 @@ export const onRequestPost: PagesFunction = async (context) => {
   const slug = `${slugBase}-${newId().slice(0, 6)}`;
   const id = slug;
 
-  const imageUrl =
-    cleanString(body.imageUrl, 500) ||
-    '/src/assets/images/product_maya_classic_1796464755430.jpg';
+  const rawImageInput = cleanString(body.imageUrl, 600);
+  const imageUrl = rawImageInput
+    ? sanitizePublicImageUrl(rawImageInput)
+    : '/src/assets/images/product_maya_classic_1796464755430.jpg';
+  if (!imageUrl) {
+    return jsonError(
+      'Please provide a valid HTTPS or local asset image URL.',
+      400
+    );
+  }
   const imageAlt = cleanString(body.imageAlt, 200) || name;
 
   const occasions = Array.isArray(body.occasions)
@@ -102,6 +115,19 @@ export const onRequestPost: PagesFunction = async (context) => {
   const dimensionsNote = cleanString(body.dimensionsNote, 200);
   const isBestSeller = body.isBestSeller === true ? 1 : 0;
   const isActive = body.isActive === false ? 0 : 1;
+
+  if (isBestSeller === 1) {
+    const countRow = await db
+      .prepare('SELECT COUNT(*) AS count FROM products WHERE is_best_seller = 1')
+      .first<{ count: number }>();
+    if ((countRow?.count ?? 0) >= MAX_BEST_SELLERS) {
+      return jsonError(
+        `You can feature up to ${MAX_BEST_SELLERS} Best Seller arrangements on the landing page. Uncheck another Best Seller first.`,
+        400,
+        'BEST_SELLER_LIMIT_REACHED'
+      );
+    }
+  }
 
   await db
     .prepare(

@@ -105,12 +105,18 @@ export const onRequestPost: PagesFunction = async (context) => {
   }
   if (sanitizedItems.length > 0) {
     const estimatedTotal = sanitizedItems.reduce((sum, i) => sum + i.linePhp, 0);
+    const hasCustomPrice = sanitizedItems.some((i) => i.linePhp <= 0);
     const lines = sanitizedItems.map(
-      (i) => `- ${i.quantity}x ${i.name} (${formatPhpNumber(i.linePhp)})`
+      (i) =>
+        `- ${i.quantity}x ${i.name} (${i.linePhp > 0 ? formatPhpNumber(i.linePhp) : 'Inquire for Price'})`
     );
-    sections.push(
-      `Bag Selection (Est. ${formatPhpNumber(estimatedTotal)}):\n${lines.join('\n')}`
-    );
+    const summaryLabel =
+      estimatedTotal > 0
+        ? hasCustomPrice
+          ? `Bag Selection (Est. ${formatPhpNumber(estimatedTotal)} + Custom Quote):`
+          : `Bag Selection (Est. ${formatPhpNumber(estimatedTotal)}):`
+        : 'Bag Selection (Price on Inquiry):';
+    sections.push(`${summaryLabel}\n${lines.join('\n')}`);
   }
 
   const finalMessage = sections.join('\n\n').slice(0, 2000);

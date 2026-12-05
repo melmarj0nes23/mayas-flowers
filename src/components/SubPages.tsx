@@ -1,9 +1,17 @@
-import { Clock, Mail, MapPin, Phone } from 'lucide-react';
-import { BRAND_STORY_MEDIA, formatPhp } from '../data/sampleStorefrontData';
+import { useEffect, useState, type FormEvent } from 'react';
+import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { useAppAuth } from '../auth/ClerkAuthContext';
+import {
+  BRAND_STORY_MEDIA,
+  DEFAULT_LANDING_CONTENT,
+  formatProductPrice,
+} from '../data/sampleStorefrontData';
 import type {
+  BranchId,
   BranchInfo,
   OccasionCategory,
   OccasionSlug,
+  OurCraftContent,
   Product,
 } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
@@ -38,7 +46,7 @@ export function ShopCollectionView({
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
               Curated Collection · {selectedBranch.name}
             </p>
-            <h1 className="font-serif text-[42px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36]">
+            <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36]">
               Shop Flowers
             </h1>
           </div>
@@ -83,7 +91,7 @@ export function ShopCollectionView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:gap-x-7">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:gap-x-7">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group flex flex-col">
               <button
@@ -101,17 +109,17 @@ export function ShopCollectionView({
 
               <div className="flex flex-col flex-1 justify-between">
                 <div>
-                  <h2 className="font-serif text-[21px] sm:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
+                  <h2 className="font-serif text-[19px] sm:text-[23px] lg:text-[25px] font-normal leading-[1.2] text-[#493D36] mb-1.5">
                     {product.name}
                   </h2>
-                  <p className="text-[14px] sm:text-[15px] leading-[1.6] text-[#493D36]/75 mb-3">
+                  <p className="text-[13px] sm:text-[15px] leading-[1.55] sm:leading-[1.6] text-[#493D36]/75 mb-3">
                     {product.shortDescription}
                   </p>
                 </div>
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <span className="text-[15px] sm:text-[16px] font-medium tabular-nums text-[#493D36]">
-                    {formatPhp(product.pricePhp)}
+                    {formatProductPrice(product.pricePhp)}
                   </span>
                   <button
                     type="button"
@@ -146,7 +154,7 @@ export function OccasionsPageView({
           <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
             Seasonal Curations
           </p>
-          <h1 className="font-serif text-[42px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-4">
+          <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-4">
             Flowers for Every Occasion
           </h1>
           <p className="text-[16px] lg:text-[17px] leading-[1.75] text-[#493D36]/80">
@@ -195,10 +203,14 @@ export function OccasionsPageView({
 }
 
 interface AboutUsViewProps {
+  ourCraft?: OurCraftContent;
   onShopClick: () => void;
 }
 
-export function AboutUsView({ onShopClick }: AboutUsViewProps) {
+export function AboutUsView({
+  ourCraft = DEFAULT_LANDING_CONTENT.ourCraft,
+  onShopClick,
+}: AboutUsViewProps) {
   return (
     <section className="bg-[#F7F4EF] py-16 sm:py-20 lg:py-24">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
@@ -207,15 +219,15 @@ export function AboutUsView({ onShopClick }: AboutUsViewProps) {
             <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
               About Maya&apos;s Flower Shop
             </p>
-            <h1 className="font-serif text-[42px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-6">
-              A Little More Meaning in Every Bloom.
+            <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-6">
+              {ourCraft.headline || 'A Little More Meaning in Every Bloom.'}
             </h1>
             <div className="space-y-4 text-[16px] lg:text-[17px] leading-[1.75] text-[#493D36]/80 mb-8">
               <p>
                 Founded in Batangas with a quiet dedication to natural beauty, Maya&apos;s Flower Shop pairs European floral minimalism with warm Filipino hospitality.
               </p>
               <p>
-                From our two studios in Calaca and Lemery, our florists hand-select blush garden roses, crisp phalaenopsis orchids, and airy seasonal foliage each morning. Every bouquet is thoughtfully prepared to make someone feel special.
+                From our two studios in Calaca and Lemery, our florists hand-select blush garden roses, crisp phalaenopsis orchids, and airy seasonal foliage each morning. {ourCraft.description}
               </p>
             </div>
             <button
@@ -230,8 +242,8 @@ export function AboutUsView({ onShopClick }: AboutUsViewProps) {
           <div className="lg:col-span-6">
             <div className="aspect-[4/3] overflow-hidden border border-[#E9DED3] bg-[#E9DED3]">
               <EditorialImage
-                src={BRAND_STORY_MEDIA.imageSrc}
-                alt={BRAND_STORY_MEDIA.imageAlt}
+                src={ourCraft.imageSrc || BRAND_STORY_MEDIA.imageSrc}
+                alt={ourCraft.imageAlt || BRAND_STORY_MEDIA.imageAlt}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -244,10 +256,105 @@ export function AboutUsView({ onShopClick }: AboutUsViewProps) {
 
 interface ContactViewProps {
   branches: BranchInfo[];
-  selectedBranchId: string;
+  selectedBranchId: BranchId;
+  defaultPhone?: string;
+  onInquirySubmitted?: () => void;
 }
 
-export function ContactView({ branches, selectedBranchId }: ContactViewProps) {
+const CONTACT_OCCASIONS = [
+  'Bouquet Reservation',
+  'Birthday',
+  'Anniversary',
+  'Just Because',
+  'Sympathy',
+  'Custom / Event',
+];
+
+export function ContactView({
+  branches,
+  selectedBranchId,
+  defaultPhone = '',
+  onInquirySubmitted,
+}: ContactViewProps) {
+  const { user } = useAppAuth();
+  const [branchId, setBranchId] = useState<BranchId>(selectedBranchId);
+  const [customerName, setCustomerName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState(defaultPhone);
+  const [occasion, setOccasion] = useState('Bouquet Reservation');
+  const [preferredDate, setPreferredDate] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBranchId(selectedBranchId);
+  }, [selectedBranchId]);
+
+  useEffect(() => {
+    if (user) {
+      setCustomerName((prev) => prev || user.fullName || user.firstName || '');
+      setEmail((prev) => prev || user.email || '');
+    }
+    if (defaultPhone) {
+      setPhone((prev) => prev || defaultPhone);
+    }
+  }, [user, defaultPhone]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    setSubmittedRef(null);
+
+    if (!customerName.trim() || !email.trim().includes('@') || !message.trim()) {
+      setSubmitError('Please provide your name, valid email, and message.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          branchId,
+          customerName: customerName.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim(),
+          occasion,
+          preferredDate,
+          message: message.trim(),
+        }),
+      });
+      const ct = response.headers.get('Content-Type') ?? '';
+      if (!ct.toLowerCase().includes('application/json')) {
+        throw new Error(
+          'Studio inquiry submission requires Cloudflare Pages Functions.'
+        );
+      }
+      const payload = (await response.json()) as {
+        inquiryId?: string;
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(payload.error || 'Unable to send studio inquiry.');
+      }
+
+      setSubmittedRef(payload.inquiryId?.slice(0, 8).toUpperCase() ?? 'SENT');
+      setMessage('');
+      onInquirySubmitted?.();
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to send your inquiry right now.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <section className="bg-[#F7F4EF] py-16 sm:py-20 lg:py-24">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
@@ -255,7 +362,7 @@ export function ContactView({ branches, selectedBranchId }: ContactViewProps) {
           <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
             Visit Our Studios
           </p>
-          <h1 className="font-serif text-[42px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-4">
+          <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-4">
             Batangas Floral Boutiques
           </h1>
           <p className="text-[16px] lg:text-[17px] leading-[1.75] text-[#493D36]/80">
@@ -263,20 +370,20 @@ export function ContactView({ branches, selectedBranchId }: ContactViewProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 mb-16">
           {branches.map((branch) => {
             const isSelected = branch.id === selectedBranchId;
             return (
               <div
                 key={branch.id}
-                className={`p-8 sm:p-10 border transition-colors ${
+                className={`p-6 sm:p-8 lg:p-10 border transition-colors ${
                   isSelected
                     ? 'bg-[#FFFFFF] border-[#493D36]'
                     : 'bg-[#E9DED3]/35 border-[#E9DED3]'
                 }`}
               >
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="font-serif text-[32px] font-normal text-[#493D36]">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+                  <h2 className="font-serif text-[28px] sm:text-[32px] font-normal text-[#493D36]">
                     {branch.name}
                   </h2>
                   {isSelected && (
@@ -319,10 +426,10 @@ export function ContactView({ branches, selectedBranchId }: ContactViewProps) {
                     <Mail className="w-4 h-4 stroke-[1.4] text-[#777C68] shrink-0 mt-1" aria-hidden="true" />
                     <div>
                       <dt className="sr-only">Email</dt>
-                      <dd>
+                      <dd className="min-w-0">
                         <a
                           href={`mailto:${branch.email}`}
-                          className="hover:text-[#777C68] transition-colors"
+                          className="hover:text-[#777C68] transition-colors break-all"
                         >
                           {branch.email}
                         </a>
@@ -347,6 +454,152 @@ export function ContactView({ branches, selectedBranchId }: ContactViewProps) {
               </div>
             );
           })}
+        </div>
+
+        {/* Direct Studio Inquiry Form */}
+        <div className="bg-white border border-[#E9DED3] p-6 sm:p-10 lg:p-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            <div className="lg:col-span-5">
+              <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
+                Bespoke Requests
+              </p>
+              <h2 className="font-serif text-[32px] sm:text-[36px] font-normal leading-[1.15] text-[#493D36] mb-4">
+                Send a Studio Inquiry
+              </h2>
+              <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
+                Message our Calaca or Lemery florists directly for custom bouquets, sympathy tributes, or same-day delivery confirmation.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-4 text-sm">
+              {submitError && (
+                <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-[#8F4A43]">
+                  {submitError}
+                </div>
+              )}
+              {submittedRef && (
+                <div className="p-4 bg-[#F2F5EE] border border-[#C6CEBA] text-[#493D36] flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#777C68] shrink-0" />
+                  <span>
+                    Thank you! Your inquiry ({submittedRef}) has been logged with our studio team.
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Studio Branch *
+                  </label>
+                  <select
+                    value={branchId}
+                    onChange={(e) => setBranchId(e.target.value as BranchId)}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Occasion
+                  </label>
+                  <select
+                    value={occasion}
+                    onChange={(e) => setOccasion(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  >
+                    {CONTACT_OCCASIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Full name"
+                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Mobile Number
+                  </label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="09XX XXX XXXX"
+                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Preferred Date
+                  </label>
+                  <input
+                    type="date"
+                    value={preferredDate}
+                    onChange={(e) => setPreferredDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                  Floral Notes or Delivery Details *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Share bouquet preferences, delivery barangay/municipality, or event timing..."
+                  className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
+              >
+                <Send className="w-4 h-4" aria-hidden="true" />
+                <span>{submitting ? 'Sending...' : 'Send Inquiry to Studio'}</span>
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </section>

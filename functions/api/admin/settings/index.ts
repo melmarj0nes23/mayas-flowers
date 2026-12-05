@@ -1,6 +1,7 @@
 import type { AdminSettingsResponse } from '../../../../src/types/admin';
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminRole } from '../../../lib/auth';
+import { ensureD1Schema } from '../../../lib/bootstrapSchema';
 import {
   cleanString,
   isValidBranchId,
@@ -9,19 +10,44 @@ import {
   jsonOk,
   parseJsonBody,
   requireDb,
+  sanitizePublicImageUrl,
   type PagesFunction,
 } from '../../../lib/cloudflare';
+import {
+  buildLandingContentFromMap,
+  LANDING_SETTING_KEYS,
+} from '../../../lib/landingContent';
 import { mapBranchRow, type DbBranchRow } from '../../../lib/mappers';
 import { sanitizeCentavos } from '../../../lib/money';
+
+async function upsertSetting(
+  db: NonNullable<Parameters<typeof requireDb>[0]['DB']>,
+  key: string,
+  value: string
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO app_settings (key, value, updated_at)
+       VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+       ON CONFLICT(key) DO UPDATE SET
+         value = excluded.value,
+         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+    )
+    .bind(key, value)
+    .run();
+}
 
 async function loadSettingsResponse(
   context: Parameters<PagesFunction>[0]
 ): Promise<AdminSettingsResponse> {
   const db = context.env.DB!;
+  const settingKeys = ['shop_name', 'shop_tagline', ...LANDING_SETTING_KEYS];
+  const placeholders = settingKeys.map(() => '?').join(', ');
+
   const [settingsRes, branchesRes] = await Promise.all([
     db
-      .prepare('SELECT key, value FROM app_settings WHERE key IN (?, ?)')
-      .bind('shop_name', 'shop_tagline')
+      .prepare(`SELECT key, value FROM app_settings WHERE key IN (${placeholders})`)
+      .bind(...settingKeys)
       .all<{ key: string; value: string }>(),
     db.prepare('SELECT * FROM branches ORDER BY name ASC').all<DbBranchRow>(),
   ]);
@@ -34,6 +60,7 @@ async function loadSettingsResponse(
   return {
     shopName: settingsMap.get('shop_name') ?? "Maya's Flower Shop",
     tagline: settingsMap.get('shop_tagline') ?? 'Make Every Moment Bloom.',
+    landingContent: buildLandingContentFromMap(settingsMap),
     branches: (branchesRes.results ?? []).map(mapBranchRow),
     integrations: {
       d1Configured: true,
@@ -49,6 +76,7 @@ export const onRequestGet: PagesFunction = async (context) => {
   if (!db) {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
+  await ensureD1Schema(db);
   const { error } = await requireAdminRole(context, db, ['super_admin', 'admin']);
   if (error) return error;
 
@@ -61,12 +89,29 @@ export const onRequestPatch: PagesFunction = async (context) => {
   if (!db) {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
+  await ensureD1Schema(db);
   const { error } = await requireAdminRole(context, db, ['super_admin', 'admin']);
   if (error) return error;
 
   const body = await parseJsonBody<{
     shopName?: unknown;
     tagline?: unknown;
+    hero?: {
+      eyebrow?: unknown;
+      headline?: unknown;
+      subheadline?: unknown;
+      ctaLabel?: unknown;
+      imageSrc?: unknown;
+      imageAlt?: unknown;
+    };
+    ourCraft?: {
+      eyebrow?: unknown;
+      headline?: unknown;
+      description?: unknown;
+      ctaLabel?: unknown;
+      imageSrc?: unknown;
+      imageAlt?: unknown;
+    };
     branch?: {
       id?: unknown;
       name?: unknown;
@@ -90,16 +135,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
     if (!shopName) {
       return jsonError('Shop name cannot be empty.', 400);
     }
-    await db
-      .prepare(
-        `INSERT INTO app_settings (key, value, updated_at)
-         VALUES ('shop_name', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-         ON CONFLICT(key) DO UPDATE SET
-           value = excluded.value,
-           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
-      )
-      .bind(shopName)
-      .run();
+    await upsertSetting(db, 'shop_name', shopName);
   }
 
   if (body.tagline !== undefined) {
@@ -107,16 +143,157 @@ export const onRequestPatch: PagesFunction = async (context) => {
     if (!tagline) {
       return jsonError('Tagline cannot be empty.', 400);
     }
-    await db
-      .prepare(
-        `INSERT INTO app_settings (key, value, updated_at)
-         VALUES ('shop_tagline', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-         ON CONFLICT(key) DO UPDATE SET
-           value = excluded.value,
-           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
-      )
-      .bind(tagline)
-      .run();
+    await upsertSetting(db, 'shop_tagline', tagline);
+  }
+
+  if (body.hero && typeof body.hero === 'object') {
+    const h = body.hero;
+    const eyebrow = cleanString(h.eyebrow, 80);
+    const headline = cleanString(h.headline, 140);
+    const subheadline = cleanString(h.subheadline, 320);
+    const ctaLabel = cleanString(h.ctaLabel, 60);
+    const imageSrc = sanitizePublicImageUrl(h.imageSrc);
+    const imageAlt = cleanString(h.imageAlt, 240);
+
+    if (!eyebrow || !headline || !subheadline || !ctaLabel) {
+      return jsonError(
+        'Hero eyebrow, headline, subheadline, and button label are required.',
+        400
+      );
+    }
+    if (!imageSrc) {
+      return jsonError(
+        'Please provide a valid HTTPS or local asset image URL for the Hero section.',
+        400
+      );
+    }
+
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('hero_eyebrow', eyebrow),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('hero_headline', headline),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('hero_subheadline', subheadline),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('hero_cta_label', ctaLabel),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('hero_image_url', imageSrc),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('hero_image_alt', imageAlt || headline),
+    ]);
+
+    await writeAuditLog(db, {
+      action: 'landing_hero_updated',
+      entityType: 'app_settings',
+      entityId: 'hero',
+      summary: `Updated landing page Hero section ("${headline}").`,
+    });
+  }
+
+  if (body.ourCraft && typeof body.ourCraft === 'object') {
+    const c = body.ourCraft;
+    const eyebrow = cleanString(c.eyebrow, 80);
+    const headline = cleanString(c.headline, 140);
+    const description = cleanString(c.description, 500);
+    const ctaLabel = cleanString(c.ctaLabel, 60);
+    const imageSrc = sanitizePublicImageUrl(c.imageSrc);
+    const imageAlt = cleanString(c.imageAlt, 240);
+
+    if (!eyebrow || !headline || !description || !ctaLabel) {
+      return jsonError(
+        'Our Craft eyebrow, headline, description, and button label are required.',
+        400
+      );
+    }
+    if (!imageSrc) {
+      return jsonError(
+        'Please provide a valid HTTPS or local asset image URL for the Our Craft section.',
+        400
+      );
+    }
+
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('our_craft_eyebrow', eyebrow),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('our_craft_headline', headline),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('our_craft_description', description),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('our_craft_cta_label', ctaLabel),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('our_craft_image_url', imageSrc),
+      db
+        .prepare(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        )
+        .bind('our_craft_image_alt', imageAlt || headline),
+    ]);
+
+    await writeAuditLog(db, {
+      action: 'landing_our_craft_updated',
+      entityType: 'app_settings',
+      entityId: 'our_craft',
+      summary: `Updated landing page Our Craft section ("${headline}").`,
+    });
   }
 
   if (body.branch) {
