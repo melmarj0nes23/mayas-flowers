@@ -51,7 +51,11 @@ export type StorefrontRoute =
   | 'shop'
   | 'occasions'
   | 'about'
-  | 'contact';
+  | 'contact'
+  | 'sign-in'
+  | 'sign-up'
+  | 'account'
+  | 'admin';
 
 export type PolicyDocumentType = 'privacy' | 'terms' | 'care';
 

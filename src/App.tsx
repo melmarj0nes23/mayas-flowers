@@ -15,6 +15,10 @@ import {
   OccasionsPageView,
   ShopCollectionView,
 } from './components/SubPages';
+import {
+  ClerkAuthPageView,
+  CustomerAccountView,
+} from './components/ClerkAuthViews';
 import { BRANCHES, OCCASIONS, SAMPLE_PRODUCTS } from './data/sampleStorefrontData';
 import {
   buildRoutePath,
@@ -22,6 +26,8 @@ import {
   resolveLocation,
 } from './routing/routes';
 import { sampleCatalogAdapter } from './services/catalogAdapter';
+import { AdminDashboard } from './admin/AdminDashboard';
+import type { AdminSection } from './types/admin';
 import type {
   BagItem,
   BranchId,
@@ -45,6 +51,9 @@ export default function App() {
 
   const [activeRoute, setActiveRoute] = useState<StorefrontRoute>(
     initialLocation.route
+  );
+  const [adminSection, setAdminSection] = useState<AdminSection>(
+    initialLocation.adminSection
   );
   const [selectedBranchId, setSelectedBranchId] = useState<BranchId>('calaca');
   const [selectedOccasionFilter, setSelectedOccasionFilter] = useState<
@@ -75,8 +84,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = getRouteDocumentTitle(activeRoute, selectedOccasionFilter);
-  }, [activeRoute, selectedOccasionFilter]);
+    document.title = getRouteDocumentTitle(
+      activeRoute,
+      selectedOccasionFilter,
+      adminSection
+    );
+  }, [activeRoute, selectedOccasionFilter, adminSection]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -86,6 +99,7 @@ export default function App() {
       );
       setActiveRoute(resolved.route);
       setSelectedOccasionFilter(resolved.occasionFilter);
+      setAdminSection(resolved.adminSection);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -93,13 +107,18 @@ export default function App() {
   }, []);
 
   const syncUrlAndNavigate = useCallback(
-    (route: StorefrontRoute, occasion: OccasionSlug | 'all' = 'all') => {
-      const targetPath = buildRoutePath(route, occasion);
+    (
+      route: StorefrontRoute,
+      occasion: OccasionSlug | 'all' = 'all',
+      section: AdminSection = 'overview'
+    ) => {
+      const targetPath = buildRoutePath(route, occasion, section);
       if (window.location.pathname !== targetPath) {
-        window.history.pushState({ route, occasion }, '', targetPath);
+        window.history.pushState({ route, occasion, section }, '', targetPath);
       }
       setActiveRoute(route);
       setSelectedOccasionFilter(occasion);
+      setAdminSection(section);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     []
@@ -159,6 +178,18 @@ export default function App() {
   };
 
   const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 4);
+
+  if (activeRoute === 'admin') {
+    return (
+      <AdminDashboard
+        activeSection={adminSection}
+        onSelectSection={(section) =>
+          syncUrlAndNavigate('admin', 'all', section)
+        }
+        onExitToStorefront={() => syncUrlAndNavigate('home')}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F4EF] text-[#493D36]">
@@ -222,6 +253,22 @@ export default function App() {
         {activeRoute === 'contact' && (
           <ContactView branches={branches} selectedBranchId={selectedBranchId} />
         )}
+
+        {(activeRoute === 'sign-in' || activeRoute === 'sign-up') && (
+          <ClerkAuthPageView
+            mode={activeRoute}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {activeRoute === 'account' && (
+          <CustomerAccountView
+            branches={branches}
+            selectedBranchId={selectedBranchId}
+            onSelectBranch={setSelectedBranchId}
+            onNavigate={handleNavigate}
+          />
+        )}
       </main>
 
       {/* SECTION F — FOOTER */}
@@ -254,6 +301,11 @@ export default function App() {
         branches={branches}
         selectedBranchId={selectedBranchId}
         onSelectBranch={setSelectedBranchId}
+        onNavigate={handleNavigate}
+        onOpenAdmin={() => {
+          setAccountOpen(false);
+          syncUrlAndNavigate('admin', 'all', 'overview');
+        }}
         onClose={() => setAccountOpen(false)}
       />
 

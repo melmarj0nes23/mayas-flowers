@@ -1,0 +1,13 @@
+# Example Wrangler configuration for local D1 migration & local Pages dev testing.
+# Copy to wrangler.toml locally and replace database_id with your actual Cloudflare D1 UUID.
+# Note: Do not commit a placeholder database_id if your Cloudflare Pages dashboard manages bindings.
+
+name = "mayas-flowers"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-05-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mayas-flowers-db"
+database_id = "YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"

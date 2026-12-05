@@ -1,12 +1,16 @@
 import { useEffect } from 'react';
-import { MapPin, User, X } from 'lucide-react';
-import type { BranchId, BranchInfo } from '../types/storefront';
+import { LogOut, MapPin, User, X } from 'lucide-react';
+import { useAppAuth } from '../auth/ClerkAuthContext';
+import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
+import type { BranchId, BranchInfo, StorefrontRoute } from '../types/storefront';
 
 interface AccountDrawerProps {
   open: boolean;
   branches: BranchInfo[];
   selectedBranchId: BranchId;
   onSelectBranch: (id: BranchId) => void;
+  onNavigate?: (route: StorefrontRoute) => void;
+  onOpenAdmin?: () => void;
   onClose: () => void;
 }
 
@@ -15,8 +19,12 @@ export function AccountDrawer({
   branches,
   selectedBranchId,
   onSelectBranch,
+  onNavigate,
+  onOpenAdmin,
   onClose,
 }: AccountDrawerProps) {
+  const { isSignedIn, user, signOut } = useAppAuth();
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -28,6 +36,11 @@ export function AccountDrawer({
 
   if (!open) return null;
 
+  const navigateAndClose = (route: StorefrontRoute) => {
+    onClose();
+    onNavigate?.(route);
+  };
+
   return (
     <div
       role="dialog"
@@ -37,7 +50,7 @@ export function AccountDrawer({
       onClick={onClose}
     >
       <aside
-        className="w-full max-w-md h-full bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between p-6 sm:p-8"
+        className="w-full max-w-md h-full bg-[#F7F4EF] border-l border-[#E9DED3] flex flex-col justify-between p-6 sm:p-8 overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div>
@@ -88,7 +101,9 @@ export function AccountDrawer({
                           aria-hidden="true"
                         />
                       </div>
-                      <p className="text-[14px] leading-[1.55] text-[#493D36]/75">{branch.address}</p>
+                      <p className="text-[14px] leading-[1.55] text-[#493D36]/75">
+                        {branch.address}
+                      </p>
                     </button>
                   );
                 })}
@@ -96,12 +111,111 @@ export function AccountDrawer({
             </div>
 
             <div className="border-t border-[#E9DED3] pt-6">
-              <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68] mb-2">
-                Member Accounts
+              <p className="text-[12px] tracking-[0.18em] uppercase text-[#777C68] mb-3">
+                Member Account
               </p>
-              <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
-                Personal client accounts, saved recipient notes, and order tracking will be introduced in an upcoming release of Maya&apos;s Flower Shop.
-              </p>
+
+              {isSignedIn && user ? (
+                <div className="bg-white border border-[#E9DED3] p-4 space-y-4">
+                  <div className="flex items-center gap-3">
+                    {user.imageUrl ? (
+                      <img
+                        src={user.imageUrl}
+                        alt={user.fullName || 'Client profile'}
+                        className="w-10 h-10 rounded-full object-cover border border-[#E9DED3]"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-[#E9DED3] flex items-center justify-center text-[#493D36]">
+                        <User className="w-4 h-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-medium text-[15px] text-[#493D36] truncate">
+                        {user.fullName || user.firstName || 'Client Account'}
+                      </p>
+                      <p className="text-[13px] text-[#493D36]/70 truncate">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <a
+                      href={ROUTE_REGISTRY.account.path}
+                      onClick={(e) => {
+                        if (shouldInterceptNavClick(e)) {
+                          e.preventDefault();
+                          navigateAndClose('account');
+                        }
+                      }}
+                      className="w-full py-2.5 px-4 bg-[#493D36] text-[#F7F4EF] text-center text-[13px] tracking-[0.14em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+                    >
+                      My Account &amp; Orders
+                    </a>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await signOut();
+                        onClose();
+                      }}
+                      className="w-full py-2.5 px-4 border border-[#E9DED3] text-[#493D36] text-[13px] tracking-[0.14em] uppercase inline-flex items-center justify-center gap-2 hover:border-[#493D36] transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
+                    Create an account or sign in to save your Batangas branch
+                    preferences, recipient details, and view your orders.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <a
+                      href={ROUTE_REGISTRY['sign-up'].path}
+                      onClick={(e) => {
+                        if (shouldInterceptNavClick(e)) {
+                          e.preventDefault();
+                          navigateAndClose('sign-up');
+                        }
+                      }}
+                      className="py-3 px-4 bg-[#493D36] text-[#F7F4EF] text-center text-[13px] tracking-[0.14em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+                    >
+                      Create Account
+                    </a>
+                    <a
+                      href={ROUTE_REGISTRY['sign-in'].path}
+                      onClick={(e) => {
+                        if (shouldInterceptNavClick(e)) {
+                          e.preventDefault();
+                          navigateAndClose('sign-in');
+                        }
+                      }}
+                      className="py-3 px-4 border border-[#493D36] text-[#493D36] text-center text-[13px] tracking-[0.14em] uppercase font-medium hover:bg-[#493D36] hover:text-[#F7F4EF] transition-colors"
+                    >
+                      Sign In
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {onOpenAdmin && (
+                <div className="mt-5 pt-4 border-t border-[#E9DED3]/70">
+                  <a
+                    href={ROUTE_REGISTRY.admin.path}
+                    onClick={(e) => {
+                      if (shouldInterceptNavClick(e)) {
+                        e.preventDefault();
+                        onOpenAdmin();
+                      }
+                    }}
+                    className="inline-block text-[13px] tracking-[0.12em] uppercase text-[#777C68] hover:text-[#493D36] border-b border-[#C9AFA3] pb-0.5 transition-colors"
+                  >
+                    Open Studio Admin
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -109,7 +223,7 @@ export function AccountDrawer({
         <button
           type="button"
           onClick={onClose}
-          className="w-full py-3.5 px-6 border border-[#493D36] text-[#493D36] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#493D36] hover:text-[#F7F4EF] transition-colors"
+          className="w-full py-3.5 px-6 border border-[#493D36] text-[#493D36] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#493D36] hover:text-[#F7F4EF] transition-colors mt-6"
         >
           Return to Storefront
         </button>

@@ -1,0 +1,142 @@
+export interface D1Meta {
+  changed_db?: boolean;
+  changes?: number;
+  duration?: number;
+  last_row_id?: number;
+  rows_read?: number;
+  rows_written?: number;
+}
+
+export interface D1Result<T = Record<string, unknown>> {
+  results?: T[];
+  success: boolean;
+  error?: string;
+  meta: D1Meta;
+}
+
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
+  run<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = Record<string, unknown>>(
+    statements: D1PreparedStatement[]
+  ): Promise<D1Result<T>[]>;
+}
+
+export interface Env {
+  DB?: D1Database;
+  ADMIN_PASSCODE?: string;
+  ADMIN_SESSION_SECRET?: string;
+  CLERK_SECRET_KEY?: string;
+  CLERK_PUBLISHABLE_KEY?: string;
+  VITE_CLERK_PUBLISHABLE_KEY?: string;
+  CLERK_JWT_KEY?: string;
+  CLERK_ADMIN_EMAILS?: string;
+  RESEND_API_KEY?: string;
+  PRIVATE_DOCS_R2?: unknown;
+}
+
+export interface PagesEventContext<
+  TEnv = Env,
+  TParams extends Record<string, string> = Record<string, string>,
+> {
+  request: Request;
+  env: TEnv;
+  params: TParams;
+  data: Record<string, unknown>;
+  next: (input?: Request | string, init?: RequestInit) => Promise<Response>;
+  waitUntil: (promise: Promise<unknown>) => void;
+}
+
+export type PagesFunction<
+  TEnv = Env,
+  TParams extends Record<string, string> = Record<string, string>,
+> = (context: PagesEventContext<TEnv, TParams>) => Response | Promise<Response>;
+
+export function jsonOk<T>(data: T, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+export function jsonError(
+  message: string,
+  status = 400,
+  code?: string
+): Response {
+  return new Response(
+    JSON.stringify({
+      error: message,
+      ...(code ? { code } : {}),
+    }),
+    {
+      status,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    }
+  );
+}
+
+export function requireDb(env: Env): D1Database | null {
+  if (!env || !env.DB || typeof env.DB.prepare !== 'function') {
+    return null;
+  }
+  return env.DB;
+}
+
+export async function parseJsonBody<T extends Record<string, unknown>>(
+  request: Request
+): Promise<T | null> {
+  const contentType = request.headers.get('Content-Type') ?? '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return null;
+  }
+  try {
+    const parsed = (await request.json()) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as T;
+  } catch {
+    return null;
+  }
+}
+
+export function cleanString(
+  value: unknown,
+  maxLength = 500
+): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, maxLength);
+}
+
+export function cleanNullableString(
+  value: unknown,
+  maxLength = 500
+): string | null {
+  const cleaned = cleanString(value, maxLength);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+export function isValidBranchId(value: unknown): value is 'calaca' | 'lemery' {
+  return value === 'calaca' || value === 'lemery';
+}
+
+export function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+export function newId(): string {
+  return crypto.randomUUID();
+}

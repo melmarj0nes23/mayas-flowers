@@ -1,0 +1,543 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  Flower2,
+  Pencil,
+  Plus,
+  Power,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { AdminProduct } from '../../types/admin';
+import type { BranchId } from '../../types/storefront';
+import {
+  adminApi,
+  formatPhp,
+  parsePesoInputToCentavos,
+} from '../api/adminClient';
+import { AdminStatusBadge } from '../components/AdminStatusBadge';
+
+const OCCASION_OPTIONS = [
+  { id: 'birthday', label: 'Birthday' },
+  { id: 'anniversary', label: 'Anniversary' },
+  { id: 'just-because', label: 'Just Because' },
+  { id: 'sympathy', label: 'Sympathy' },
+];
+
+export function ProductsPage() {
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Form state
+  const [name, setName] = useState('');
+  const [shortDescription, setShortDescription] = useState('');
+  const [fullDescription, setFullDescription] = useState('');
+  const [pricePesos, setPricePesos] = useState('');
+  const [imageUrl, setImageUrl] = useState(
+    '/assets/images/best-seller-maya-classic.jpg'
+  );
+  const [occasions, setOccasions] = useState<string[]>(['birthday']);
+  const [availableBranches, setAvailableBranches] = useState<BranchId[]>([
+    'calaca',
+    'lemery',
+  ]);
+  const [stemsNote, setStemsNote] = useState('');
+  const [wrappingNote, setWrappingNote] = useState('');
+  const [dimensionsNote, setDimensionsNote] = useState('');
+  const [isBestSeller, setIsBestSeller] = useState(false);
+  const [isActive, setIsActive] = useState(true);
+
+  const loadProducts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await adminApi.getProducts();
+      setProducts(res.products);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load products.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setName('');
+    setShortDescription('');
+    setFullDescription('');
+    setPricePesos('2850');
+    setImageUrl('/assets/images/best-seller-maya-classic.jpg');
+    setOccasions(['birthday']);
+    setAvailableBranches(['calaca', 'lemery']);
+    setStemsNote('');
+    setWrappingNote('');
+    setDimensionsNote('');
+    setIsBestSeller(false);
+    setIsActive(true);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (product: AdminProduct) => {
+    setEditingId(product.id);
+    setName(product.name);
+    setShortDescription(product.shortDescription);
+    setFullDescription(product.fullDescription);
+    setPricePesos((product.priceCentavos / 100).toFixed(2).replace(/\.00$/, ''));
+    setImageUrl(product.imageUrl);
+    setOccasions(product.occasions);
+    setAvailableBranches(product.availableBranches);
+    setStemsNote(product.stemsNote);
+    setWrappingNote(product.wrappingNote);
+    setDimensionsNote(product.dimensionsNote);
+    setIsBestSeller(product.isBestSeller);
+    setIsActive(product.isActive);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    const priceCentavos = parsePesoInputToCentavos(pricePesos);
+    if (!name.trim() || !shortDescription.trim() || priceCentavos <= 0) {
+      setFormError('Name, short description, and positive price are required.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        shortDescription: shortDescription.trim(),
+        fullDescription: fullDescription.trim() || shortDescription.trim(),
+        priceCentavos,
+        imageUrl: imageUrl.trim(),
+        imageAlt: name.trim(),
+        occasions,
+        availableBranches:
+          availableBranches.length > 0 ? availableBranches : (['calaca', 'lemery'] as BranchId[]),
+        stemsNote: stemsNote.trim(),
+        wrappingNote: wrappingNote.trim(),
+        dimensionsNote: dimensionsNote.trim(),
+        isBestSeller,
+        isActive,
+      };
+      if (editingId) {
+        await adminApi.updateProduct(editingId, payload);
+      } else {
+        await adminApi.createProduct(payload);
+      }
+      setModalOpen(false);
+      await loadProducts();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to save product.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (product: AdminProduct) => {
+    try {
+      await adminApi.updateProduct(product.id, { isActive: !product.isActive });
+      await loadProducts();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to update status.'
+      );
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await adminApi.deleteProduct(id);
+      setConfirmDeleteId(null);
+      await loadProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete product.');
+    }
+  };
+
+  const toggleOccasion = (slug: string) => {
+    setOccasions((prev) =>
+      prev.includes(slug) ? prev.filter((o) => o !== slug) : [...prev, slug]
+    );
+  };
+
+  const toggleBranch = (branch: BranchId) => {
+    setAvailableBranches((prev) =>
+      prev.includes(branch)
+        ? prev.filter((b) => b !== branch)
+        : [...prev, branch]
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {error && (
+        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+          {error}
+        </div>
+      )}
+
+      <div className="bg-white border border-[#E9DED3] p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[#6A5E56]">
+          {products.length} floral{' '}
+          {products.length === 1 ? 'arrangement' : 'arrangements'} in D1
+          catalog.
+        </p>
+        <button
+          type="button"
+          onClick={openAddModal}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A] transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Arrangement</span>
+        </button>
+      </div>
+
+      <div className="bg-white border border-[#E9DED3]">
+        {loading ? (
+          <div className="p-6 space-y-3">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="h-14 bg-[#F7F4EF] animate-pulse" />
+            ))}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="px-6 py-16 text-center max-w-md mx-auto">
+            <Flower2 className="w-8 h-8 text-[#C9AFA3] mx-auto mb-3" />
+            <p className="font-serif text-2xl text-[#493D36] mb-2">
+              Your catalog is empty
+            </p>
+            <p className="text-sm text-[#6A5E56] mb-6">
+              Add your signature bouquets and seasonal arrangements with branch
+              availability and pricing in Philippine pesos.
+            </p>
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add First Arrangement</span>
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                  <th className="py-3 px-6 font-medium">Arrangement</th>
+                  <th className="py-3 px-4 font-medium">Branches</th>
+                  <th className="py-3 px-4 font-medium">Status</th>
+                  <th className="py-3 px-4 font-medium text-right">Price</th>
+                  <th className="py-3 px-6 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E9DED3] text-sm">
+                {products.map((product) => (
+                  <tr key={product.id} className="hover:bg-[#F7F4EF]/40">
+                    <td className="py-3.5 px-6">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={product.imageUrl}
+                          alt={product.imageAlt}
+                          className="w-12 h-14 object-cover bg-[#F7F4EF] border border-[#E9DED3] shrink-0"
+                        />
+                        <div>
+                          <div className="font-medium text-[#493D36]">
+                            {product.name}
+                            {product.isBestSeller && (
+                              <span className="ml-2 text-[11px] uppercase tracking-[0.12em] text-[#777C68]">
+                                · Best Seller
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#6A5E56] line-clamp-1 max-w-md">
+                            {product.shortDescription}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-[#6A5E56] capitalize">
+                      {product.availableBranches.join(', ')}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <AdminStatusBadge
+                        value={product.isActive ? 'active' : 'inactive'}
+                      />
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-medium tabular-nums">
+                      {formatPhp(product.priceCentavos)}
+                    </td>
+                    <td className="py-3.5 px-6 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(product)}
+                          className="p-2 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
+                          aria-label={`Edit ${product.name}`}
+                          title="Edit arrangement"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(product)}
+                          className="px-2.5 py-1.5 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF] inline-flex items-center gap-1"
+                        >
+                          <Power className="w-3.5 h-3.5" />
+                          <span>
+                            {product.isActive ? 'Deactivate' : 'Activate'}
+                          </span>
+                        </button>
+                        {confirmDeleteId === product.id ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(product.id)}
+                            className="px-2.5 py-1.5 bg-[#8F4A43] text-white text-xs font-medium"
+                          >
+                            Confirm Delete
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(product.id)}
+                            className="p-2 border border-[#E9DED3] text-[#6A5E56] hover:text-[#8F4A43] hover:bg-[#F7F4EF]"
+                            aria-label={`Delete ${product.name}`}
+                            title="Delete arrangement"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-[#493D36]/40"
+            onClick={() => setModalOpen(false)}
+          />
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 z-10">
+            <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
+              <h2 className="font-serif text-2xl text-[#493D36]">
+                {editingId ? 'Edit Arrangement' : 'Add Arrangement'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 text-[#6A5E56] hover:text-[#493D36]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {formError && (
+              <div className="mb-4 p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Arrangement Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Price (₱) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    value={pricePesos}
+                    onChange={(e) => setPricePesos(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Short Description *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={shortDescription}
+                  onChange={(e) => setShortDescription(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Full Editorial Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={fullDescription}
+                  onChange={(e) => setFullDescription(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Image Path or URL
+                </label>
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <span className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-2">
+                    Occasions
+                  </span>
+                  <div className="flex flex-wrap gap-3">
+                    {OCCASION_OPTIONS.map((occ) => (
+                      <label key={occ.id} className="inline-flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={occasions.includes(occ.id)}
+                          onChange={() => toggleOccasion(occ.id)}
+                        />
+                        <span>{occ.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <span className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-2">
+                    Branch Availability
+                  </span>
+                  <div className="flex flex-wrap gap-4">
+                    {(['calaca', 'lemery'] as BranchId[]).map((b) => (
+                      <label key={b} className="inline-flex items-center gap-2 capitalize">
+                        <input
+                          type="checkbox"
+                          checked={availableBranches.includes(b)}
+                          onChange={() => toggleBranch(b)}
+                        />
+                        <span>{b}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Stems Note
+                  </label>
+                  <input
+                    type="text"
+                    value={stemsNote}
+                    onChange={(e) => setStemsNote(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Wrapping Note
+                  </label>
+                  <input
+                    type="text"
+                    value={wrappingNote}
+                    onChange={(e) => setWrappingNote(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Dimensions
+                  </label>
+                  <input
+                    type="text"
+                    value={dimensionsNote}
+                    onChange={(e) => setDimensionsNote(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-6 pt-1">
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isBestSeller}
+                    onChange={(e) => setIsBestSeller(e.target.checked)}
+                  />
+                  <span>Feature as Best Seller</span>
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                  />
+                  <span>Active on Storefront</span>
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2.5 border border-[#E9DED3] text-[#493D36] hover:bg-[#F7F4EF]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                >
+                  {saving ? 'Saving...' : 'Save Arrangement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

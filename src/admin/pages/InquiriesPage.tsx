@@ -1,0 +1,497 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Eye, MessageSquare, Plus, X } from 'lucide-react';
+import type { AdminInquiry, InquiryStatus } from '../../types/admin';
+import type { BranchId } from '../../types/storefront';
+import {
+  adminApi,
+  formatBranchLabel,
+  formatShortDate,
+} from '../api/adminClient';
+import { AdminStatusBadge } from '../components/AdminStatusBadge';
+
+interface InquiriesPageProps {
+  branchId: BranchId | 'all';
+}
+
+const INQUIRY_STATUS_OPTIONS: Array<{ value: InquiryStatus; label: string }> = [
+  { value: 'new', label: 'New' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'quoted', label: 'Quoted' },
+  { value: 'closed', label: 'Closed' },
+];
+
+export function InquiriesPage({ branchId }: InquiriesPageProps) {
+  const [inquiries, setInquiries] = useState<AdminInquiry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+
+  // Detail Drawer
+  const [selectedInquiry, setSelectedInquiry] = useState<AdminInquiry | null>(
+    null
+  );
+  const [nextStatus, setNextStatus] = useState<InquiryStatus>('new');
+  const [staffNotes, setStaffNotes] = useState('');
+  const [updating, setUpdating] = useState(false);
+
+  // Create Modal
+  const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formBranchId, setFormBranchId] = useState<BranchId>(
+    branchId === 'all' ? 'calaca' : branchId
+  );
+  const [customerName, setCustomerName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [occasion, setOccasion] = useState('Custom Bouquet / Event');
+  const [preferredDate, setPreferredDate] = useState('');
+  const [message, setMessage] = useState('');
+
+  const loadInquiries = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await adminApi.getInquiries({
+        branchId,
+        status: statusFilter,
+      });
+      setInquiries(res.inquiries);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to load inquiries.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [branchId, statusFilter]);
+
+  useEffect(() => {
+    loadInquiries();
+  }, [loadInquiries]);
+
+  const openDetail = (inquiry: AdminInquiry) => {
+    setSelectedInquiry(inquiry);
+    setNextStatus(inquiry.status);
+    setStaffNotes(inquiry.staffNotes ?? '');
+  };
+
+  const handleUpdateInquiry = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedInquiry) return;
+    setUpdating(true);
+    try {
+      const res = await adminApi.updateInquiry(selectedInquiry.id, {
+        status: nextStatus,
+        staffNotes: staffNotes.trim(),
+      });
+      setSelectedInquiry(res.inquiry);
+      await loadInquiries();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to update inquiry.'
+      );
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleCreateInquiry = async (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!customerName.trim() || !email.trim() || !message.trim()) {
+      setFormError('Customer name, email, and message are required.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await adminApi.createInquiry({
+        branchId: formBranchId,
+        customerName: customerName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        occasion: occasion.trim(),
+        preferredDate,
+        message: message.trim(),
+        staffNotes: '',
+      });
+      setModalOpen(false);
+      setCustomerName('');
+      setEmail('');
+      setPhone('');
+      setMessage('');
+      await loadInquiries();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to save inquiry.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {error && (
+        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+          {error}
+        </div>
+      )}
+
+      <div className="bg-white border border-[#E9DED3] p-4 flex flex-wrap items-center justify-between gap-3">
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+        >
+          <option value="all">All Inquiry Statuses</option>
+          {INQUIRY_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          onClick={() => {
+            setFormBranchId(branchId === 'all' ? 'calaca' : branchId);
+            setFormError(null);
+            setModalOpen(true);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Log Customer Inquiry</span>
+        </button>
+      </div>
+
+      <div className="bg-white border border-[#E9DED3]">
+        {loading ? (
+          <div className="p-6 space-y-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-12 bg-[#F7F4EF] animate-pulse" />
+            ))}
+          </div>
+        ) : inquiries.length === 0 ? (
+          <div className="px-6 py-16 text-center max-w-md mx-auto">
+            <MessageSquare className="w-8 h-8 text-[#C9AFA3] mx-auto mb-3" />
+            <p className="font-serif text-2xl text-[#493D36] mb-2">
+              No inquiries logged yet
+            </p>
+            <p className="text-sm text-[#6A5E56] mb-6">
+              Track custom wedding florals, bespoke bouquet requests, and branch
+              Messenger or phone inquiries here.
+            </p>
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Log Inquiry</span>
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                  <th className="py-3 px-6 font-medium">Customer</th>
+                  <th className="py-3 px-4 font-medium">Occasion &amp; Message</th>
+                  <th className="py-3 px-4 font-medium">Branch</th>
+                  <th className="py-3 px-4 font-medium">Preferred Date</th>
+                  <th className="py-3 px-4 font-medium">Status</th>
+                  <th className="py-3 px-6 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E9DED3] text-sm">
+                {inquiries.map((inq) => (
+                  <tr key={inq.id} className="hover:bg-[#F7F4EF]/40">
+                    <td className="py-3.5 px-6">
+                      <div className="font-medium text-[#493D36]">
+                        {inq.customerName}
+                      </div>
+                      <div className="text-xs text-[#6A5E56]">{inq.email}</div>
+                    </td>
+                    <td className="py-3.5 px-4 max-w-sm">
+                      <div className="font-medium text-[#493D36]">
+                        {inq.occasion || 'General Inquiry'}
+                      </div>
+                      <div className="text-xs text-[#6A5E56] line-clamp-1">
+                        {inq.message}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                      {formatBranchLabel(inq.branchId)}
+                    </td>
+                    <td className="py-3.5 px-4 tabular-nums text-[#6A5E56]">
+                      {formatShortDate(inq.preferredDate)}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <AdminStatusBadge value={inq.status} />
+                    </td>
+                    <td className="py-3.5 px-6 text-right">
+                      <button
+                        type="button"
+                        onClick={() => openDetail(inq)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Manage</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Manage Inquiry Drawer */}
+      {selectedInquiry && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div
+            className="fixed inset-0 bg-[#493D36]/35"
+            onClick={() => setSelectedInquiry(null)}
+          />
+          <div className="relative w-full max-w-lg bg-white h-full overflow-y-auto border-l border-[#E9DED3] p-6 sm:p-8 z-10 space-y-6">
+            <div className="flex items-start justify-between border-b border-[#E9DED3] pb-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] text-[#777C68]">
+                  Customer Inquiry
+                </p>
+                <h2 className="font-serif text-3xl text-[#493D36]">
+                  {selectedInquiry.customerName}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedInquiry(null)}
+                className="p-2 text-[#6A5E56]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-[#F7F4EF] border border-[#E9DED3] p-4 space-y-2 text-sm">
+              <p>
+                <span className="text-[#6A5E56]">Branch:</span>{' '}
+                {formatBranchLabel(selectedInquiry.branchId)}
+              </p>
+              <p>
+                <span className="text-[#6A5E56]">Email:</span>{' '}
+                {selectedInquiry.email}
+              </p>
+              <p>
+                <span className="text-[#6A5E56]">Phone:</span>{' '}
+                {selectedInquiry.phone || '—'}
+              </p>
+              <p>
+                <span className="text-[#6A5E56]">Occasion:</span>{' '}
+                {selectedInquiry.occasion || 'General'}
+              </p>
+              <p>
+                <span className="text-[#6A5E56]">Preferred Date:</span>{' '}
+                {formatShortDate(selectedInquiry.preferredDate)}
+              </p>
+              <div className="pt-2 border-t border-[#E9DED3]">
+                <p className="text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Message
+                </p>
+                <p className="text-[#493D36] whitespace-pre-wrap">
+                  {selectedInquiry.message}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdateInquiry} className="space-y-4 text-sm">
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Inquiry Status
+                </label>
+                <select
+                  value={nextStatus}
+                  onChange={(e) =>
+                    setNextStatus(e.target.value as InquiryStatus)
+                  }
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                >
+                  {INQUIRY_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Staff Notes &amp; Quote Summary
+                </label>
+                <textarea
+                  rows={4}
+                  value={staffNotes}
+                  onChange={(e) => setStaffNotes(e.target.value)}
+                  placeholder="Record quote sent, stem availability, or follow-up details..."
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={updating}
+                className="w-full py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+              >
+                {updating ? 'Saving...' : 'Save Inquiry Update'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Log Inquiry Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-[#493D36]/40"
+            onClick={() => setModalOpen(false)}
+          />
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg p-6 sm:p-8 z-10">
+            <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
+              <h2 className="font-serif text-2xl text-[#493D36]">
+                Log Customer Inquiry
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 text-[#6A5E56]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {formError && (
+              <div className="mb-4 p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateInquiry} className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Branch
+                  </label>
+                  <select
+                    value={formBranchId}
+                    onChange={(e) => setFormBranchId(e.target.value as BranchId)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  >
+                    <option value="calaca">Calaca Branch</option>
+                    <option value="lemery">Lemery Branch</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Preferred Date
+                  </label>
+                  <input
+                    type="date"
+                    value={preferredDate}
+                    onChange={(e) => setPreferredDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Customer Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Occasion
+                  </label>
+                  <input
+                    type="text"
+                    value={occasion}
+                    onChange={(e) => setOccasion(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Inquiry Message *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2.5 border border-[#E9DED3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                >
+                  {saving ? 'Saving...' : 'Save Inquiry'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

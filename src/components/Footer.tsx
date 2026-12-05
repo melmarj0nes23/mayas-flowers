@@ -161,6 +161,20 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
                   Terms &amp; Conditions
                 </button>
               </li>
+              <li>
+                <a
+                  href={ROUTE_REGISTRY.admin.path}
+                  onClick={(e) => {
+                    if (shouldInterceptNavClick(e)) {
+                      e.preventDefault();
+                      onNavigate('admin');
+                    }
+                  }}
+                  className="hover:text-[#493D36] transition-colors inline-block"
+                >
+                  Studio Admin
+                </a>
+              </li>
             </ul>
           </div>
 

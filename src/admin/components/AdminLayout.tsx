@@ -1,0 +1,220 @@
+import { useState, type ReactNode } from 'react';
+import {
+  CreditCard,
+  ExternalLink,
+  Flower2,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Receipt,
+  Settings,
+  ShoppingBag,
+  Users,
+  X,
+} from 'lucide-react';
+import { buildRoutePath, shouldInterceptNavClick } from '../../routing/routes';
+import type { AdminSection } from '../../types/admin';
+import type { BranchId } from '../../types/storefront';
+
+interface AdminLayoutProps {
+  activeSection: AdminSection;
+  selectedBranchId: BranchId | 'all';
+  onChangeBranch: (branchId: BranchId | 'all') => void;
+  onSelectSection: (section: AdminSection) => void;
+  onNavigateStorefront: () => void;
+  onSignOut: () => void;
+  children: ReactNode;
+}
+
+const NAV_ITEMS: Array<{
+  id: AdminSection;
+  label: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'orders', label: 'Orders', icon: ShoppingBag },
+  { id: 'products', label: 'Products', icon: Flower2 },
+  { id: 'payments', label: 'Payments', icon: CreditCard },
+  { id: 'expenses', label: 'Expenses', icon: Receipt },
+  { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'inquiries', label: 'Inquiries', icon: MessageSquare },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+export function AdminLayout({
+  activeSection,
+  selectedBranchId,
+  onChangeBranch,
+  onSelectSection,
+  onNavigateStorefront,
+  onSignOut,
+  children,
+}: AdminLayoutProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const activeNav =
+    NAV_ITEMS.find((item) => item.id === activeSection) ?? NAV_ITEMS[0];
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    section: AdminSection
+  ) => {
+    if (shouldInterceptNavClick(e)) {
+      e.preventDefault();
+      onSelectSection(section);
+      setMobileMenuOpen(false);
+    }
+  };
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full bg-white border-r border-[#E9DED3]">
+      <div className="px-6 py-5 border-b border-[#E9DED3] flex items-center justify-between">
+        <a
+          href="/admin"
+          onClick={(e) => handleNavClick(e, 'overview')}
+          className="flex items-center gap-3 min-w-0"
+        >
+          <img
+            src="/assets/maya-logo.png"
+            alt="Maya's Flower Shop"
+            className="w-10 h-10 rounded-full object-cover shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="font-serif text-xl text-[#493D36] leading-tight truncate">
+              Maya&apos;s Studio
+            </p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68]">
+              Admin Workspace
+            </p>
+          </div>
+        </a>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          className="lg:hidden p-1.5 text-[#6A5E56] hover:text-[#493D36]"
+          aria-label="Close navigation menu"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Admin sections">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = item.id === activeSection;
+          const href = buildRoutePath('admin', 'all', item.id);
+          return (
+            <a
+              key={item.id}
+              href={href}
+              onClick={(e) => handleNavClick(e, item.id)}
+              className={`flex items-center gap-3 px-3.5 py-2.5 text-[15px] transition-colors ${
+                isActive
+                  ? 'bg-[#F7F4EF] text-[#493D36] font-medium border-l-2 border-[#777C68]'
+                  : 'text-[#6A5E56] hover:text-[#493D36] hover:bg-[#F7F4EF]/60 border-l-2 border-transparent'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
+      </nav>
+
+      <div className="p-4 border-t border-[#E9DED3] space-y-2">
+        <a
+          href="/"
+          onClick={(e) => {
+            if (shouldInterceptNavClick(e)) {
+              e.preventDefault();
+              onNavigateStorefront();
+            }
+          }}
+          className="flex items-center justify-between px-3 py-2 text-sm text-[#493D36] bg-[#F7F4EF] hover:bg-[#E9DED3]/60 transition-colors"
+        >
+          <span>View Storefront</span>
+          <ExternalLink className="w-4 h-4 text-[#6A5E56]" />
+        </a>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[#6A5E56] hover:text-[#8F4A43] transition-colors"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F7F4EF] text-[#493D36] flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Overlay Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-[#493D36]/35"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative w-72 max-w-[85vw] h-full z-10">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] px-4 sm:px-8 py-4">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden p-2 bg-white border border-[#E9DED3] text-[#493D36]"
+                aria-label="Open admin menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#777C68]">
+                  Maya&apos;s Flower Shop
+                </p>
+                <h1 className="font-serif text-2xl sm:text-3xl text-[#493D36] leading-tight">
+                  {activeNav.label}
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <label className="sr-only" htmlFor="admin-branch-filter">
+                Filter by branch
+              </label>
+              <select
+                id="admin-branch-filter"
+                value={selectedBranchId}
+                onChange={(e) =>
+                  onChangeBranch(e.target.value as BranchId | 'all')
+                }
+                className="px-3.5 py-2 bg-white border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+              >
+                <option value="all">All Batangas Branches</option>
+                <option value="calaca">Calaca Branch</option>
+                <option value="lemery">Lemery Branch</option>
+              </select>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8">
+          <div className="max-w-7xl mx-auto">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}

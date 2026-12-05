@@ -1,0 +1,148 @@
+import { writeAuditLog } from '../../../lib/audit';
+import { requireAdminAuth } from '../../../lib/auth';
+import {
+  cleanString,
+  isValidBranchId,
+  jsonError,
+  jsonOk,
+  newId,
+  parseJsonBody,
+  requireDb,
+  type PagesFunction,
+} from '../../../lib/cloudflare';
+import { mapProductRow, type DbProductRow } from '../../../lib/mappers';
+import { sanitizePositiveCentavos } from '../../../lib/money';
+
+function toSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
+export const onRequestGet: PagesFunction = async (context) => {
+  const db = requireDb(context.env);
+  if (!db) {
+    return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
+  }
+  const authError = await requireAdminAuth(context, db);
+  if (authError) return authError;
+
+  const result = await db
+    .prepare('SELECT * FROM products ORDER BY is_active DESC, is_best_seller DESC, name ASC')
+    .all<DbProductRow>();
+
+  return jsonOk({
+    products: (result.results ?? []).map(mapProductRow),
+  });
+};
+
+export const onRequestPost: PagesFunction = async (context) => {
+  const db = requireDb(context.env);
+  if (!db) {
+    return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
+  }
+  const authError = await requireAdminAuth(context, db);
+  if (authError) return authError;
+
+  const body = await parseJsonBody<{
+    name?: unknown;
+    slug?: unknown;
+    shortDescription?: unknown;
+    fullDescription?: unknown;
+    priceCentavos?: unknown;
+    imageUrl?: unknown;
+    imageAlt?: unknown;
+    occasions?: unknown;
+    availableBranches?: unknown;
+    stemsNote?: unknown;
+    wrappingNote?: unknown;
+    dimensionsNote?: unknown;
+    isBestSeller?: unknown;
+    isActive?: unknown;
+  }>(context.request);
+
+  if (!body) {
+    return jsonError('Valid JSON request body is required.', 400);
+  }
+
+  const name = cleanString(body.name, 140);
+  const shortDescription = cleanString(body.shortDescription, 280);
+  const fullDescription =
+    cleanString(body.fullDescription, 1200) || shortDescription;
+  const priceCentavos = sanitizePositiveCentavos(body.priceCentavos);
+
+  if (!name || !shortDescription || priceCentavos === null) {
+    return jsonError(
+      'Product name, short description, and positive price are required.',
+      400
+    );
+  }
+
+  const slugBase = toSlug(cleanString(body.slug, 80) || name) || 'arrangement';
+  const slug = `${slugBase}-${newId().slice(0, 6)}`;
+  const id = slug;
+
+  const imageUrl =
+    cleanString(body.imageUrl, 500) ||
+    '/assets/images/best-seller-maya-classic.jpg';
+  const imageAlt = cleanString(body.imageAlt, 200) || name;
+
+  const occasions = Array.isArray(body.occasions)
+    ? body.occasions.filter((o): o is string => typeof o === 'string')
+    : ['birthday'];
+
+  const branches = Array.isArray(body.availableBranches)
+    ? body.availableBranches.filter(isValidBranchId)
+    : ['calaca', 'lemery'];
+
+  const stemsNote = cleanString(body.stemsNote, 300);
+  const wrappingNote = cleanString(body.wrappingNote, 300);
+  const dimensionsNote = cleanString(body.dimensionsNote, 200);
+  const isBestSeller = body.isBestSeller === true ? 1 : 0;
+  const isActive = body.isActive === false ? 0 : 1;
+
+  await db
+    .prepare(
+      `INSERT INTO products (
+        id, slug, name, short_description, full_description,
+        price_centavos, image_url, image_alt,
+        occasions_json, available_branches_json,
+        stems_note, wrapping_note, dimensions_note,
+        is_best_seller, is_active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      id,
+      slug,
+      name,
+      shortDescription,
+      fullDescription,
+      priceCentavos,
+      imageUrl,
+      imageAlt,
+      JSON.stringify(occasions),
+      JSON.stringify(branches.length > 0 ? branches : ['calaca', 'lemery']),
+      stemsNote,
+      wrappingNote,
+      dimensionsNote,
+      isBestSeller,
+      isActive
+    )
+    .run();
+
+  await writeAuditLog(db, {
+    action: 'product_created',
+    entityType: 'product',
+    entityId: id,
+    summary: `Added arrangement "${name}".`,
+  });
+
+  const created = await db
+    .prepare('SELECT * FROM products WHERE id = ?')
+    .bind(id)
+    .first<DbProductRow>();
+
+  return jsonOk({ product: created ? mapProductRow(created) : null }, 201);
+};

@@ -1,0 +1,516 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Check, CreditCard, Plus, X, XCircle } from 'lucide-react';
+import type {
+  AdminOrder,
+  AdminPayment,
+  PaymentKind,
+  PaymentMethod,
+} from '../../types/admin';
+import type { BranchId } from '../../types/storefront';
+import {
+  adminApi,
+  formatBranchLabel,
+  formatPhp,
+  formatShortDate,
+  parsePesoInputToCentavos,
+} from '../api/adminClient';
+import { AdminStatusBadge } from '../components/AdminStatusBadge';
+
+interface PaymentsPageProps {
+  branchId: BranchId | 'all';
+}
+
+export function PaymentsPage({ branchId }: PaymentsPageProps) {
+  const [payments, setPayments] = useState<AdminPayment[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+
+  // Record Payment Modal
+  const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [orderId, setOrderId] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('gcash');
+  const [paymentKind, setPaymentKind] = useState<PaymentKind>('full');
+  const [amountPesos, setAmountPesos] = useState('');
+  const [referenceNumber, setReferenceNumber] = useState('');
+  const [notes, setNotes] = useState('');
+  const [verifyCashImmediately, setVerifyCashImmediately] = useState(true);
+
+  // Reject Modal
+  const [rejectTarget, setRejectTarget] = useState<AdminPayment | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+
+  const loadPayments = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [payRes, ordRes] = await Promise.all([
+        adminApi.getPayments({ branchId, status: statusFilter }),
+        adminApi.getOrders({ branchId }),
+      ]);
+      setPayments(payRes.payments);
+      setOrders(ordRes.orders);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to load payments.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [branchId, statusFilter]);
+
+  useEffect(() => {
+    loadPayments();
+  }, [loadPayments]);
+
+  const openRecordModal = () => {
+    setFormError(null);
+    const unpaidOrder =
+      orders.find((o) => o.balanceDueCentavos > 0) ?? orders[0];
+    setOrderId(unpaidOrder?.id ?? '');
+    setAmountPesos(
+      unpaidOrder
+        ? (Math.max(unpaidOrder.balanceDueCentavos, 0) / 100)
+            .toFixed(2)
+            .replace(/\.00$/, '')
+        : ''
+    );
+    setPaymentMethod('gcash');
+    setPaymentKind('full');
+    setReferenceNumber('');
+    setNotes('');
+    setVerifyCashImmediately(true);
+    setModalOpen(true);
+  };
+
+  const handleRecordPayment = async (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    const amountCentavos = parsePesoInputToCentavos(amountPesos);
+    if (!orderId || amountCentavos <= 0) {
+      setFormError('Select an order and enter a positive payment amount.');
+      return;
+    }
+    if (paymentMethod !== 'cash' && !referenceNumber.trim()) {
+      setFormError(
+        'Reference number is required for GCash and Bank Transfer payments.'
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await adminApi.recordPayment({
+        orderId,
+        paymentMethod,
+        paymentKind,
+        amountCentavos,
+        referenceNumber: referenceNumber.trim(),
+        notes: notes.trim(),
+        verifyCashImmediately:
+          paymentMethod === 'cash' && verifyCashImmediately,
+      });
+      setModalOpen(false);
+      await loadPayments();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to record payment.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleVerify = async (paymentId: string) => {
+    try {
+      await adminApi.verifyPayment(paymentId, 'verified');
+      await loadPayments();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to verify payment.'
+      );
+    }
+  };
+
+  const handleConfirmReject = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!rejectTarget) return;
+    try {
+      await adminApi.verifyPayment(
+        rejectTarget.id,
+        'rejected',
+        rejectionReason.trim() || 'Reference could not be matched.'
+      );
+      setRejectTarget(null);
+      setRejectionReason('');
+      await loadPayments();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to reject payment.'
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {error && (
+        <div className="p-4 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+          {error}
+        </div>
+      )}
+
+      <div className="bg-white border border-[#E9DED3] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+          >
+            <option value="all">All Verification States</option>
+            <option value="pending_verification">Pending Verification</option>
+            <option value="verified">Verified</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onClick={openRecordModal}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Record Payment</span>
+        </button>
+      </div>
+
+      <div className="bg-white border border-[#E9DED3]">
+        {loading ? (
+          <div className="p-6 space-y-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-12 bg-[#F7F4EF] animate-pulse" />
+            ))}
+          </div>
+        ) : payments.length === 0 ? (
+          <div className="px-6 py-16 text-center max-w-md mx-auto">
+            <CreditCard className="w-8 h-8 text-[#C9AFA3] mx-auto mb-3" />
+            <p className="font-serif text-2xl text-[#493D36] mb-2">
+              No payments logged yet
+            </p>
+            <p className="text-sm text-[#6A5E56] mb-6">
+              Record GCash, bank transfer, or branch cash payments here and
+              verify them against studio receipts.
+            </p>
+            <button
+              type="button"
+              onClick={openRecordModal}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Record Payment</span>
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
+                  <th className="py-3 px-6 font-medium">Receipt</th>
+                  <th className="py-3 px-4 font-medium">Method &amp; Kind</th>
+                  <th className="py-3 px-4 font-medium">Reference No.</th>
+                  <th className="py-3 px-4 font-medium">Branch</th>
+                  <th className="py-3 px-4 font-medium">Status</th>
+                  <th className="py-3 px-4 font-medium text-right">Amount</th>
+                  <th className="py-3 px-6 font-medium text-right">Verification</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E9DED3] text-sm">
+                {payments.map((payment) => (
+                  <tr key={payment.id} className="hover:bg-[#F7F4EF]/40">
+                    <td className="py-3.5 px-6">
+                      <div className="font-medium tabular-nums text-[#493D36]">
+                        {payment.receiptNumber ?? payment.orderId.slice(0, 8)}
+                      </div>
+                      <div className="text-xs text-[#6A5E56]">
+                        {payment.customerName || formatShortDate(payment.createdAt)}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 capitalize text-[#493D36]">
+                      <div>{payment.paymentMethod.replace('_', ' ')}</div>
+                      <div className="text-xs text-[#6A5E56]">
+                        {payment.paymentKind}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 tabular-nums text-[#6A5E56]">
+                      {payment.referenceNumber || '—'}
+                    </td>
+                    <td className="py-3.5 px-4 text-[#6A5E56]">
+                      {formatBranchLabel(payment.branchId)}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <AdminStatusBadge value={payment.verificationStatus} />
+                      {payment.rejectionReason && (
+                        <p className="text-xs text-[#8F4A43] mt-0.5">
+                          {payment.rejectionReason}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-medium tabular-nums">
+                      {formatPhp(payment.amountCentavos)}
+                    </td>
+                    <td className="py-3.5 px-6 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {payment.verificationStatus !== 'verified' && (
+                          <button
+                            type="button"
+                            onClick={() => handleVerify(payment.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#777C68] text-white text-xs font-medium hover:bg-[#656A57]"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Verify</span>
+                          </button>
+                        )}
+                        {payment.verificationStatus !== 'rejected' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRejectTarget(payment);
+                              setRejectionReason('');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#E9DED3] text-[#8F4A43] text-xs font-medium hover:bg-[#FDF5F4]"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Reject</span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Record Payment Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-[#493D36]/40"
+            onClick={() => setModalOpen(false)}
+          />
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-lg p-6 sm:p-8 z-10">
+            <div className="flex items-center justify-between border-b border-[#E9DED3] pb-4 mb-5">
+              <h2 className="font-serif text-2xl text-[#493D36]">
+                Record Order Payment
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 text-[#6A5E56] hover:text-[#493D36]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {formError && (
+              <div className="mb-4 p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleRecordPayment} className="space-y-4 text-sm">
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Order *
+                </label>
+                {orders.length === 0 ? (
+                  <p className="text-xs text-[#8F4A43]">
+                    Create an order before recording a payment.
+                  </p>
+                ) : (
+                  <select
+                    value={orderId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setOrderId(nextId);
+                      const chosen = orders.find((o) => o.id === nextId);
+                      if (chosen) {
+                        setAmountPesos(
+                          (chosen.balanceDueCentavos / 100)
+                            .toFixed(2)
+                            .replace(/\.00$/, '')
+                        );
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  >
+                    {orders.map((ord) => (
+                      <option key={ord.id} value={ord.id}>
+                        {ord.receiptNumber} · {ord.customerName} (Due:{' '}
+                        {formatPhp(ord.balanceDueCentavos)})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Method
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) =>
+                      setPaymentMethod(e.target.value as PaymentMethod)
+                    }
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  >
+                    <option value="gcash">GCash</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="cash">Branch Cash</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Payment Type
+                  </label>
+                  <select
+                    value={paymentKind}
+                    onChange={(e) =>
+                      setPaymentKind(e.target.value as PaymentKind)
+                    }
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  >
+                    <option value="full">Full Payment</option>
+                    <option value="deposit">Deposit</option>
+                    <option value="partial">Partial</option>
+                    <option value="balance">Remaining Balance</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Amount (₱) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    value={amountPesos}
+                    onChange={(e) => setAmountPesos(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Reference No. {paymentMethod !== 'cash' ? '*' : ''}
+                  </label>
+                  <input
+                    type="text"
+                    required={paymentMethod !== 'cash'}
+                    value={referenceNumber}
+                    onChange={(e) => setReferenceNumber(e.target.value)}
+                    placeholder="GCash / Bank ref"
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  />
+                </div>
+              </div>
+
+              {paymentMethod === 'cash' && (
+                <label className="inline-flex items-center gap-2 text-xs text-[#493D36]">
+                  <input
+                    type="checkbox"
+                    checked={verifyCashImmediately}
+                    onChange={(e) => setVerifyCashImmediately(e.target.checked)}
+                  />
+                  <span>Mark counter cash payment as verified immediately</span>
+                </label>
+              )}
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Notes
+                </label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2.5 border border-[#E9DED3] text-[#493D36]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || orders.length === 0}
+                  className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                >
+                  {saving ? 'Recording...' : 'Record Payment'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Reason Modal */}
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-[#493D36]/40"
+            onClick={() => setRejectTarget(null)}
+          />
+          <div className="relative bg-white border border-[#E9DED3] w-full max-w-md p-6 z-10">
+            <h3 className="font-serif text-2xl text-[#493D36] mb-2">
+              Reject Payment
+            </h3>
+            <p className="text-sm text-[#6A5E56] mb-4">
+              Provide a reason for rejecting this{' '}
+              {formatPhp(rejectTarget.amountCentavos)} payment entry.
+            </p>
+            <form onSubmit={handleConfirmReject} className="space-y-4 text-sm">
+              <input
+                type="text"
+                required
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                placeholder="e.g., Reference number not found in GCash statement"
+                className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+              />
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRejectTarget(null)}
+                  className="px-4 py-2 border border-[#E9DED3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#8F4A43] text-white font-medium"
+                >
+                  Confirm Rejection
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
