@@ -3,7 +3,7 @@ import {
   useAuth,
   useClerk,
   useUser,
-} from '@clerk/clerk-react';
+} from '@clerk/react';
 import {
   createContext,
   useCallback,

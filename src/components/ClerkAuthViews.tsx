@@ -1,4 +1,4 @@
-import { SignIn, SignUp, UserButton } from '@clerk/clerk-react';
+import { SignIn, SignUp, UserButton } from '@clerk/react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, LogOut, Save, ShoppingBag } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
@@ -297,7 +297,7 @@ export function CustomerAccountView({
             <p className="text-[15px] text-[#493D36]/75 mt-1">{user?.email}</p>
           </div>
           <div className="flex items-center gap-4">
-            {clerkEnabled && <UserButton afterSignOutUrl="/" />}
+            {clerkEnabled && <UserButton />}
             <button
               type="button"
               onClick={async () => {
