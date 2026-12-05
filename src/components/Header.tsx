@@ -171,19 +171,19 @@ export function Header({
         </div>
       </div>
 
-      {/* Discreet Branch Selector Bar */}
-      <div className="border-b border-[#E9DED3]/80 bg-[#F7F4EF]/95">
-        <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 h-10 flex items-center justify-center sm:justify-between text-[13px] text-[#493D36]/80">
+      {/* Discreet Branch Selector Bar (Desktop only; moved into mobile hamburger menu below lg) */}
+      <div className="hidden lg:block border-b border-[#E9DED3]/80 bg-[#F7F4EF]/95">
+        <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 h-10 flex items-center justify-between text-[13px] text-[#493D36]/80">
           <div className="relative flex items-center min-w-0" ref={branchDropdownRef}>
             <button
               type="button"
               onClick={() => setBranchMenuOpen((prev) => !prev)}
               aria-haspopup="listbox"
               aria-expanded={branchMenuOpen}
-              className="inline-flex items-center gap-1.5 sm:gap-2 py-1.5 text-[12px] sm:text-[13px] tracking-[0.02em] text-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap min-w-0 max-w-full"
+              className="inline-flex items-center gap-2 py-1.5 text-[13px] tracking-[0.02em] text-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap min-w-0 max-w-full"
             >
               <MapPin className="w-3.5 h-3.5 stroke-[1.5] text-[#777C68] shrink-0" aria-hidden="true" />
-              <span className="text-[#493D36]/65 hidden sm:inline">Studio Branch:</span>
+              <span className="text-[#493D36]/65">Studio Branch:</span>
               <span className="font-medium text-[#493D36] truncate">{selectedBranch.name}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 stroke-[1.5] text-[#493D36]/70 transition-transform duration-150 ${
@@ -197,7 +197,7 @@ export function Header({
               <div
                 role="listbox"
                 aria-label="Select studio branch"
-                className="absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 top-full mt-1 w-[min(18rem,calc(100vw-2.5rem))] bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
+                className="absolute left-0 top-full mt-1 w-[min(18rem,calc(100vw-2.5rem))] bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
               >
                 {branches.map((branch) => {
                   const isSelected = branch.id === selectedBranchId;
@@ -235,7 +235,7 @@ export function Header({
             )}
           </div>
 
-          <span className="hidden sm:inline text-[12px] tracking-[0.05em] text-[#777C68] whitespace-nowrap">
+          <span className="text-[12px] tracking-[0.05em] text-[#777C68] whitespace-nowrap">
             Batangas Floral Atelier
           </span>
         </div>
@@ -278,6 +278,48 @@ export function Header({
                 );
               })}
             </ul>
+
+            {/* Mobile Studio Branch Switcher inside Hamburger Menu */}
+            <div className="mt-4 pt-4 border-t border-[#E9DED3]">
+              <p className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase text-[#777C68] mb-3">
+                <MapPin className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                <span>Studio Branch</span>
+              </p>
+              <div role="radiogroup" aria-label="Select studio branch" className="grid grid-cols-1 gap-2">
+                {branches.map((branch) => {
+                  const isSelected = branch.id === selectedBranchId;
+                  return (
+                    <button
+                      key={branch.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => {
+                        onSelectBranch(branch.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-3.5 py-2.5 border transition-colors ${
+                        isSelected
+                          ? 'bg-[#FFFFFF] border-[#493D36] text-[#493D36]'
+                          : 'bg-transparent border-[#E9DED3] text-[#493D36]/80 hover:border-[#493D36]/50'
+                      }`}
+                    >
+                      <span className="flex items-center justify-between gap-2 text-[14px] font-medium">
+                        <span>{branch.name}</span>
+                        {isSelected && (
+                          <span className="text-[10px] tracking-[0.12em] uppercase text-[#777C68]">
+                            Selected
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-[12px] text-[#493D36]/65 truncate mt-0.5">
+                        {branch.address}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </nav>
         </>
       )}

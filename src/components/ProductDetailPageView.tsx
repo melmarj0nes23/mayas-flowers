@@ -159,7 +159,7 @@ export function ProductDetailPageView({
             <h2 className="font-serif text-[30px] sm:text-[34px] font-normal text-[#493D36] mb-8">
               More Seasonal Arrangements
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-1.5 gap-y-7 sm:gap-x-2">
               {relatedProducts.map((item) => (
                 <article key={item.id} className="group flex flex-col">
                   <button

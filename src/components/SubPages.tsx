@@ -91,7 +91,7 @@ export function ShopCollectionView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:gap-x-7">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-1.5 gap-y-8 sm:gap-x-2 sm:gap-y-10 lg:gap-x-2">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group flex flex-col">
               <button

@@ -16,8 +16,8 @@ export function HeroSection({
       aria-label="Featured seasonal bouquet"
       className="relative w-full bg-[#E9DED3]/45 overflow-hidden"
     >
-      {/* Mobile & Tablet Layout: Full-Viewport Editorial Showcase (fills 100% screen below 110px sticky header) */}
-      <div className="lg:hidden flex flex-col min-h-[calc(100dvh-110px)]">
+      {/* Mobile & Tablet Layout: Full-Viewport Editorial Showcase (fills 100% screen below 69px sticky header) */}
+      <div className="lg:hidden flex flex-col min-h-[calc(100dvh-69px)]">
         <div className="relative flex-1 min-h-[44svh] sm:min-h-[50svh] w-full bg-[#E9DED3] overflow-hidden">
           <EditorialImage
             src={content.imageSrc}

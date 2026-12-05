@@ -33,7 +33,7 @@ export function BestSellersSection({
         </div>
 
         {/* 2 columns on mobile, 3 on tablet, 4 on desktop */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-2 gap-y-8 sm:gap-x-2.5 sm:gap-y-10 lg:gap-x-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-1 gap-y-7 sm:gap-x-1.5 sm:gap-y-9 lg:gap-x-1.5">
           {products.map((product) => {
             const hasPrice =
               typeof product.pricePhp === 'number' &&

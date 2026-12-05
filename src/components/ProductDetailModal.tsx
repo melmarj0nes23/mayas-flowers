@@ -60,9 +60,9 @@ export function ProductDetailModal({
           type="button"
           onClick={onClose}
           aria-label="Close product details"
-          className="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-10 h-10 bg-[#F7F4EF]/90 text-[#493D36] hover:text-[#777C68] transition-colors"
+          className="absolute top-3 right-3 md:top-4 md:right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#2C241E]/30 backdrop-blur-md border border-white/25 text-white/95 hover:bg-[#2C241E]/50 active:scale-95 md:rounded-none md:bg-transparent md:backdrop-blur-none md:border-transparent md:text-[#493D36]/70 md:hover:bg-transparent md:hover:text-[#493D36] transition-all"
         >
-          <X className="w-5 h-5 stroke-[1.4]" aria-hidden="true" />
+          <X className="w-4 h-4 md:w-[18px] md:h-[18px] stroke-[1.5]" aria-hidden="true" />
         </button>
 
         {/* Left Image */}
