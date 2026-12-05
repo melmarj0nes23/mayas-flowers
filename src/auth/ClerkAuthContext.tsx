@@ -31,6 +31,7 @@ export interface AppAuthState {
   isSignedIn: boolean;
   user: AppAuthUser | null;
   getToken: () => Promise<string | null>;
+  openSignIn: (redirectUrl?: string) => void;
   signOut: () => Promise<void>;
   syncCustomerToD1: (preferredBranchId?: BranchId) => Promise<void>;
 }
@@ -42,6 +43,7 @@ const DEFAULT_AUTH_STATE: AppAuthState = {
   isSignedIn: false,
   user: null,
   getToken: async () => null,
+  openSignIn: () => {},
   signOut: async () => {},
   syncCustomerToD1: async () => {},
 };
@@ -55,7 +57,7 @@ export function useAppAuth(): AppAuthState {
 function ClerkBridge({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, user } = useUser();
   const { getToken } = useAuth();
-  const { signOut } = useClerk();
+  const { signOut, openSignIn } = useClerk();
   const syncedUserIdRef = useRef<string | null>(null);
 
   const stableGetToken = useCallback(async () => {
@@ -65,6 +67,13 @@ function ClerkBridge({ children }: { children: ReactNode }) {
       return null;
     }
   }, [getToken]);
+
+  const stableOpenSignIn = useCallback(
+    (redirectUrl = '/admin') => {
+      openSignIn({ forceRedirectUrl: redirectUrl });
+    },
+    [openSignIn]
+  );
 
   const stableSignOut = useCallback(async () => {
     syncedUserIdRef.current = null;
@@ -121,6 +130,7 @@ function ClerkBridge({ children }: { children: ReactNode }) {
       isSignedIn: Boolean(isSignedIn),
       user: mappedUser,
       getToken: stableGetToken,
+      openSignIn: stableOpenSignIn,
       signOut: stableSignOut,
       syncCustomerToD1,
     }),
@@ -129,6 +139,7 @@ function ClerkBridge({ children }: { children: ReactNode }) {
       isSignedIn,
       mappedUser,
       stableGetToken,
+      stableOpenSignIn,
       stableSignOut,
       syncCustomerToD1,
     ]
@@ -150,16 +161,33 @@ const CLERK_APPEARANCE = {
     colorInputBackground: '#F7F4EF',
     colorInputText: '#493D36',
     borderRadius: '0px',
-    fontFamily: '"DM Sans", system-ui, sans-serif',
+    fontFamily: '"DM Sans", system-ui, -apple-system, sans-serif',
   },
   elements: {
-    card: 'shadow-none border border-[#E9DED3] rounded-none',
-    headerTitle: 'font-serif font-normal text-[#493D36]',
-    formButtonPrimary:
-      'bg-[#493D36] hover:bg-[#3A302A] text-[#F7F4EF] rounded-none tracking-[0.12em] uppercase text-[13px] font-medium shadow-none',
+    rootBox: 'w-full',
+    cardBox: 'w-full shadow-none border border-[#E9DED3] rounded-none bg-white',
+    card: 'w-full shadow-none rounded-none border-0 bg-white',
+    headerTitle:
+      'font-serif text-[30px] font-normal text-[#493D36] tracking-normal leading-[1.15]',
+    headerSubtitle: 'text-[14px] text-[#493D36]/75 leading-relaxed',
+    socialButtonsBlockButton:
+      'rounded-none border border-[#E9DED3] bg-[#F7F4EF]/60 hover:bg-[#F7F4EF] hover:border-[#493D36] text-[#493D36] shadow-none transition-colors',
+    socialButtonsBlockButtonText: 'text-[13px] font-medium text-[#493D36]',
+    dividerLine: 'bg-[#E9DED3]',
+    dividerText: 'text-[11px] uppercase tracking-[0.16em] text-[#777C68]',
+    formFieldLabel:
+      'text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] font-normal',
     formFieldInput:
-      'border-[#E9DED3] focus:border-[#777C68] rounded-none bg-[#F7F4EF]',
-    footerActionLink: 'text-[#777C68] hover:text-[#493D36]',
+      'rounded-none border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[15px] focus:border-[#493D36] shadow-none',
+    formButtonPrimary:
+      'rounded-none bg-[#493D36] hover:bg-[#3A302A] text-[#F7F4EF] tracking-[0.15em] uppercase text-[13px] font-medium py-3 shadow-none transition-colors',
+    footer: 'bg-transparent border-t border-[#E9DED3]',
+    footerAction: 'bg-transparent',
+    footerActionText: 'text-[13px] text-[#493D36]/70',
+    footerActionLink:
+      'text-[13px] text-[#493D36] underline underline-offset-4 hover:text-[#777C68]',
+    identityPreview: 'rounded-none border border-[#E9DED3] bg-[#F7F4EF]',
+    formResendCodeLink: 'text-[#777C68] hover:text-[#493D36]',
   },
 };
 

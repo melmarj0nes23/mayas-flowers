@@ -28,17 +28,35 @@ export interface D1Database {
   ): Promise<D1Result<T>[]>;
 }
 
+export interface R2HttpMetadata {
+  contentType?: string;
+  cacheControl?: string;
+}
+
+export interface R2PutOptions {
+  httpMetadata?: R2HttpMetadata;
+  customMetadata?: Record<string, string>;
+}
+
+export interface R2Bucket {
+  put(
+    key: string,
+    value: ArrayBuffer | ArrayBufferView | ReadableStream | Blob | string | null,
+    options?: R2PutOptions
+  ): Promise<unknown>;
+  delete?(keys: string | string[]): Promise<void>;
+}
+
 export interface Env {
   DB?: D1Database;
-  ADMIN_PASSCODE?: string;
-  ADMIN_SESSION_SECRET?: string;
   CLERK_SECRET_KEY?: string;
   CLERK_PUBLISHABLE_KEY?: string;
   VITE_CLERK_PUBLISHABLE_KEY?: string;
   CLERK_JWT_KEY?: string;
   CLERK_ADMIN_EMAILS?: string;
   RESEND_API_KEY?: string;
-  PRIVATE_DOCS_R2?: unknown;
+  R2_BUCKET?: R2Bucket;
+  R2_PUBLIC_BASE_URL?: string;
 }
 
 export interface PagesEventContext<

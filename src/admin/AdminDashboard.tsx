@@ -2,12 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
 import type { AdminAuthStatus, AdminSection } from '../types/admin';
 import type { BranchId } from '../types/storefront';
-import {
-  adminApi,
-  getAdminToken,
-  setAdminToken,
-  setAdminTokenResolver,
-} from './api/adminClient';
+import { adminApi, setAdminTokenResolver } from './api/adminClient';
 import { AdminAuthGate } from './components/AdminAuthGate';
 import { AdminLayout } from './components/AdminLayout';
 import { CustomersPage } from './pages/CustomersPage';
@@ -31,14 +26,11 @@ export function AdminDashboard({
   onSelectSection,
   onExitToStorefront,
 }: AdminDashboardProps) {
-  const { isLoaded, isSignedIn, getToken } = useAppAuth();
+  const { isLoaded, isSignedIn, getToken, signOut } = useAppAuth();
   const [authStatus, setAuthStatus] = useState<AdminAuthStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState<string | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    Boolean(getAdminToken())
-  );
-  const [signedOutManually, setSignedOutManually] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [selectedBranchId, setSelectedBranchId] = useState<BranchId | 'all'>(
     'all'
   );
@@ -47,11 +39,13 @@ export function AdminDashboard({
     setStatusLoading(true);
     setStatusError(null);
     try {
-      if (isLoaded && isSignedIn && !getAdminToken() && !signedOutManually) {
+      if (isLoaded && isSignedIn) {
         setAdminTokenResolver(getToken);
+      } else {
+        setAdminTokenResolver(null);
       }
       const status = await adminApi.getAuthStatus();
-      if (!status.authenticated && !getAdminToken()) {
+      if (!status.authenticated) {
         setAdminTokenResolver(null);
       }
       setAuthStatus(status);
@@ -66,7 +60,7 @@ export function AdminDashboard({
     } finally {
       setStatusLoading(false);
     }
-  }, [getToken, isLoaded, isSignedIn, signedOutManually]);
+  }, [getToken, isLoaded, isSignedIn]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -74,17 +68,15 @@ export function AdminDashboard({
   }, [checkStatus, isLoaded]);
 
   const handleAuthenticated = async () => {
-    setSignedOutManually(false);
     setIsAuthenticated(true);
     await checkStatus();
   };
 
-  const handleSignOut = () => {
-    setSignedOutManually(true);
-    setAdminToken(null);
+  const handleSignOut = async () => {
     setAdminTokenResolver(null);
     setIsAuthenticated(false);
-    checkStatus();
+    await signOut();
+    await checkStatus();
   };
 
   if (!isAuthenticated) {

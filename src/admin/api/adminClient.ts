@@ -19,24 +19,12 @@ import type {
 } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
 
-let inMemoryAdminToken: string | null = null;
 let dynamicTokenResolver: (() => Promise<string | null>) | null = null;
-
-export function setAdminToken(token: string | null): void {
-  inMemoryAdminToken = token;
-  if (token) {
-    dynamicTokenResolver = null;
-  }
-}
 
 export function setAdminTokenResolver(
   resolver: (() => Promise<string | null>) | null
 ): void {
   dynamicTokenResolver = resolver;
-}
-
-export function getAdminToken(): string | null {
-  return inMemoryAdminToken;
 }
 
 export function formatPhp(centavos: number): string {
@@ -88,13 +76,17 @@ async function requestJson<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  const resolvedToken =
-    inMemoryAdminToken ||
-    (dynamicTokenResolver ? await dynamicTokenResolver() : null);
+  const resolvedToken = dynamicTokenResolver
+    ? await dynamicTokenResolver()
+    : null;
   if (resolvedToken) {
     headers.set('Authorization', `Bearer ${resolvedToken}`);
   }
-  if (options.body && !headers.has('Content-Type')) {
+  if (
+    options.body &&
+    !(options.body instanceof FormData) &&
+    !headers.has('Content-Type')
+  ) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -127,9 +119,6 @@ async function requestJson<T>(
   };
 
   if (!response.ok) {
-    if (response.status === 401) {
-      inMemoryAdminToken = null;
-    }
     throw new AdminApiError(
       payload.error || `Request failed (${response.status})`,
       response.status,
@@ -145,33 +134,11 @@ export const adminApi = {
     return requestJson<AdminAuthStatus>('/api/admin/auth/status');
   },
 
-  claimAdminPasscode(
-    passcode: string
-  ): Promise<{ token: string; expiresAt: string }> {
-    return requestJson<{ token: string; expiresAt: string }>(
-      '/api/admin/auth/claim',
-      {
-        method: 'POST',
-        body: JSON.stringify({ passcode }),
-      }
-    );
-  },
-
   claimClerkOwner(): Promise<{ role: AdminUserRole }> {
     return requestJson<{ role: AdminUserRole }>(
       '/api/admin/auth/claim-clerk',
       {
         method: 'POST',
-      }
-    );
-  },
-
-  login(passcode: string): Promise<{ token: string; expiresAt: string }> {
-    return requestJson<{ token: string; expiresAt: string }>(
-      '/api/admin/auth/login',
-      {
-        method: 'POST',
-        body: JSON.stringify({ passcode }),
       }
     );
   },
@@ -292,6 +259,20 @@ export const adminApi = {
   deleteProduct(id: string): Promise<{ deletedId: string }> {
     return requestJson<{ deletedId: string }>(`/api/admin/products/${id}`, {
       method: 'DELETE',
+    });
+  },
+
+  uploadProductImage(file: File): Promise<{
+    url: string;
+    key: string;
+    sizeBytes: number;
+    contentType: string;
+  }> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    return requestJson('/api/admin/uploads', {
+      method: 'POST',
+      body: formData,
     });
   },
 

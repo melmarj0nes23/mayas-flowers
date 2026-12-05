@@ -2,7 +2,6 @@ import { writeAuditLog } from '../../../lib/audit';
 import {
   extractBearerToken,
   getEnvClerkAdminEmails,
-  hasEnvPasscode,
 } from '../../../lib/auth';
 import { fetchClerkUserProfile, verifyClerkSessionToken } from '../../../lib/clerk';
 import {
@@ -28,26 +27,21 @@ export const onRequestPost: PagesFunction = async (context) => {
     );
   }
 
-  if (hasEnvPasscode(context.env) || getEnvClerkAdminEmails(context.env).size > 0) {
+  if (getEnvClerkAdminEmails(context.env).size > 0) {
     return jsonError(
-      'An administrator is already configured via environment variables.',
+      'An administrator is already configured via CLERK_ADMIN_EMAILS.',
       409,
       'ALREADY_CONFIGURED'
     );
   }
 
-  const [existingCreds, existingRoleAdmins] = await Promise.all([
-    db
-      .prepare('SELECT COUNT(*) AS count FROM admin_credentials')
-      .first<{ count: number }>(),
-    db
-      .prepare(
-        "SELECT COUNT(*) AS count FROM user_roles WHERE role IN ('super_admin', 'admin')"
-      )
-      .first<{ count: number }>(),
-  ]);
+  const existingRoleAdmins = await db
+    .prepare(
+      "SELECT COUNT(*) AS count FROM user_roles WHERE role IN ('super_admin', 'admin')"
+    )
+    .first<{ count: number }>();
 
-  if ((existingCreds?.count ?? 0) > 0 || (existingRoleAdmins?.count ?? 0) > 0) {
+  if ((existingRoleAdmins?.count ?? 0) > 0) {
     return jsonError(
       'Studio owner access has already been claimed. Sign in as an existing admin to promote additional users.',
       409,

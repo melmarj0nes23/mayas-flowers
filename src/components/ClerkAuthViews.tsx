@@ -2,14 +2,23 @@ import { SignIn, SignUp, UserButton } from '@clerk/react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, LogOut, Save, ShoppingBag } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
+import { BRAND_STORY_MEDIA, HERO_MEDIA } from '../data/sampleStorefrontData';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
 import type { AdminCustomer, AdminOrder } from '../types/admin';
 import type { BranchId, BranchInfo, StorefrontRoute } from '../types/storefront';
+import { EditorialImage } from './EditorialImage';
 
 interface ClerkAuthPageViewProps {
   mode: 'sign-in' | 'sign-up';
   onNavigate: (route: StorefrontRoute) => void;
 }
+
+const EMBEDDED_CLERK_ELEMENTS = {
+  rootBox: 'w-full',
+  cardBox: 'w-full shadow-none border-0 rounded-none bg-transparent',
+  card: 'w-full shadow-none border-0 rounded-none bg-transparent p-0',
+  footer: 'bg-transparent border-t border-[#E9DED3] pt-4 mt-4',
+};
 
 export function ClerkAuthPageView({
   mode,
@@ -23,10 +32,15 @@ export function ClerkAuthPageView({
     }
   }, [isSignedIn, onNavigate]);
 
+  const isSignUp = mode === 'sign-up';
+  const alternateRoute: StorefrontRoute = isSignUp ? 'sign-in' : 'sign-up';
+  const editorialMedia = isSignUp ? BRAND_STORY_MEDIA : HERO_MEDIA;
+
   return (
-    <section className="bg-[#F7F4EF] py-14 sm:py-20 min-h-[72vh]">
+    <section className="bg-[#F7F4EF] py-10 sm:py-14 lg:py-20 min-h-[78vh]">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="mb-8">
+        {/* Quiet Editorial Top Bar */}
+        <div className="border-b border-[#E9DED3] pb-5 mb-10 lg:mb-14 flex flex-wrap items-center justify-between gap-4">
           <a
             href={ROUTE_REGISTRY.home.path}
             onClick={(e) => {
@@ -35,66 +49,160 @@ export function ClerkAuthPageView({
                 onNavigate('home');
               }
             }}
-            className="inline-flex items-center gap-2 text-[14px] text-[#493D36]/75 hover:text-[#493D36] transition-colors"
+            className="inline-flex items-center gap-2 text-[14px] text-[#493D36]/75 hover:text-[#493D36] transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
             <span>Back to Storefront</span>
           </a>
+
+          <div className="flex items-center gap-3 text-[13px] text-[#493D36]/75">
+            <span>
+              {isSignUp ? 'Already have a client account?' : "New to Maya's Flower Shop?"}
+            </span>
+            <a
+              href={ROUTE_REGISTRY[alternateRoute].path}
+              onClick={(e) => {
+                if (shouldInterceptNavClick(e)) {
+                  e.preventDefault();
+                  onNavigate(alternateRoute);
+                }
+              }}
+              className="text-[#493D36] font-medium uppercase tracking-[0.14em] text-[12px] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap shrink-0"
+            >
+              {isSignUp ? 'Sign In' : 'Create Account'}
+            </a>
+          </div>
         </div>
 
-        <div className="max-w-lg mx-auto">
-          <div className="text-center mb-8">
-            <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-2">
-              Maya&apos;s Client Studio
-            </p>
-            <h1 className="font-serif text-[38px] sm:text-[44px] font-normal leading-[1.12] text-[#493D36]">
-              {mode === 'sign-up' ? 'Create Your Account' : 'Welcome Back'}
-            </h1>
-            <p className="text-[15px] leading-[1.7] text-[#493D36]/75 mt-2">
-              {mode === 'sign-up'
-                ? 'Save your preferred Batangas studio branch, recipient details, and view your floral orders.'
-                : 'Sign in to manage your Batangas branch preferences and floral order history.'}
-            </p>
+        {/* Two-Column Editorial Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
+          {/* Left Column: Atelier Brand Narrative & Studio Photography */}
+          <div className="lg:col-span-6 flex flex-col justify-between gap-8">
+            <div className="space-y-6">
+              <div>
+                <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
+                  Maya&apos;s Client Studio
+                </p>
+                <h1 className="font-serif text-[40px] sm:text-[48px] lg:text-[54px] font-normal leading-[1.08] text-[#493D36] mb-4">
+                  {isSignUp
+                    ? 'Join Our Batangas Floral Studio.'
+                    : "Welcome Back to Maya's."}
+                </h1>
+                <p className="text-[15px] sm:text-[16px] leading-[1.75] text-[#493D36]/80 max-w-xl">
+                  {isSignUp
+                    ? 'Create your client profile to save your preferred Calaca or Lemery studio, keep recipient details ready, and follow every bouquet from our studio worktable to their door.'
+                    : 'Sign in to revisit your saved Batangas studio branch, recipient delivery notes, and seasonal arrangement order history.'}
+                </p>
+              </div>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#E9DED3]">
+                <div>
+                  <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
+                    Studio Branches
+                  </dt>
+                  <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
+                    Calaca &amp; Lemery, Batangas
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
+                    Recipient Book
+                  </dt>
+                  <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
+                    Saved delivery &amp; card preferences
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] tracking-[0.18em] uppercase text-[#777C68] mb-1">
+                    Order Tracking
+                  </dt>
+                  <dd className="text-[14px] leading-[1.55] text-[#493D36]/85">
+                    Live studio arrangement updates
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <figure className="space-y-2.5">
+              <div className="aspect-[16/10] overflow-hidden border border-[#E9DED3] bg-[#E9DED3]">
+                <EditorialImage
+                  src={editorialMedia.imageSrc}
+                  alt={editorialMedia.imageAlt}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <figcaption className="text-[12px] text-[#6A5E56] flex flex-wrap items-center gap-2">
+                <span>Calaca Studio</span>
+                <span aria-hidden="true">·</span>
+                <span>Lemery Studio</span>
+                <span aria-hidden="true">·</span>
+                <span>Hand-Tied Daily, 8:00 AM – 7:00 PM</span>
+              </figcaption>
+            </figure>
           </div>
 
-          {clerkLoading ? (
-            <div className="bg-white border border-[#E9DED3] p-10 space-y-4">
-              <div className="h-6 w-1/2 bg-[#E9DED3]/60 animate-pulse mx-auto" />
-              <div className="h-11 bg-[#F7F4EF] animate-pulse" />
-              <div className="h-11 bg-[#F7F4EF] animate-pulse" />
-              <div className="h-11 bg-[#E9DED3]/60 animate-pulse" />
-            </div>
-          ) : !clerkEnabled ? (
-            <div className="bg-white border border-[#E9DED3] p-8 text-center space-y-4">
-              <p className="font-serif text-2xl text-[#493D36]">
-                Clerk Sign-In Pending Public Key
-              </p>
-              <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
-                Add <code className="text-[#493D36]">VITE_CLERK_PUBLISHABLE_KEY</code>{' '}
-                (or <code className="text-[#493D36]">CLERK_PUBLISHABLE_KEY</code>) to
-                your Cloudflare Pages environment variables and redeploy to activate
-                Clerk account creation.
-              </p>
-            </div>
-          ) : (
-            <div className="flex justify-center">
-              {mode === 'sign-up' ? (
-                <SignUp
-                  routing="path"
-                  path="/sign-up"
-                  signInUrl="/sign-in"
-                  forceRedirectUrl="/account"
-                />
+          {/* Right Column: Architectural Clerk Auth Frame */}
+          <div className="lg:col-span-6 flex">
+            <div className="w-full bg-[#FFFFFF] border border-[#E9DED3] p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+              {clerkLoading ? (
+                <div className="w-full max-w-[420px] mx-auto space-y-4 py-6">
+                  <div className="h-7 w-1/2 bg-[#E9DED3]/60 animate-pulse" />
+                  <div className="h-4 w-3/4 bg-[#E9DED3]/40 animate-pulse" />
+                  <div className="h-11 bg-[#F7F4EF] animate-pulse mt-4" />
+                  <div className="h-11 bg-[#F7F4EF] animate-pulse" />
+                  <div className="h-11 bg-[#E9DED3]/60 animate-pulse" />
+                </div>
+              ) : !clerkEnabled ? (
+                <div className="w-full max-w-[420px] mx-auto py-6 space-y-4">
+                  <p className="text-[11px] tracking-[0.2em] uppercase text-[#777C68]">
+                    Authentication Pending
+                  </p>
+                  <h2 className="font-serif text-[30px] font-normal text-[#493D36] leading-tight">
+                    Clerk Public Key Required
+                  </h2>
+                  <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
+                    Configure{' '}
+                    <code className="text-[#493D36]">
+                      VITE_CLERK_PUBLISHABLE_KEY
+                    </code>{' '}
+                    in Cloudflare Pages environment variables and redeploy to
+                    activate client registration.
+                  </p>
+                </div>
               ) : (
-                <SignIn
-                  routing="path"
-                  path="/sign-in"
-                  signUpUrl="/sign-up"
-                  forceRedirectUrl="/account"
-                />
+                <div className="w-full max-w-[420px] mx-auto">
+                  <div className="pb-5 mb-6 border-b border-[#E9DED3]">
+                    <p className="text-[11px] tracking-[0.2em] uppercase text-[#777C68] mb-1">
+                      {isSignUp ? 'Client Registration' : 'Member Access'}
+                    </p>
+                    <p className="text-[14px] text-[#493D36]/75">
+                      {isSignUp
+                        ? 'Create your account below using Google or your email address.'
+                        : 'Sign in below to access your Batangas client studio.'}
+                    </p>
+                  </div>
+
+                  {isSignUp ? (
+                    <SignUp
+                      routing="path"
+                      path="/sign-up"
+                      signInUrl="/sign-in"
+                      forceRedirectUrl="/account"
+                      appearance={{ elements: EMBEDDED_CLERK_ELEMENTS }}
+                    />
+                  ) : (
+                    <SignIn
+                      routing="path"
+                      path="/sign-in"
+                      signUpUrl="/sign-up"
+                      forceRedirectUrl="/account"
+                      appearance={{ elements: EMBEDDED_CLERK_ELEMENTS }}
+                    />
+                  )}
+                </div>
               )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

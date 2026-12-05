@@ -1,10 +1,22 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from 'react';
+import {
+  CheckCircle2,
   Flower2,
+  ImagePlus,
+  Loader2,
   Pencil,
   Plus,
   Power,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import type { AdminProduct } from '../../types/admin';
@@ -15,6 +27,13 @@ import {
   parsePesoInputToCentavos,
 } from '../api/adminClient';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
+import {
+  formatKb,
+  optimizeImageForR2,
+} from '../utils/imageOptimizer';
+
+const DEFAULT_PRODUCT_IMAGE =
+  '/src/assets/images/product_maya_classic_1796464755430.jpg';
 
 const OCCASION_OPTIONS = [
   { id: 'birthday', label: 'Birthday' },
@@ -39,9 +58,7 @@ export function ProductsPage() {
   const [shortDescription, setShortDescription] = useState('');
   const [fullDescription, setFullDescription] = useState('');
   const [pricePesos, setPricePesos] = useState('');
-  const [imageUrl, setImageUrl] = useState(
-    '/assets/images/best-seller-maya-classic.jpg'
-  );
+  const [imageUrl, setImageUrl] = useState(DEFAULT_PRODUCT_IMAGE);
   const [occasions, setOccasions] = useState<string[]>(['birthday']);
   const [availableBranches, setAvailableBranches] = useState<BranchId[]>([
     'calaca',
@@ -52,6 +69,15 @@ export function ProductsPage() {
   const [dimensionsNote, setDimensionsNote] = useState('');
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [isActive, setIsActive] = useState(true);
+
+  // R2 Upload state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadStage, setUploadStage] = useState<
+    'idle' | 'optimizing' | 'uploading'
+  >('idle');
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [dragActive, setDragActive] = useState(false);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -70,13 +96,23 @@ export function ProductsPage() {
     loadProducts();
   }, [loadProducts]);
 
+  const resetUploadFeedback = () => {
+    setUploadStage('idle');
+    setUploadNotice(null);
+    setUploadError(null);
+    setDragActive(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const openAddModal = () => {
     setEditingId(null);
     setName('');
     setShortDescription('');
     setFullDescription('');
     setPricePesos('2850');
-    setImageUrl('/assets/images/best-seller-maya-classic.jpg');
+    setImageUrl(DEFAULT_PRODUCT_IMAGE);
     setOccasions(['birthday']);
     setAvailableBranches(['calaca', 'lemery']);
     setStemsNote('');
@@ -85,6 +121,7 @@ export function ProductsPage() {
     setIsBestSeller(false);
     setIsActive(true);
     setFormError(null);
+    resetUploadFeedback();
     setModalOpen(true);
   };
 
@@ -103,7 +140,53 @@ export function ProductsPage() {
     setIsBestSeller(product.isBestSeller);
     setIsActive(product.isActive);
     setFormError(null);
+    resetUploadFeedback();
     setModalOpen(true);
+  };
+
+  const processAndUploadFile = async (selectedFile: File) => {
+    setUploadError(null);
+    setUploadNotice(null);
+    setUploadStage('optimizing');
+
+    try {
+      const optimized = await optimizeImageForR2(selectedFile);
+      setUploadStage('uploading');
+
+      const uploaded = await adminApi.uploadProductImage(optimized.file);
+      setImageUrl(uploaded.url);
+      setUploadNotice(
+        `Optimized ${formatKb(optimized.originalBytes)} → ${formatKb(uploaded.sizeBytes)} (${optimized.width}×${optimized.height}) · Saved to R2 CDN`
+      );
+    } catch (err) {
+      setUploadError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to optimize and upload image.'
+      );
+    } finally {
+      setUploadStage('idle');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      void processAndUploadFile(file);
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragActive(false);
+    if (uploadStage !== 'idle') return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void processAndUploadFile(file);
+    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -414,16 +497,102 @@ export function ProductsPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                  Image Path or URL
+              <div className="space-y-3">
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56]">
+                  Arrangement Photo (Cloudflare R2 · Max 250 KB)
                 </label>
-                <input
-                  type="text"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                />
+
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={handleDrop}
+                  className={`border border-dashed p-4 transition-colors ${
+                    dragActive
+                      ? 'border-[#493D36] bg-[#EFE9E0]'
+                      : 'border-[#D7C7B8] bg-[#F7F4EF]/70'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div className="w-20 h-24 bg-[#EFE9E0] border border-[#E9DED3] shrink-0 overflow-hidden flex items-center justify-center">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={name || 'Arrangement preview'}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImagePlus className="w-6 h-6 text-[#9B8D84]" />
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileInputChange}
+                        className="sr-only"
+                        aria-label="Upload arrangement photo"
+                      />
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          disabled={uploadStage !== 'idle'}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#493D36] text-white text-xs font-medium tracking-wide hover:bg-[#3A302A] disabled:opacity-60"
+                        >
+                          {uploadStage !== 'idle' ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {uploadStage === 'optimizing'
+                              ? 'Optimizing under 250 KB...'
+                              : uploadStage === 'uploading'
+                                ? 'Uploading to R2...'
+                                : 'Upload Photo'}
+                          </span>
+                        </button>
+                        <span className="text-xs text-[#6A5E56]">
+                          iPhone Camera, Photo Library, or drag & drop
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] text-[#7D7068] leading-relaxed">
+                        Photos are automatically resized, orientation-corrected, and compressed under 250 KB without quality loss before upload to cdn.mayas-flowers.cc.
+                      </p>
+
+                      {uploadNotice && (
+                        <p className="text-xs text-[#493D36] flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#777C68] shrink-0" />
+                          <span>{uploadNotice}</span>
+                        </p>
+                      )}
+
+                      {uploadError && (
+                        <p className="text-xs text-[#8F4A43]">{uploadError}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#7D7068] mb-1">
+                    Image CDN URL / Path
+                  </label>
+                  <input
+                    type="text"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://cdn.mayas-flowers.cc/products/..."
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-xs text-[#493D36]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -528,7 +697,7 @@ export function ProductsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || uploadStage !== 'idle'}
                   className="px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Arrangement'}

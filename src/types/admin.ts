@@ -200,7 +200,6 @@ export interface AdminSettingsResponse {
   branches: AdminBranchSetting[];
   integrations: {
     d1Configured: boolean;
-    adminPasscodeEnvConfigured: boolean;
     clerkConfigured: boolean;
     resendConfigured: boolean;
     r2Configured: boolean;
@@ -237,12 +236,10 @@ export interface AdminRolesResponse {
 export interface AdminAuthStatus {
   authenticated: boolean;
   d1Available: boolean;
-  needsInitialClaim: boolean;
   canClaimClerkOwner?: boolean;
-  envPasscodeConfigured: boolean;
   currentRole?: StudioRole;
   currentEmail?: string;
-  authMethod?: 'passcode' | 'clerk';
+  authMethod?: 'clerk';
   integrations: {
     d1Configured: boolean;
     clerkConfigured: boolean;

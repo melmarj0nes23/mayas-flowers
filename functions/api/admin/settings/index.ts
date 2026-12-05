@@ -37,13 +37,9 @@ async function loadSettingsResponse(
     branches: (branchesRes.results ?? []).map(mapBranchRow),
     integrations: {
       d1Configured: true,
-      adminPasscodeEnvConfigured: Boolean(
-        context.env.ADMIN_PASSCODE &&
-          context.env.ADMIN_PASSCODE.trim().length >= 8
-      ),
       clerkConfigured: Boolean(context.env.CLERK_SECRET_KEY),
       resendConfigured: Boolean(context.env.RESEND_API_KEY),
-      r2Configured: Boolean(context.env.PRIVATE_DOCS_R2),
+      r2Configured: Boolean(context.env.R2_BUCKET),
     },
   };
 }

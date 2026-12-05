@@ -148,7 +148,7 @@ export function AdminLayout({
             <p className="text-[10px] uppercase tracking-[0.16em] text-[#777C68]">
               {formatRoleTitle(currentRole)}
             </p>
-            {currentEmail && currentEmail !== 'studio-passcode' && (
+            {currentEmail && (
               <p className="text-xs text-[#493D36] truncate mt-0.5">
                 {currentEmail}
               </p>

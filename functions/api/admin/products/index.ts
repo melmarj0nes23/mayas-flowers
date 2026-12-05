@@ -86,7 +86,7 @@ export const onRequestPost: PagesFunction = async (context) => {
 
   const imageUrl =
     cleanString(body.imageUrl, 500) ||
-    '/assets/images/best-seller-maya-classic.jpg';
+    '/src/assets/images/product_maya_classic_1796464755430.jpg';
   const imageAlt = cleanString(body.imageAlt, 200) || name;
 
   const occasions = Array.isArray(body.occasions)

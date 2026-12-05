@@ -341,9 +341,9 @@ export function SettingsPage() {
               note: 'mayas-flowers-db active',
             },
             {
-              label: 'Clerk Auth (Future)',
+              label: 'Clerk Auth & RBAC',
               configured: Boolean(settings?.integrations.clerkConfigured),
-              note: 'Optional CLERK_SECRET_KEY',
+              note: 'CLERK_SECRET_KEY active',
             },
             {
               label: 'Resend Email (Future)',
@@ -351,9 +351,9 @@ export function SettingsPage() {
               note: 'Optional RESEND_API_KEY',
             },
             {
-              label: 'Cloudflare R2 (Future)',
+              label: 'Cloudflare R2 (R2_BUCKET)',
               configured: Boolean(settings?.integrations.r2Configured),
-              note: 'Optional PRIVATE_DOCS_R2',
+              note: 'cdn.mayas-flowers.cc media',
             },
           ].map((item) => (
             <div

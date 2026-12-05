@@ -1,18 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import {
   ArrowLeft,
-  KeyRound,
-  LockKeyhole,
+  LogIn,
+  LogOut,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import { useAppAuth } from '../../auth/ClerkAuthContext';
 import type { AdminAuthStatus } from '../../types/admin';
-import {
-  adminApi,
-  setAdminToken,
-  setAdminTokenResolver,
-} from '../api/adminClient';
+import { adminApi, setAdminTokenResolver } from '../api/adminClient';
 
 interface AdminAuthGateProps {
   authStatus: AdminAuthStatus | null;
@@ -31,13 +27,11 @@ export function AdminAuthGate({
   onAuthenticated,
   onExitToStorefront,
 }: AdminAuthGateProps) {
-  const { isSignedIn, user, getToken } = useAppAuth();
-  const [passcode, setPasscode] = useState('');
-  const [confirmPasscode, setConfirmPasscode] = useState('');
+  const { clerkEnabled, isSignedIn, user, getToken, openSignIn, signOut } =
+    useAppAuth();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const isClaimFlow = Boolean(authStatus?.needsInitialClaim);
   const canClaimWithClerk = Boolean(
     authStatus?.canClaimClerkOwner && isSignedIn && user
   );
@@ -61,7 +55,7 @@ export function AdminAuthGate({
     }
   };
 
-  const handleClerkAdminSignIn = async () => {
+  const handleClerkAdminVerify = async () => {
     setErrorMessage(null);
     setSubmitting(true);
     try {
@@ -72,7 +66,7 @@ export function AdminAuthGate({
       } else {
         setAdminTokenResolver(null);
         setErrorMessage(
-          `Your Clerk account (${user?.email ?? 'signed-in user'}) does not have an Admin or Staff role yet. Sign in with the studio passcode and promote this email under Team & Roles, or add it to CLERK_ADMIN_EMAILS in Cloudflare Pages.`
+          `Your Clerk account (${user?.email ?? 'signed-in user'}) does not have an Admin or Staff role yet. Ask a Super Admin to assign this email under Team & Roles, or add it to CLERK_ADMIN_EMAILS in Cloudflare Pages.`
         );
       }
     } catch (err) {
@@ -87,35 +81,11 @@ export function AdminAuthGate({
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleSwitchAccount = async () => {
     setErrorMessage(null);
-
-    if (passcode.trim().length < 8) {
-      setErrorMessage('Passcode must be at least 8 characters long.');
-      return;
-    }
-    if (isClaimFlow && passcode !== confirmPasscode) {
-      setErrorMessage('Passcodes do not match.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const result = isClaimFlow
-        ? await adminApi.claimAdminPasscode(passcode)
-        : await adminApi.login(passcode);
-      setAdminToken(result.token);
-      setPasscode('');
-      setConfirmPasscode('');
-      onAuthenticated();
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to sign in.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    setAdminTokenResolver(null);
+    await signOut();
+    onRetryStatus();
   };
 
   return (
@@ -175,118 +145,136 @@ export function AdminAuthGate({
                 Retry Connection
               </button>
             </div>
-          ) : (
-            <div className="space-y-6">
-              {canClaimWithClerk && (
-                <div className="p-4 bg-[#F7F4EF] border border-[#777C68]/40 space-y-3">
-                  <div className="flex items-center gap-2 text-[#493D36]">
-                    <ShieldCheck className="w-4 h-4 text-[#777C68]" />
-                    <p className="text-xs uppercase tracking-[0.16em] font-medium text-[#777C68]">
-                      First-Time Owner Setup
-                    </p>
-                  </div>
-                  <p className="text-sm text-[#493D36] leading-relaxed">
-                    No studio administrator has been assigned yet. Claim primary{' '}
-                    <span className="font-medium">Super Admin</span> access with
-                    your signed-in Clerk account ({user?.email}).
+          ) : !clerkEnabled || !authStatus.integrations.clerkConfigured ? (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 p-4 bg-[#F7F4EF] border border-[#E9DED3]">
+                <ShieldAlert className="w-5 h-5 text-[#8F4A43] shrink-0 mt-0.5" />
+                <div className="text-sm leading-relaxed text-[#493D36]">
+                  <p className="font-medium mb-1">
+                    Clerk Authentication Required
                   </p>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleClerkOwnerClaim}
-                    className="w-full py-2.5 bg-[#777C68] text-white text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#646957] transition-colors disabled:opacity-60"
-                  >
-                    {submitting
-                      ? 'Activating Owner Access...'
-                      : `Claim Super Admin (${user?.email})`}
-                  </button>
+                  <p className="text-[#6A5E56]">
+                    Studio Admin requires both{' '}
+                    <code className="text-[#493D36]">
+                      VITE_CLERK_PUBLISHABLE_KEY
+                    </code>{' '}
+                    and{' '}
+                    <code className="text-[#493D36]">CLERK_SECRET_KEY</code> to
+                    be configured on Cloudflare Pages.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onRetryStatus}
+                className="w-full py-3 bg-[#493D36] text-white text-sm font-medium tracking-wide hover:bg-[#3A302A] transition-colors"
+              >
+                Retry Connection
+              </button>
+            </div>
+          ) : !isSignedIn || !user ? (
+            <div className="space-y-5">
+              <div>
+                <h2 className="font-serif text-2xl text-[#493D36] mb-2">
+                  Studio Admin Sign In
+                </h2>
+                <p className="text-sm text-[#6A5E56] leading-relaxed">
+                  Sign in with an authorized Clerk account to manage orders,
+                  catalog, payments, and team roles.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openSignIn('/admin')}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 bg-[#493D36] text-white text-sm font-medium tracking-wide hover:bg-[#3A302A] transition-colors"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Sign In with Clerk</span>
+              </button>
+            </div>
+          ) : canClaimWithClerk ? (
+            <div className="space-y-5">
+              <div className="p-4 bg-[#F7F4EF] border border-[#777C68]/40 space-y-3">
+                <div className="flex items-center gap-2 text-[#493D36]">
+                  <ShieldCheck className="w-4 h-4 text-[#777C68]" />
+                  <p className="text-xs uppercase tracking-[0.16em] font-medium text-[#777C68]">
+                    First-Time Owner Setup
+                  </p>
+                </div>
+                <p className="text-sm text-[#493D36] leading-relaxed">
+                  No studio administrator has been assigned yet. Claim primary{' '}
+                  <span className="font-medium">Super Admin</span> access with
+                  your Clerk account ({user.email}).
+                </p>
+              </div>
+
+              {errorMessage && (
+                <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+                  {errorMessage}
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    {isClaimFlow ? (
-                      <KeyRound className="w-4 h-4 text-[#777C68]" />
-                    ) : (
-                      <LockKeyhole className="w-4 h-4 text-[#777C68]" />
-                    )}
-                    <h2 className="font-serif text-2xl text-[#493D36]">
-                      {isClaimFlow
-                        ? 'Initialize Studio Passcode'
-                        : 'Admin Sign In'}
-                    </h2>
-                  </div>
-                  <p className="text-sm text-[#6A5E56] leading-relaxed">
-                    {isClaimFlow
-                      ? 'Or set a primary studio admin passcode (minimum 8 characters) to secure your D1 dashboard.'
-                      : 'Sign in with your Clerk admin account or studio passcode to manage orders, catalog, payments, and team roles.'}
-                  </p>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleClerkOwnerClaim}
+                className="w-full py-3 bg-[#777C68] text-white text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#646957] transition-colors disabled:opacity-60"
+              >
+                {submitting
+                  ? 'Activating Owner Access...'
+                  : `Claim Super Admin (${user.email})`}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSwitchAccount}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 border border-[#E9DED3] text-xs uppercase tracking-[0.12em] text-[#6A5E56] hover:text-[#493D36] hover:border-[#493D36] transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Switch Clerk Account</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <div>
+                <h2 className="font-serif text-2xl text-[#493D36] mb-2">
+                  Admin Role Required
+                </h2>
+                <p className="text-sm text-[#6A5E56] leading-relaxed">
+                  Signed in as{' '}
+                  <span className="font-medium text-[#493D36]">
+                    {user.email}
+                  </span>
+                  . Studio Admin access is restricted to accounts assigned an
+                  Admin or Staff role in Team &amp; Roles (or listed in{' '}
+                  <code className="text-[#493D36]">CLERK_ADMIN_EMAILS</code>).
+                </p>
+              </div>
+
+              {errorMessage && (
+                <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
+                  {errorMessage}
                 </div>
+              )}
 
-                {errorMessage && (
-                  <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] text-sm text-[#8F4A43]">
-                    {errorMessage}
-                  </div>
-                )}
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleClerkAdminVerify}
+                className="w-full py-3 bg-[#493D36] text-white text-sm font-medium tracking-wide hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
+              >
+                {submitting ? 'Verifying Access...' : 'Verify Clerk Access'}
+              </button>
 
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
-                    Studio Passcode
-                  </label>
-                  <input
-                    type="password"
-                    value={passcode}
-                    onChange={(e) => setPasscode(e.target.value)}
-                    placeholder="Minimum 8 characters"
-                    autoComplete={isClaimFlow ? 'new-password' : 'current-password'}
-                    required
-                    className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] text-sm focus:outline-none focus:border-[#777C68]"
-                  />
-                </div>
-
-                {isClaimFlow && (
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.16em] text-[#6A5E56] mb-1.5">
-                      Confirm Passcode
-                    </label>
-                    <input
-                      type="password"
-                      value={confirmPasscode}
-                      onChange={(e) => setConfirmPasscode(e.target.value)}
-                      placeholder="Repeat studio passcode"
-                      autoComplete="new-password"
-                      required
-                      className="w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] text-sm focus:outline-none focus:border-[#777C68]"
-                    />
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 bg-[#493D36] text-white text-sm font-medium tracking-wide hover:bg-[#3A302A] disabled:opacity-60 transition-colors"
-                >
-                  {submitting
-                    ? 'Verifying...'
-                    : isClaimFlow
-                      ? 'Save Passcode & Enter Studio'
-                      : 'Sign In to Studio Admin'}
-                </button>
-
-                {isSignedIn && user && !canClaimWithClerk && (
-                  <div className="pt-3 border-t border-[#E9DED3]">
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={handleClerkAdminSignIn}
-                      className="w-full py-2.5 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-xs uppercase tracking-[0.12em] font-medium hover:border-[#493D36] transition-colors disabled:opacity-60"
-                    >
-                      Use Clerk Account ({user.email})
-                    </button>
-                  </div>
-                )}
-              </form>
+              <button
+                type="button"
+                onClick={handleSwitchAccount}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 border border-[#E9DED3] text-xs uppercase tracking-[0.12em] text-[#6A5E56] hover:text-[#493D36] hover:border-[#493D36] transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out &amp; Switch Account</span>
+              </button>
             </div>
           )}
         </div>

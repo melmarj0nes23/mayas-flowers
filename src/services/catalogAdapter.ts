@@ -1,19 +1,59 @@
 import { BRANCHES, OCCASIONS, SAMPLE_PRODUCTS } from '../data/sampleStorefrontData';
-import type { StorefrontCatalogAdapter } from '../types/storefront';
+import type {
+  BranchInfo,
+  Product,
+  StorefrontCatalogAdapter,
+} from '../types/storefront';
+
+interface CatalogApiResponse {
+  branches?: BranchInfo[];
+  products?: Product[];
+}
+
+let inFlightCatalogRequest: Promise<CatalogApiResponse | null> | null = null;
+
+function fetchLiveCatalog(): Promise<CatalogApiResponse | null> {
+  if (inFlightCatalogRequest) return inFlightCatalogRequest;
+
+  inFlightCatalogRequest = (async () => {
+    try {
+      const response = await fetch('/api/catalog', {
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) return null;
+      const contentType = response.headers.get('Content-Type') ?? '';
+      if (!contentType.toLowerCase().includes('application/json')) return null;
+      return (await response.json()) as CatalogApiResponse;
+    } catch {
+      return null;
+    } finally {
+      inFlightCatalogRequest = null;
+    }
+  })();
+
+  return inFlightCatalogRequest;
+}
 
 /**
- * Phase 1 sample data adapter.
- * Future phases can replace this implementation with Cloudflare Pages Functions
- * fetching from Cloudflare D1 and resolving media URLs from Cloudflare R2.
+ * Storefront catalog adapter backed by Cloudflare D1 (/api/catalog) and Cloudflare R2 media,
+ * with automatic fallback to Phase 1 sample data when Functions/D1 are offline.
  */
 export const sampleCatalogAdapter: StorefrontCatalogAdapter = {
   async getBranches() {
+    const live = await fetchLiveCatalog();
+    if (live?.branches && live.branches.length > 0) {
+      return live.branches;
+    }
     return BRANCHES;
   },
   async getOccasions() {
     return OCCASIONS;
   },
   async getProducts() {
+    const live = await fetchLiveCatalog();
+    if (live?.products && live.products.length > 0) {
+      return live.products;
+    }
     return SAMPLE_PRODUCTS;
   },
 };
