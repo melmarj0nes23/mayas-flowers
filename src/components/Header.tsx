@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, MapPin, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
@@ -65,7 +65,7 @@ export function Header({
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mobileMenuOpen) return;
     restoreScrollOnCloseRef.current = true;
 
@@ -92,6 +92,9 @@ export function Header({
     body.style.width = '100%';
 
     return () => {
+      const prevScrollBehavior = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+
       html.style.overflow = prevHtmlOverflow;
       html.style.overscrollBehavior = prevHtmlOverscroll;
       body.style.overflow = prevBodyOverflow;
@@ -102,8 +105,16 @@ export function Header({
       body.style.width = prevBodyWidth;
 
       if (restoreScrollOnCloseRef.current) {
-        window.scrollTo(0, scrollY);
+        window.scrollTo({
+          top: scrollY,
+          left: 0,
+          behavior: 'instant' as ScrollBehavior,
+        });
       }
+
+      requestAnimationFrame(() => {
+        html.style.scrollBehavior = prevScrollBehavior;
+      });
     };
   }, [mobileMenuOpen]);
 
