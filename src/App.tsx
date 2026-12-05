@@ -22,17 +22,15 @@ import {
   CustomerAccountView,
 } from './components/ClerkAuthViews';
 import { TrackOrderPage } from './components/TrackOrderPage';
-import {
-  BRANCHES,
-  DEFAULT_LANDING_CONTENT,
-  OCCASIONS,
-  SAMPLE_PRODUCTS,
-} from './data/sampleStorefrontData';
+import { BRANCHES } from './data/sampleStorefrontData';
 import {
   buildRoutePath,
   resolveLocation,
 } from './routing/routes';
-import { sampleCatalogAdapter } from './services/catalogAdapter';
+import {
+  loadCatalogSnapshot,
+  readInitialCatalogSnapshot,
+} from './services/catalogAdapter';
 import { syncClientSeo } from './utils/seo';
 import { AdminDashboard } from './admin/AdminDashboard';
 import type { AdminSection } from './types/admin';
@@ -137,13 +135,30 @@ export default function App() {
     window.location.search
   );
 
-  const [branches, setBranches] = useState<BranchInfo[]>(BRANCHES);
-  const [occasions, setOccasions] = useState<OccasionCategory[]>(OCCASIONS);
-  const [products, setProducts] = useState<Product[]>(SAMPLE_PRODUCTS);
-  const [landingContent, setLandingContent] = useState<LandingContentSettings>(
-    DEFAULT_LANDING_CONTENT
+  const initialCatalogRef = useRef<ReturnType<typeof readInitialCatalogSnapshot> | undefined>(
+    undefined
   );
-  const [catalogLoaded, setCatalogLoaded] = useState(false);
+  if (initialCatalogRef.current === undefined) {
+    initialCatalogRef.current = readInitialCatalogSnapshot();
+  }
+  const initialCatalog = initialCatalogRef.current;
+
+  const [branches, setBranches] = useState<BranchInfo[]>(
+    initialCatalog?.branches ?? BRANCHES
+  );
+  const [occasions, setOccasions] = useState<OccasionCategory[]>(
+    initialCatalog?.occasions ?? []
+  );
+  const [products, setProducts] = useState<Product[]>(
+    initialCatalog?.products ?? []
+  );
+  const [landingContent, setLandingContent] =
+    useState<LandingContentSettings | null>(
+      initialCatalog?.landingContent ?? null
+    );
+  const [catalogLoaded, setCatalogLoaded] = useState<boolean>(
+    Boolean(initialCatalog)
+  );
 
   const [activeRoute, setActiveRoute] = useState<StorefrontRoute>(
     initialLocation.route
@@ -174,7 +189,9 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [policyDoc, setPolicyDoc] = useState<PolicyDocumentType | null>(null);
   const [bagItems, setBagItems] = useState<BagItem[]>(() =>
-    hydrateBagFromSnapshots(readStoredBagSnapshot(), SAMPLE_PRODUCTS)
+    initialCatalog
+      ? hydrateBagFromSnapshots(readStoredBagSnapshot(), initialCatalog.products)
+      : []
   );
   const [customerPhone, setCustomerPhone] = useState('');
   const [inquiryRefreshKey, setInquiryRefreshKey] = useState(0);
@@ -188,18 +205,18 @@ export default function App() {
   bagItemsRef.current = bagItems;
 
   useEffect(() => {
+    // Skip redundant fetch on initial mount when server middleware already embedded live D1 data
+    if (catalogRefreshKey === 0 && initialCatalogRef.current?.source === 'bootstrap') {
+      return;
+    }
+
     let mounted = true;
-    Promise.all([
-      sampleCatalogAdapter.getBranches(),
-      sampleCatalogAdapter.getOccasions(),
-      sampleCatalogAdapter.getProducts(),
-      sampleCatalogAdapter.getLandingContent(),
-    ]).then(([branchData, occasionData, productData, landingData]) => {
+    loadCatalogSnapshot().then((snapshot) => {
       if (!mounted) return;
-      setBranches(branchData);
-      setOccasions(occasionData);
-      setProducts(productData);
-      setLandingContent(landingData);
+      setBranches(snapshot.branches);
+      setOccasions(snapshot.occasions);
+      setProducts(snapshot.products);
+      setLandingContent(snapshot.landingContent);
       setCatalogLoaded(true);
 
       // Reconcile any locally stored or in-state bag items against live catalog products
@@ -209,7 +226,7 @@ export default function App() {
           : readStoredBagSnapshot();
       if (currentSnapshots.length > 0) {
         skipNextRemoteBagSyncRef.current = true;
-        setBagItems(hydrateBagFromSnapshots(currentSnapshots, productData));
+        setBagItems(hydrateBagFromSnapshots(currentSnapshots, snapshot.products));
       }
     });
     return () => {
@@ -217,10 +234,11 @@ export default function App() {
     };
   }, [catalogRefreshKey]);
 
-  // Always persist bag locally so reloads keep the customer's curated selection
+  // Always persist bag locally once catalog has hydrated so reloads keep the customer's selection
   useEffect(() => {
+    if (!catalogLoaded) return;
     writeStoredBagSnapshot(bagItems);
-  }, [bagItems]);
+  }, [bagItems, catalogLoaded]);
 
   // Hydrate & merge customer profile, preferred branch, and saved bag from D1 when signed in
   useEffect(() => {
@@ -356,6 +374,7 @@ export default function App() {
       : null;
 
   useEffect(() => {
+    if (!catalogLoaded || !landingContent) return;
     syncClientSeo({
       route: activeRoute,
       occasionFilter: selectedOccasionFilter,
@@ -366,6 +385,7 @@ export default function App() {
       landingContent,
     });
   }, [
+    catalogLoaded,
     activeRoute,
     selectedOccasionFilter,
     adminSection,
@@ -584,25 +604,29 @@ export default function App() {
           <>
             {/* SECTION B — HERO */}
             <HeroSection
-              content={landingContent.hero}
+              content={landingContent?.hero ?? null}
+              loading={!catalogLoaded}
               onShopCollection={() => handleNavigate('shop')}
             />
 
             {/* SECTION C — SHOP BY OCCASION */}
             <OccasionsSection
               occasions={occasions}
+              loading={!catalogLoaded}
               onSelectOccasion={handleSelectOccasion}
             />
 
             {/* SECTION D — BEST SELLERS */}
             <BestSellersSection
               products={bestSellers}
+              loading={!catalogLoaded}
               onViewProduct={openProductPreview}
             />
 
             {/* SECTION E — BRAND STORY */}
             <BrandStorySection
-              content={landingContent.ourCraft}
+              content={landingContent?.ourCraft ?? null}
+              loading={!catalogLoaded}
               onAboutClick={() => handleNavigate('about')}
             />
           </>
@@ -612,6 +636,7 @@ export default function App() {
           <ShopCollectionView
             products={products}
             occasions={occasions}
+            loading={!catalogLoaded}
             selectedOccasion={selectedOccasionFilter}
             selectedBranch={selectedBranch}
             onSelectOccasion={handleChangeShopOccasionTab}
@@ -638,13 +663,15 @@ export default function App() {
         {activeRoute === 'occasions' && (
           <OccasionsPageView
             occasions={occasions}
+            loading={!catalogLoaded}
             onExploreOccasion={handleSelectOccasion}
           />
         )}
 
         {activeRoute === 'about' && (
           <AboutUsView
-            ourCraft={landingContent.ourCraft}
+            ourCraft={landingContent?.ourCraft ?? null}
+            loading={!catalogLoaded}
             onShopClick={() => handleNavigate('shop')}
           />
         )}

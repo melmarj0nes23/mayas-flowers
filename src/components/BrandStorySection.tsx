@@ -3,14 +3,41 @@ import type { OurCraftContent } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
 interface BrandStorySectionProps {
-  content?: OurCraftContent;
+  content?: OurCraftContent | null;
+  loading?: boolean;
   onAboutClick: () => void;
 }
 
 export function BrandStorySection({
-  content = DEFAULT_LANDING_CONTENT.ourCraft,
+  content,
+  loading = false,
   onAboutClick,
 }: BrandStorySectionProps) {
+  if (loading || !content) {
+    return (
+      <section
+        id="brand-story-section"
+        aria-label="Loading brand story"
+        className="bg-[#E9DED3]/45 border-t border-[#E9DED3] py-16 sm:py-22 lg:py-28"
+      >
+        <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+            <div className="lg:col-span-7">
+              <div className="aspect-[4/3] w-full bg-[#E9DED3]/80 animate-pulse border border-[#C9AFA3]/35" />
+            </div>
+            <div className="lg:col-span-5 max-w-lg mx-auto sm:mx-0 space-y-4 w-full">
+              <div className="h-3 w-24 bg-[#E9DED3]/80 animate-pulse mx-auto sm:mx-0" />
+              <div className="h-10 w-3/4 bg-[#E9DED3]/80 animate-pulse mx-auto sm:mx-0" />
+              <div className="h-16 w-full bg-[#E9DED3]/65 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const resolvedContent = content ?? DEFAULT_LANDING_CONTENT.ourCraft;
+
   return (
     <section
       id="brand-story-section"
@@ -23,8 +50,8 @@ export function BrandStorySection({
           <div className="lg:col-span-7">
             <div className="aspect-[4/3] w-full overflow-hidden bg-[#E9DED3] border border-[#C9AFA3]/35">
               <EditorialImage
-                src={content.imageSrc}
-                alt={content.imageAlt}
+                src={resolvedContent.imageSrc}
+                alt={resolvedContent.imageAlt}
                 loading="lazy"
                 className="w-full h-full object-cover"
               />

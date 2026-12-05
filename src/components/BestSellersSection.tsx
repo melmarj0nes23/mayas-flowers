@@ -4,12 +4,14 @@ import { EditorialImage } from './EditorialImage';
 
 interface BestSellersSectionProps {
   products: Product[];
+  loading?: boolean;
   onViewProduct: (product: Product) => void;
   heading?: string;
 }
 
 export function BestSellersSection({
   products,
+  loading = false,
   onViewProduct,
   heading = 'Our Best Sellers',
 }: BestSellersSectionProps) {
@@ -34,7 +36,18 @@ export function BestSellersSection({
 
         {/* 2 columns on mobile, 3 on tablet, 4 on desktop with uniform 3px mobile edge & inner seams */}
         <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
-          {products.map((product) => {
+          {loading
+            ? [1, 2, 3, 4].map((slot) => (
+                <div key={slot} aria-hidden="true" className="flex flex-col">
+                  <div className="w-full aspect-square bg-[#E9DED3]/60 animate-pulse mb-2 sm:mb-2.5" />
+                  <div className="px-2 sm:px-1.5 space-y-2">
+                    <div className="h-5 w-3/4 bg-[#E9DED3]/60 animate-pulse" />
+                    <div className="h-3.5 w-full bg-[#E9DED3]/45 animate-pulse" />
+                    <div className="h-4 w-1/3 bg-[#E9DED3]/55 animate-pulse" />
+                  </div>
+                </div>
+              ))
+            : products.map((product) => {
             const hasPrice =
               typeof product.pricePhp === 'number' &&
               Number.isFinite(product.pricePhp) &&

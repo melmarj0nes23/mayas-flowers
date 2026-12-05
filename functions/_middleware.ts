@@ -1,4 +1,8 @@
 import { ensureD1Schema } from './lib/bootstrapSchema';
+import {
+  injectInitialCatalogIntoHtml,
+  loadPublicCatalog,
+} from './lib/catalog';
 import { jsonError, type PagesFunction } from './lib/cloudflare';
 import { injectSeoIntoHtml, renderSeoHeadTags } from './lib/seo';
 
@@ -47,12 +51,31 @@ export const onRequest: PagesFunction = async (context) => {
       contentType.toLowerCase().includes('text/html');
 
     if (shouldInjectSeo) {
-      if (context.env.DB && typeof context.env.DB.prepare === 'function') {
+      const hasDb = Boolean(
+        context.env.DB && typeof context.env.DB.prepare === 'function'
+      );
+      if (hasDb && context.env.DB) {
         await ensureD1Schema(context.env.DB);
       }
-      const html = await response.text();
-      const seoHeadMarkup = await renderSeoHeadTags(requestUrl, context.env.DB);
-      const updatedHtml = injectSeoIntoHtml(html, seoHeadMarkup);
+
+      const normalizedPath = requestUrl.pathname.toLowerCase();
+      const shouldBootstrapCatalog =
+        hasDb &&
+        normalizedPath !== '/admin' &&
+        !normalizedPath.startsWith('/admin/');
+
+      const [html, seoHeadMarkup, initialCatalog] = await Promise.all([
+        response.text(),
+        renderSeoHeadTags(requestUrl, context.env.DB),
+        shouldBootstrapCatalog && context.env.DB
+          ? loadPublicCatalog(context.env.DB).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      let updatedHtml = injectSeoIntoHtml(html, seoHeadMarkup);
+      if (initialCatalog) {
+        updatedHtml = injectInitialCatalogIntoHtml(updatedHtml, initialCatalog);
+      }
       headers.delete('Content-Length');
       return new Response(updatedHtml, {
         status: response.status,

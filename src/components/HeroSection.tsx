@@ -3,14 +3,40 @@ import type { HeroContent } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
 interface HeroSectionProps {
-  content?: HeroContent;
+  content?: HeroContent | null;
+  loading?: boolean;
   onShopCollection: () => void;
 }
 
 export function HeroSection({
-  content = DEFAULT_LANDING_CONTENT.hero,
+  content,
+  loading = false,
   onShopCollection,
 }: HeroSectionProps) {
+  if (loading || !content) {
+    return (
+      <section
+        aria-label="Loading featured seasonal bouquet"
+        className="relative w-full bg-[#F7F4EF] overflow-hidden"
+      >
+        <div className="lg:hidden flex flex-col min-h-[calc(100dvh-69px)]">
+          <div className="flex-1 min-h-[44svh] sm:min-h-[50svh] w-full bg-[#E9DED3]/65 animate-pulse" />
+          <div className="shrink-0 bg-[#F7F4EF] px-4 sm:px-10 py-7 sm:py-12 border-b border-[#E9DED3]/70">
+            <div className="max-w-xl mx-auto sm:mx-0 space-y-4">
+              <div className="h-3 w-36 bg-[#E9DED3]/70 animate-pulse mx-auto sm:mx-0" />
+              <div className="h-10 w-64 sm:w-80 bg-[#E9DED3]/70 animate-pulse mx-auto sm:mx-0" />
+              <div className="h-4 w-56 sm:w-72 bg-[#E9DED3]/60 animate-pulse mx-auto sm:mx-0" />
+              <div className="h-12 w-48 bg-[#E9DED3]/80 animate-pulse mx-auto sm:mx-0" />
+            </div>
+          </div>
+        </div>
+        <div className="hidden lg:flex relative w-full min-h-[max(560px,calc(100dvh-118px))] items-center bg-[#E9DED3]/45 animate-pulse" />
+      </section>
+    );
+  }
+
+  const resolvedContent = content ?? DEFAULT_LANDING_CONTENT.hero;
+
   return (
     <section
       aria-label="Featured seasonal bouquet"
@@ -20,8 +46,8 @@ export function HeroSection({
       <div className="lg:hidden flex flex-col min-h-[calc(100dvh-69px)]">
         <div className="relative flex-1 min-h-[44svh] sm:min-h-[50svh] w-full bg-[#E9DED3] overflow-hidden">
           <EditorialImage
-            src={content.imageSrc}
-            alt={content.imageAlt}
+            src={resolvedContent.imageSrc}
+            alt={resolvedContent.imageAlt}
             className="absolute inset-0 w-full h-full object-cover object-[72%_52%]"
           />
         </div>

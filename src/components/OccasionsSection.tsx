@@ -3,6 +3,7 @@ import { EditorialImage } from './EditorialImage';
 
 interface OccasionsSectionProps {
   occasions: OccasionCategory[];
+  loading?: boolean;
   onSelectOccasion: (occasion: OccasionSlug) => void;
 }
 
@@ -15,6 +16,7 @@ const LANDING_OCCASION_ORDER: readonly OccasionSlug[] = [
 
 export function OccasionsSection({
   occasions,
+  loading = false,
   onSelectOccasion,
 }: OccasionsSectionProps) {
   const orderedLandingOccasions = LANDING_OCCASION_ORDER.map((id) =>
@@ -49,36 +51,44 @@ export function OccasionsSection({
 
         {/* Full-viewport tall editorial grid: 2x2 on mobile/tablet, 4x1 on desktop with uniform 3px mobile edge & inner seams */}
         <div className="px-[3px] sm:px-0 flex-1 grid grid-cols-2 grid-rows-2 lg:grid-cols-4 lg:grid-rows-1 gap-[3px] sm:gap-1.5 lg:gap-1.5">
-          {landingOccasions.map((occasion) => (
-            <button
-              key={occasion.id}
-              type="button"
-              onClick={() => onSelectOccasion(occasion.id)}
-              className="group relative w-full h-full min-h-[210px] sm:min-h-[260px] lg:min-h-[420px] text-left overflow-hidden bg-[#E9DED3] focus-visible:outline-[#493D36]"
-            >
-              <EditorialImage
-                src={occasion.imageSrc}
-                alt={occasion.imageAlt}
-                loading="lazy"
-                className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out ${occasion.cropClassName}`}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#493D36]/75 via-[#493D36]/15 to-transparent transition-opacity duration-300 group-hover:from-[#493D36]/80"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-6 flex items-end justify-between gap-2">
-                <span className="font-serif text-[20px] sm:text-[26px] lg:text-[30px] font-normal text-[#FFFFFF] tracking-[0.01em] leading-tight">
-                  {occasion.title}
-                </span>
-                <span
+          {loading
+            ? [1, 2, 3, 4].map((slot) => (
+                <div
+                  key={slot}
                   aria-hidden="true"
-                  className="hidden sm:inline-block text-[12px] tracking-[0.14em] uppercase text-[#F7F4EF]/90 opacity-0 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0 shrink-0"
+                  className="w-full h-full min-h-[210px] sm:min-h-[260px] lg:min-h-[420px] bg-[#E9DED3]/60 animate-pulse"
+                />
+              ))
+            : landingOccasions.map((occasion) => (
+                <button
+                  key={occasion.id}
+                  type="button"
+                  onClick={() => onSelectOccasion(occasion.id)}
+                  className="group relative w-full h-full min-h-[210px] sm:min-h-[260px] lg:min-h-[420px] text-left overflow-hidden bg-[#E9DED3] focus-visible:outline-[#493D36]"
                 >
-                  Explore
-                </span>
-              </div>
-            </button>
-          ))}
+                  <EditorialImage
+                    src={occasion.imageSrc}
+                    alt={occasion.imageAlt}
+                    loading="lazy"
+                    className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out ${occasion.cropClassName}`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#493D36]/75 via-[#493D36]/15 to-transparent transition-opacity duration-300 group-hover:from-[#493D36]/80"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-6 flex items-end justify-between gap-2">
+                    <span className="font-serif text-[20px] sm:text-[26px] lg:text-[30px] font-normal text-[#FFFFFF] tracking-[0.01em] leading-tight">
+                      {occasion.title}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:inline-block text-[12px] tracking-[0.14em] uppercase text-[#F7F4EF]/90 opacity-0 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0 shrink-0"
+                    >
+                      Explore
+                    </span>
+                  </div>
+                </button>
+              ))}
         </div>
       </div>
     </section>

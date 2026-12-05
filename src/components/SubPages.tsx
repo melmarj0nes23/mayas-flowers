@@ -25,6 +25,7 @@ import {
 interface ShopCollectionViewProps {
   products: Product[];
   occasions: OccasionCategory[];
+  loading?: boolean;
   selectedOccasion: OccasionSlug | 'all';
   selectedBranch: BranchInfo;
   onSelectOccasion: (occasion: OccasionSlug | 'all') => void;
@@ -34,6 +35,7 @@ interface ShopCollectionViewProps {
 export function ShopCollectionView({
   products,
   occasions,
+  loading = false,
   selectedOccasion,
   selectedBranch,
   onSelectOccasion,
@@ -97,7 +99,20 @@ export function ShopCollectionView({
           </div>
         </div>
 
-        {filteredProducts.length === 0 ? (
+        {loading ? (
+          <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => (
+              <div key={slot} aria-hidden="true" className="flex flex-col">
+                <div className="w-full aspect-square bg-[#E9DED3]/60 animate-pulse mb-2 sm:mb-2.5" />
+                <div className="px-2 sm:px-1.5 space-y-2">
+                  <div className="h-5 w-3/4 bg-[#E9DED3]/60 animate-pulse" />
+                  <div className="h-3.5 w-full bg-[#E9DED3]/45 animate-pulse" />
+                  <div className="h-4 w-1/3 bg-[#E9DED3]/55 animate-pulse" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div className="mx-5 sm:mx-0 py-16 px-6 text-center bg-[#FFFFFF]/60 border border-[#E9DED3]">
             <p className="font-serif text-[26px] font-normal text-[#493D36] mb-2">
               Arrangements Coming Soon
@@ -166,11 +181,13 @@ export function ShopCollectionView({
 
 interface OccasionsPageViewProps {
   occasions: OccasionCategory[];
+  loading?: boolean;
   onExploreOccasion: (occasion: OccasionSlug) => void;
 }
 
 export function OccasionsPageView({
   occasions,
+  loading = false,
   onExploreOccasion,
 }: OccasionsPageViewProps) {
   return (
@@ -189,39 +206,47 @@ export function OccasionsPageView({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-          {occasions.map((occasion) => (
-            <div
-              key={occasion.id}
-              className="group grid grid-cols-1 sm:grid-cols-12 border border-[#E9DED3] bg-[#FFFFFF]/60 overflow-hidden"
-            >
-              <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto sm:min-h-[220px] overflow-hidden bg-[#E9DED3]">
-                <EditorialImage
-                  src={occasion.imageSrc}
-                  alt={occasion.imageAlt}
-                  className={`w-full h-full object-cover transition-transform duration-500 ${occasion.cropClassName}`}
+          {loading
+            ? [1, 2, 3, 4].map((slot) => (
+                <div
+                  key={slot}
+                  aria-hidden="true"
+                  className="h-[240px] bg-[#E9DED3]/55 border border-[#E9DED3] animate-pulse"
                 />
-              </div>
-              <div className="sm:col-span-7 p-5 sm:p-6 xl:p-8 flex flex-col justify-between gap-5">
-                <div>
-                  <h2 className="font-serif text-[28px] sm:text-[30px] xl:text-[32px] font-normal text-[#493D36] mb-2">
-                    {occasion.title}
-                  </h2>
-                  <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
-                    {occasion.subtitle}
-                  </p>
+              ))
+            : occasions.map((occasion) => (
+                <div
+                  key={occasion.id}
+                  className="group grid grid-cols-1 sm:grid-cols-12 border border-[#E9DED3] bg-[#FFFFFF]/60 overflow-hidden"
+                >
+                  <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto sm:min-h-[220px] overflow-hidden bg-[#E9DED3]">
+                    <EditorialImage
+                      src={occasion.imageSrc}
+                      alt={occasion.imageAlt}
+                      className={`w-full h-full object-cover transition-transform duration-500 ${occasion.cropClassName}`}
+                    />
+                  </div>
+                  <div className="sm:col-span-7 p-5 sm:p-6 xl:p-8 flex flex-col justify-between gap-5">
+                    <div>
+                      <h2 className="font-serif text-[28px] sm:text-[30px] xl:text-[32px] font-normal text-[#493D36] mb-2">
+                        {occasion.title}
+                      </h2>
+                      <p className="text-[15px] leading-[1.7] text-[#493D36]/75">
+                        {occasion.subtitle}
+                      </p>
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => onExploreOccasion(occasion.id)}
+                        className="inline-flex items-center text-[13px] tracking-[0.15em] uppercase text-[#493D36] border-b border-[#493D36] pb-1 hover:text-[#777C68] hover:border-[#777C68] transition-colors"
+                      >
+                        Explore {occasion.title}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => onExploreOccasion(occasion.id)}
-                    className="inline-flex items-center text-[13px] tracking-[0.15em] uppercase text-[#493D36] border-b border-[#493D36] pb-1 hover:text-[#777C68] hover:border-[#777C68] transition-colors"
-                  >
-                    Explore {occasion.title}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+              ))}
         </div>
       </div>
     </section>
@@ -229,14 +254,18 @@ export function OccasionsPageView({
 }
 
 interface AboutUsViewProps {
-  ourCraft?: OurCraftContent;
+  ourCraft?: OurCraftContent | null;
+  loading?: boolean;
   onShopClick: () => void;
 }
 
 export function AboutUsView({
-  ourCraft = DEFAULT_LANDING_CONTENT.ourCraft,
+  ourCraft,
+  loading = false,
   onShopClick,
 }: AboutUsViewProps) {
+  const resolvedCraft = ourCraft ?? DEFAULT_LANDING_CONTENT.ourCraft;
+
   return (
     <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
       <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
@@ -246,14 +275,17 @@ export function AboutUsView({
               About Maya&apos;s Flower Shop
             </p>
             <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-6">
-              {ourCraft.headline || 'A Little More Meaning in Every Bloom.'}
+              {loading
+                ? 'A Little More Meaning in Every Bloom.'
+                : resolvedCraft.headline || 'A Little More Meaning in Every Bloom.'}
             </h1>
             <div className="space-y-4 text-[16px] lg:text-[17px] leading-[1.75] text-[#493D36]/80 mb-8">
               <p>
                 Founded in Batangas with a quiet dedication to natural beauty, Maya&apos;s Flower Shop pairs European floral minimalism with warm Filipino hospitality.
               </p>
               <p>
-                From our two studios in Calaca and Lemery, our florists hand-select blush garden roses, crisp phalaenopsis orchids, and airy seasonal foliage each morning. {ourCraft.description}
+                From our two studios in Calaca and Lemery, our florists hand-select blush garden roses, crisp phalaenopsis orchids, and airy seasonal foliage each morning.{' '}
+                {loading ? '' : resolvedCraft.description}
               </p>
             </div>
             <button
@@ -267,11 +299,15 @@ export function AboutUsView({
 
           <div className="lg:col-span-6">
             <div className="aspect-[4/3] overflow-hidden border border-[#E9DED3] bg-[#E9DED3]">
-              <EditorialImage
-                src={ourCraft.imageSrc || BRAND_STORY_MEDIA.imageSrc}
-                alt={ourCraft.imageAlt || BRAND_STORY_MEDIA.imageAlt}
-                className="w-full h-full object-cover"
-              />
+              {loading ? (
+                <div className="w-full h-full bg-[#E9DED3]/70 animate-pulse" />
+              ) : (
+                <EditorialImage
+                  src={resolvedCraft.imageSrc || BRAND_STORY_MEDIA.imageSrc}
+                  alt={resolvedCraft.imageAlt || BRAND_STORY_MEDIA.imageAlt}
+                  className="w-full h-full object-cover"
+                />
+              )}
             </div>
           </div>
         </div>
