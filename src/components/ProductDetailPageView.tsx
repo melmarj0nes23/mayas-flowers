@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { ArrowLeft, Check, MapPin, Share2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { formatProductPrice } from '../data/sampleStorefrontData';
 import type { BranchInfo, Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
@@ -17,28 +16,11 @@ interface ProductDetailPageViewProps {
 export function ProductDetailPageView({
   product,
   relatedProducts,
-  selectedBranch,
   catalogLoaded,
   onBackToShop,
   onAddToBag,
   onSelectRelated,
 }: ProductDetailPageViewProps) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyShareLink = async () => {
-    if (!product) return;
-    const shareUrl = `${window.location.origin}/product/${encodeURIComponent(
-      product.slug || product.id
-    )}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2400);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   if (!product && !catalogLoaded) {
     return (
       <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20">
@@ -82,8 +64,6 @@ export function ProductDetailPageView({
     );
   }
 
-  const isAvailableAtBranch = product.availableBranches.includes(selectedBranch.id);
-
   return (
     <section className="bg-[#F7F4EF] pt-6 pb-14 sm:pt-8 sm:pb-16 lg:pt-10 lg:pb-20">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
@@ -95,24 +75,6 @@ export function ProductDetailPageView({
           >
             <ArrowLeft className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
             <span>Back to Shop Flowers</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyShareLink}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-[#E9DED3] bg-white text-[12px] tracking-[0.14em] uppercase text-[#493D36] hover:border-[#493D36] transition-colors"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-[#777C68]" aria-hidden="true" />
-                <span>Link Copied</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Copy Share Link</span>
-              </>
-            )}
           </button>
         </div>
 
@@ -181,20 +143,7 @@ export function ProductDetailPageView({
               </dl>
             </div>
 
-            <div className="pt-2 space-y-4">
-              <div className="flex items-start gap-2.5 text-[13px] text-[#493D36]/80 bg-[#F7F4EF] px-4 py-3 border border-[#E9DED3]">
-                {isAvailableAtBranch ? (
-                  <Check className="w-4 h-4 stroke-[1.6] text-[#777C68] shrink-0 mt-0.5" aria-hidden="true" />
-                ) : (
-                  <MapPin className="w-4 h-4 stroke-[1.6] text-[#777C68] shrink-0 mt-0.5" aria-hidden="true" />
-                )}
-                <span>
-                  {isAvailableAtBranch
-                    ? `Available for same-day pickup or Batangas delivery from ${selectedBranch.name}.`
-                    : `Check custom stem availability with ${selectedBranch.name}.`}
-                </span>
-              </div>
-
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => onAddToBag(product)}

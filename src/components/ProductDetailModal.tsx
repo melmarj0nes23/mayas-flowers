@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, MapPin, Share2, X } from 'lucide-react';
+import { Check, Share2, X } from 'lucide-react';
 import { formatProductPrice } from '../data/sampleStorefrontData';
 import type { BranchInfo, Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
@@ -13,7 +13,6 @@ interface ProductDetailModalProps {
 
 export function ProductDetailModal({
   product,
-  selectedBranch,
   onClose,
   onAddToBag,
 }: ProductDetailModalProps) {
@@ -31,7 +30,6 @@ export function ProductDetailModal({
 
   if (!product) return null;
 
-  const isAvailableAtBranch = product.availableBranches.includes(selectedBranch.id);
   const shareUrl = `${window.location.origin}/product/${encodeURIComponent(
     product.slug || product.id
   )}`;
@@ -137,20 +135,7 @@ export function ProductDetailModal({
             </dl>
           </div>
 
-          <div className="pt-2 space-y-4">
-            <div className="flex items-start gap-2.5 text-[13px] text-[#493D36]/80 bg-[#E9DED3]/45 px-4 py-3 border border-[#E9DED3]">
-              {isAvailableAtBranch ? (
-                <Check className="w-4 h-4 stroke-[1.6] text-[#777C68] shrink-0 mt-0.5" aria-hidden="true" />
-              ) : (
-                <MapPin className="w-4 h-4 stroke-[1.6] text-[#777C68] shrink-0 mt-0.5" aria-hidden="true" />
-              )}
-              <span>
-                {isAvailableAtBranch
-                  ? `Available for bespoke preparation at ${selectedBranch.name}.`
-                  : `Check availability with ${selectedBranch.name}.`}
-              </span>
-            </div>
-
+          <div className="pt-2">
             <button
               type="button"
               onClick={() => onAddToBag(product)}
