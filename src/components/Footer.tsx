@@ -5,12 +5,22 @@ interface FooterProps {
   branches: BranchInfo[];
   onNavigate: (route: StorefrontRoute) => void;
   onOpenPolicy: (doc: PolicyDocumentType) => void;
+  compactOnMobile?: boolean;
 }
 
-export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
+export function Footer({
+  branches,
+  onNavigate,
+  onOpenPolicy,
+  compactOnMobile = false,
+}: FooterProps) {
   return (
     <footer className="bg-[#E9DED3]/70 text-[#493D36] border-t border-[#C9AFA3]/40">
-      <div className="max-w-[1520px] lg:max-w-[1580px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 py-16 lg:py-20">
+      <div
+        className={`max-w-[1520px] lg:max-w-[1580px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 ${
+          compactOnMobile ? 'py-10 lg:py-20' : 'py-16 lg:py-20'
+        }`}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-8 text-center sm:text-left">
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-4 pr-0 lg:pr-8">
@@ -50,7 +60,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
           </div>
 
           {/* Shop Navigation */}
-          <div className="lg:col-span-2">
+          <div className={compactOnMobile ? 'hidden lg:block lg:col-span-2' : 'lg:col-span-2'}>
             <h3 className="text-[12px] tracking-[0.16em] uppercase text-[#777C68] mb-4">
               Shop
             </h3>
@@ -115,7 +125,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
           </div>
 
           {/* Customer Support */}
-          <div className="lg:col-span-2">
+          <div className={compactOnMobile ? 'hidden lg:block lg:col-span-2' : 'lg:col-span-2'}>
             <h3 className="text-[12px] tracking-[0.16em] uppercase text-[#777C68] mb-4">
               Customer Support
             </h3>
@@ -179,7 +189,13 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
           </div>
 
           {/* Branch Information */}
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div
+            className={
+              compactOnMobile
+                ? 'hidden lg:block lg:col-span-4'
+                : 'sm:col-span-2 lg:col-span-4'
+            }
+          >
             <h3 className="text-[12px] tracking-[0.16em] uppercase text-[#777C68] mb-4">
               Our Branches
             </h3>
@@ -197,7 +213,11 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
         </div>
 
         {/* Bottom Hairline Legal Bar */}
-        <div className="mt-14 pt-6 border-t border-[#C9AFA3]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#493D36]/70 text-center sm:text-left">
+        <div
+          className={`${
+            compactOnMobile ? 'mt-8 lg:mt-14' : 'mt-14'
+          } pt-6 border-t border-[#C9AFA3]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#493D36]/70 text-center sm:text-left`}
+        >
           <p>&copy; {new Date().getFullYear()} Maya&apos;s Flower Shop. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2">
             <button

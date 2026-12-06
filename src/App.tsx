@@ -899,6 +899,7 @@ export default function App() {
         branches={branches}
         onNavigate={handleNavigate}
         onOpenPolicy={setPolicyDoc}
+        compactOnMobile={activeRoute === 'shop'}
       />
 
       {/* Interactive Drawers & Modals */}
