@@ -13,13 +13,43 @@ import {
 } from '../../lib/mappers';
 import { DEFAULT_EMAIL_BRANCHES } from '../../lib/resend';
 
-const RECEIPT_PATTERN = /^[A-Z0-9-]{3,40}$/;
+const FULL_RECEIPT_PATTERN = /^[A-Z0-9-]{3,40}$/;
+const SHORT_NUMBER_PATTERN = /^\d{1,6}$/;
+const YEAR_SEQ_PATTERN = /^(?:MFS[-\s]?)?(\d{4})[-\s]?(\d{1,6})$/;
+
+type TrackedOrderRow = Pick<
+  DbOrderRow,
+  | 'id'
+  | 'receipt_number'
+  | 'branch_id'
+  | 'customer_name'
+  | 'recipient_name'
+  | 'fulfillment_type'
+  | 'scheduled_date'
+  | 'scheduled_time_slot'
+  | 'order_status'
+  | 'payment_status'
+  | 'subtotal_centavos'
+  | 'delivery_fee_centavos'
+  | 'total_centavos'
+  | 'amount_paid_centavos'
+  | 'balance_due_centavos'
+  | 'created_at'
+  | 'updated_at'
+>;
 
 function extractFirstName(fullName: string | null | undefined): string {
   const cleaned = (fullName ?? '').trim();
   if (!cleaned) return 'Guest';
   return cleaned.split(/\s+/)[0].slice(0, 40);
 }
+
+const ORDER_SELECT_COLUMNS = `
+  id, receipt_number, branch_id, customer_name, recipient_name,
+  fulfillment_type, scheduled_date, scheduled_time_slot, order_status, payment_status,
+  subtotal_centavos, delivery_fee_centavos, total_centavos,
+  amount_paid_centavos, balance_due_centavos, created_at, updated_at
+`;
 
 export const onRequestGet: PagesFunction = async (context) => {
   const db = requireDb(context.env);
@@ -32,54 +62,71 @@ export const onRequestGet: PagesFunction = async (context) => {
   }
 
   const url = new URL(context.request.url);
-  const rawReceipt = cleanString(url.searchParams.get('receipt') ?? '', 40).toUpperCase();
+  const rawReceipt = cleanString(url.searchParams.get('receipt') ?? '', 40)
+    .toUpperCase()
+    .replace(/^#+/, '')
+    .trim();
 
-  if (!rawReceipt || !RECEIPT_PATTERN.test(rawReceipt)) {
+  if (!rawReceipt) {
     return jsonError(
-      'Please enter a valid receipt number (for example, MFS-2026-000001).',
+      'Please enter your order or receipt number (for example, 1, 000001, or MFS-2026-000001).',
       400,
       'INVALID_RECEIPT'
     );
   }
 
-  const orderRow = await db
-    .prepare(
-      `SELECT
-        id, receipt_number, branch_id, customer_name, recipient_name,
-        fulfillment_type, scheduled_date, scheduled_time_slot, order_status, payment_status,
-        subtotal_centavos, delivery_fee_centavos, total_centavos,
-        amount_paid_centavos, balance_due_centavos, created_at, updated_at
-       FROM orders
-       WHERE UPPER(receipt_number) = ?
-       LIMIT 1`
-    )
-    .bind(rawReceipt)
-    .first<
-      Pick<
-        DbOrderRow,
-        | 'id'
-        | 'receipt_number'
-        | 'branch_id'
-        | 'customer_name'
-        | 'recipient_name'
-        | 'fulfillment_type'
-        | 'scheduled_date'
-        | 'scheduled_time_slot'
-        | 'order_status'
-        | 'payment_status'
-        | 'subtotal_centavos'
-        | 'delivery_fee_centavos'
-        | 'total_centavos'
-        | 'amount_paid_centavos'
-        | 'balance_due_centavos'
-        | 'created_at'
-        | 'updated_at'
-      >
-    >();
+  let orderRow: TrackedOrderRow | null = null;
+
+  if (SHORT_NUMBER_PATTERN.test(rawReceipt)) {
+    const seqNum = Number.parseInt(rawReceipt, 10);
+    if (!Number.isFinite(seqNum) || seqNum <= 0) {
+      return jsonError(
+        'Please enter a valid order number (for example, 1 or 000001).',
+        400,
+        'INVALID_RECEIPT'
+      );
+    }
+    const paddedSeq = String(seqNum).padStart(6, '0');
+    orderRow = await db
+      .prepare(
+        `SELECT ${ORDER_SELECT_COLUMNS}
+         FROM orders
+         WHERE UPPER(receipt_number) LIKE ?
+         ORDER BY created_at DESC
+         LIMIT 1`
+      )
+      .bind(`MFS-____-${paddedSeq}`)
+      .first<TrackedOrderRow>();
+  } else {
+    const yearSeqMatch = rawReceipt.match(YEAR_SEQ_PATTERN);
+    const normalizedExact = yearSeqMatch
+      ? `MFS-${yearSeqMatch[1]}-${String(
+          Number.parseInt(yearSeqMatch[2], 10)
+        ).padStart(6, '0')}`
+      : rawReceipt;
+
+    if (!FULL_RECEIPT_PATTERN.test(normalizedExact)) {
+      return jsonError(
+        'Please enter a valid order or receipt number (for example, 1, 000001, or MFS-2026-000001).',
+        400,
+        'INVALID_RECEIPT'
+      );
+    }
+
+    orderRow = await db
+      .prepare(
+        `SELECT ${ORDER_SELECT_COLUMNS}
+         FROM orders
+         WHERE UPPER(receipt_number) = ?
+         LIMIT 1`
+      )
+      .bind(normalizedExact)
+      .first<TrackedOrderRow>();
+  }
 
   if (!orderRow) {
     return jsonError(
-      'No order matched that receipt number. Please double-check your receipt or contact our Batangas studio.',
+      'No order matched that number. Please double-check your receipt or contact our Batangas studio.',
       404,
       'NOT_FOUND'
     );

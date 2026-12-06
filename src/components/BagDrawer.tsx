@@ -30,6 +30,7 @@ import {
   copyTextToClipboard,
   normalizePhoneForUri,
 } from '../utils/studioContactLinks';
+import { getManilaScheduleInfo } from '../utils/studioSchedule';
 
 interface BagDrawerProps {
   open: boolean;
@@ -144,6 +145,10 @@ export function BagDrawer({
       setSubmitError('Please enter a valid email address or leave it blank.');
       return;
     }
+    if (preferredDate && preferredDate < getManilaScheduleInfo().todayDateStr) {
+      setSubmitError('Please select today or an upcoming preferred date.');
+      return;
+    }
     if (!trimmedMessage && items.length === 0) {
       setSubmitError('Please add a short note about your floral inquiry.');
       return;
@@ -255,6 +260,11 @@ export function BagDrawer({
   const handleCopyBeforeText = () => {
     void copyTextToClipboard(formattedInquiryMessage);
   };
+
+  const manilaSchedule = getManilaScheduleInfo();
+  const isTodaySelected =
+    Boolean(preferredDate) && preferredDate === manilaSchedule.todayDateStr;
+  const isTodayPastCutoff = isTodaySelected && manilaSchedule.isPastSameDayCutoff;
 
   return (
     <div
@@ -536,12 +546,30 @@ export function BagDrawer({
                   </label>
                   <input
                     type="date"
+                    min={manilaSchedule.todayDateStr}
                     value={preferredDate}
                     onChange={(e) => setPreferredDate(e.target.value)}
                     className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
                   />
                 </div>
               </div>
+
+              {isTodayPastCutoff && (
+                <div className="p-3 bg-[#FAF6EE] border border-[#D8C7B4] text-[12.5px] leading-[1.6] text-[#493D36]">
+                  <p className="font-medium text-[#493D36] mb-0.5">
+                    Past our 2:00 PM same-day cutoff (PHT)
+                  </p>
+                  <p className="text-[#493D36]/80">
+                    For urgent arrangements today, tap Messenger or Call Studio below to check ready-made stems with our {selectedBranch.name} florists.
+                  </p>
+                </div>
+              )}
+
+              {isTodaySelected && !manilaSchedule.isPastSameDayCutoff && (
+                <p className="text-[12px] leading-[1.55] text-[#6A5E56]">
+                  Same-day delivery and pickup are subject to daily flower availability and confirmation before 2:00 PM.
+                </p>
+              )}
 
               <div>
                 <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">

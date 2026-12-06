@@ -21,6 +21,8 @@ import {
   switchInquiryNotesTemplate,
   type InquiryFulfillmentOption,
 } from '../utils/inquiryNotesTemplate';
+import { getManilaScheduleInfo } from '../utils/studioSchedule';
+import { normalizePhoneForUri } from '../utils/studioContactLinks';
 
 interface ShopCollectionViewProps {
   products: Product[];
@@ -378,6 +380,10 @@ export function ContactView({
       setSubmitError('Please enter a valid email address or leave it blank.');
       return;
     }
+    if (preferredDate && preferredDate < getManilaScheduleInfo().todayDateStr) {
+      setSubmitError('Please select today or an upcoming preferred date.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -423,6 +429,13 @@ export function ContactView({
       setSubmitting(false);
     }
   };
+
+  const manilaSchedule = getManilaScheduleInfo();
+  const activeBranch =
+    branches.find((b) => b.id === branchId) ?? branches[0];
+  const isTodaySelected =
+    Boolean(preferredDate) && preferredDate === manilaSchedule.todayDateStr;
+  const isTodayPastCutoff = isTodaySelected && manilaSchedule.isPastSameDayCutoff;
 
   return (
     <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
@@ -657,6 +670,7 @@ export function ContactView({
                   </label>
                   <input
                     type="date"
+                    min={manilaSchedule.todayDateStr}
                     value={preferredDate}
                     onChange={(e) => setPreferredDate(e.target.value)}
                     className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
@@ -680,6 +694,30 @@ export function ContactView({
                   </select>
                 </div>
               </div>
+
+              {isTodayPastCutoff && activeBranch && (
+                <div className="p-3.5 bg-[#FAF6EE] border border-[#D8C7B4] text-[13px] leading-[1.6] text-[#493D36]">
+                  <p className="font-medium text-[#493D36] mb-0.5">
+                    Past our 2:00 PM same-day cutoff (PHT)
+                  </p>
+                  <p className="text-[#493D36]/80">
+                    For urgent arrangements today, call our {activeBranch.name} studio at{' '}
+                    <a
+                      href={`tel:${normalizePhoneForUri(activeBranch.phone)}`}
+                      className="font-medium text-[#493D36] underline underline-offset-4 tabular-nums"
+                    >
+                      {activeBranch.phone}
+                    </a>{' '}
+                    or message us on Facebook to check ready-made stems.
+                  </p>
+                </div>
+              )}
+
+              {isTodaySelected && !manilaSchedule.isPastSameDayCutoff && (
+                <p className="text-[12px] leading-[1.55] text-[#6A5E56]">
+                  Same-day delivery and pickup are subject to daily flower availability and confirmation before 2:00 PM.
+                </p>
+              )}
 
               <div>
                 <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">

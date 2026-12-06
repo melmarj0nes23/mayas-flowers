@@ -275,9 +275,9 @@ export function TrackOrderPage({
   const [hasSearched, setHasSearched] = useState(false);
 
   const performLookup = useCallback(async (rawReceipt: string, syncUrl = true) => {
-    const cleaned = rawReceipt.trim().toUpperCase();
+    const cleaned = rawReceipt.trim().replace(/^#+/, '').toUpperCase();
     if (!cleaned) {
-      setError('Please enter your receipt number (for example, MFS-2026-000001).');
+      setError('Please enter your order or receipt number (for example, 1, 000001, or MFS-2026-000001).');
       setOrder(null);
       return;
     }
@@ -323,6 +323,14 @@ export function TrackOrderPage({
       }
 
       setOrder(payload.order);
+      if (syncUrl && typeof window !== 'undefined' && payload.order.receiptNumber) {
+        const canonicalUrl = `/track?receipt=${encodeURIComponent(
+          payload.order.receiptNumber
+        )}`;
+        if (`${window.location.pathname}${window.location.search}` !== canonicalUrl) {
+          window.history.replaceState({}, '', canonicalUrl);
+        }
+      }
     } catch (err) {
       setOrder(null);
       setError(
@@ -395,7 +403,7 @@ export function TrackOrderPage({
               htmlFor="track-receipt-input"
               className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56]"
             >
-              Receipt Number
+              Order or Receipt Number
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1 min-w-0">
@@ -408,7 +416,7 @@ export function TrackOrderPage({
                   type="text"
                   value={receiptInput}
                   onChange={(e) => setReceiptInput(e.target.value.toUpperCase())}
-                  placeholder="e.g. MFS-2026-000001"
+                  placeholder="e.g. 1, 000001, or MFS-2026-000001"
                   autoComplete="off"
                   spellCheck={false}
                   className="w-full min-w-0 pl-10 pr-4 py-3 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] tracking-[0.04em] uppercase placeholder:normal-case placeholder:tracking-normal placeholder:text-[#493D36]/45 focus:outline-none focus:border-[#493D36]"
@@ -423,8 +431,7 @@ export function TrackOrderPage({
               </button>
             </div>
             <p className="text-[12px] text-[#493D36]/60">
-              Your receipt number appears on your Maya&apos;s studio confirmation
-              or digital receipt (format: MFS-YYYY-XXXXXX).
+              Just enter the ending digits from your receipt (like <span className="font-medium text-[#493D36]/80">1</span> or <span className="font-medium text-[#493D36]/80">000001</span>), or the full code (<span className="tabular-nums">MFS-2026-000001</span>).
             </p>
           </form>
 
