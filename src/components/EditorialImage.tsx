@@ -6,6 +6,7 @@ interface EditorialImageProps {
   alt: string;
   className?: string;
   loading?: 'eager' | 'lazy';
+  decoding?: 'async' | 'auto' | 'sync';
 }
 
 export function EditorialImage({
@@ -13,6 +14,7 @@ export function EditorialImage({
   alt,
   className = 'w-full h-full object-cover',
   loading = 'eager',
+  decoding = 'async',
 }: EditorialImageProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -36,6 +38,7 @@ export function EditorialImage({
       src={src}
       alt={alt}
       loading={loading}
+      decoding={decoding}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={className}

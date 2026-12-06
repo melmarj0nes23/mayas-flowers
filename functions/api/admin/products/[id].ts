@@ -1,4 +1,9 @@
 import { normalizeOccasionList } from '../../../../src/utils/momentCategories';
+import {
+  buildProductImageAlt,
+  cleanProductName,
+  normalizeProductNameKey,
+} from '../../../../src/utils/productText';
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminAuth } from '../../../lib/auth';
 import {
@@ -67,7 +72,9 @@ export const onRequestPatch: PagesFunction = async (context) => {
   }
 
   const name =
-    body.name !== undefined ? cleanString(body.name, 140) : existing.name;
+    body.name !== undefined
+      ? cleanProductName(cleanString(body.name, 140))
+      : existing.name;
   const shortDescription =
     body.shortDescription !== undefined
       ? cleanString(body.shortDescription, 280)
@@ -83,6 +90,24 @@ export const onRequestPatch: PagesFunction = async (context) => {
 
   if (!name || !shortDescription || priceCentavos === null) {
     return jsonError('Invalid product name, description, or price.', 400);
+  }
+
+  if (body.name !== undefined) {
+    const candidateNameKey = normalizeProductNameKey(name);
+    const otherProductsRes = await db
+      .prepare('SELECT id, name FROM products WHERE id != ?')
+      .bind(productId)
+      .all<{ id: string; name: string }>();
+    const nameConflict = (otherProductsRes.results ?? []).find(
+      (row) => normalizeProductNameKey(row.name) === candidateNameKey
+    );
+    if (nameConflict) {
+      return jsonError(
+        `An arrangement named "${nameConflict.name}" already exists. Please use a unique arrangement name.`,
+        409,
+        'NAME_CONFLICT'
+      );
+    }
   }
 
   let slug = existing.slug;
@@ -121,10 +146,13 @@ export const onRequestPatch: PagesFunction = async (context) => {
       imageUrl = sanitized;
     }
   }
-  const imageAlt =
+  const imageAlt = buildProductImageAlt(
+    name,
+    shortDescription,
     body.imageAlt !== undefined
-      ? cleanString(body.imageAlt, 200) || name
-      : existing.image_alt;
+      ? cleanString(body.imageAlt, 200)
+      : existing.image_alt
+  );
 
   const occasionsJson = Array.isArray(body.occasions)
     ? JSON.stringify(normalizeOccasionList(body.occasions))

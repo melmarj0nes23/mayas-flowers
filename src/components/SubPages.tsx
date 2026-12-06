@@ -134,7 +134,7 @@ export function ShopCollectionView({
           </div>
         ) : (
           <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
-            {filteredProducts.map((product) => (
+            {filteredProducts.map((product, index) => (
               <article key={product.id} className="group flex flex-col">
                 <button
                   type="button"
@@ -145,6 +145,7 @@ export function ShopCollectionView({
                   <EditorialImage
                     src={product.imageSrc}
                     alt={product.imageAlt}
+                    loading={index < 4 ? 'eager' : 'lazy'}
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
                 </button>

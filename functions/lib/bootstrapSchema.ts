@@ -215,7 +215,7 @@ const SCHEMA_STATEMENTS: string[] = [
       'calaca',
       'Calaca, Batangas',
       'Calaca, Batangas',
-      'San Rafael St., Poblacion 3, Calaca, Batangas City, Philippines, 4212',
+      'San Rafael St., Poblacion 3, Calaca, Batangas, Philippines, 4212',
       'Monday – Sunday, 8:00 AM – 7:00 PM',
       '0952 407 2418',
       'flowershopmaya@gmail.com',
@@ -479,6 +479,16 @@ async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
   if (!existingInquiryCols.has('target_budget')) {
     await db.prepare('ALTER TABLE inquiries ADD COLUMN target_budget TEXT').run();
   }
+
+  // Correct historical Calaca branch address typo ("Calaca, Batangas City" -> "Calaca, Batangas")
+  await db
+    .prepare(
+      `UPDATE branches
+       SET address = REPLACE(address, 'Calaca, Batangas City', 'Calaca, Batangas'),
+           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE id = 'calaca' AND address LIKE '%Calaca, Batangas City%'`
+    )
+    .run();
 
   schemaInitialized = true;
 }

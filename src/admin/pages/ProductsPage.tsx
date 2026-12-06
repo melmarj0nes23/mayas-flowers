@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Filter,
@@ -28,6 +29,11 @@ import {
 import type { AdminProduct } from '../../types/admin';
 import type { BranchId, OccasionSlug } from '../../types/storefront';
 import { normalizeOccasionList } from '../../utils/momentCategories';
+import {
+  buildProductImageAlt,
+  cleanProductName,
+  normalizeProductNameKey,
+} from '../../utils/productText';
 import {
   adminApi,
   formatPhp,
@@ -246,28 +252,66 @@ export function ProductsPage() {
     }
   };
 
+  const duplicateNameMatch = useMemo(() => {
+    const candidateKey = normalizeProductNameKey(name);
+    if (!candidateKey) return null;
+    return (
+      products.find(
+        (product) =>
+          product.id !== editingId &&
+          normalizeProductNameKey(product.name) === candidateKey
+      ) ?? null
+    );
+  }, [name, products, editingId]);
+
+  const duplicateSlugMatch = useMemo(() => {
+    const candidateSlug = toSlugPreview(slug || name);
+    if (!candidateSlug) return null;
+    return (
+      products.find(
+        (product) =>
+          product.id !== editingId &&
+          product.slug.toLowerCase() === candidateSlug
+      ) ?? null
+    );
+  }, [slug, name, products, editingId]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    const trimmedName = cleanProductName(name);
     const trimmedPrice = pricePesos.trim();
     const priceCentavos =
       trimmedPrice === '' ? 0 : parsePesoInputToCentavos(trimmedPrice);
-    if (!name.trim() || !shortDescription.trim()) {
+    if (!trimmedName || !shortDescription.trim()) {
       setFormError('Arrangement name and short description are required.');
+      return;
+    }
+    if (duplicateNameMatch) {
+      setFormError(
+        `An arrangement named "${duplicateNameMatch.name}" already exists. Please choose a unique name.`
+      );
+      return;
+    }
+    if (editingId && duplicateSlugMatch) {
+      setFormError(
+        `The URL slug "/product/${duplicateSlugMatch.slug}" is already used by "${duplicateSlugMatch.name}". Please edit the slug.`
+      );
       return;
     }
 
     setSaving(true);
     try {
-      const normalizedSlug = toSlugPreview(slug || name);
+      const normalizedSlug = toSlugPreview(slug || trimmedName);
+      const trimmedShortDesc = shortDescription.trim();
       const payload = {
-        name: name.trim(),
+        name: trimmedName,
         ...(normalizedSlug ? { slug: normalizedSlug } : {}),
-        shortDescription: shortDescription.trim(),
-        fullDescription: fullDescription.trim() || shortDescription.trim(),
+        shortDescription: trimmedShortDesc,
+        fullDescription: fullDescription.trim() || trimmedShortDesc,
         priceCentavos,
         imageUrl: imageUrl.trim(),
-        imageAlt: name.trim(),
+        imageAlt: buildProductImageAlt(trimmedName, trimmedShortDesc),
         occasions,
         availableBranches:
           availableBranches.length > 0 ? availableBranches : (['calaca', 'lemery'] as BranchId[]),
@@ -582,6 +626,8 @@ export function ProductsPage() {
                       <img
                         src={product.imageUrl}
                         alt={product.imageAlt}
+                        loading="lazy"
+                        decoding="async"
                         className="w-11 h-12 object-cover bg-[#F7F4EF] border border-[#E9DED3] shrink-0"
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
@@ -703,6 +749,8 @@ export function ProductsPage() {
                           <img
                             src={product.imageUrl}
                             alt={product.imageAlt}
+                            loading="lazy"
+                            decoding="async"
                             className="w-10 h-11 object-cover bg-[#F7F4EF] border border-[#E9DED3] shrink-0"
                           />
                           <div className="min-w-0">
@@ -837,6 +885,7 @@ export function ProductsPage() {
                     type="text"
                     required
                     value={name}
+                    aria-invalid={Boolean(duplicateNameMatch)}
                     onChange={(e) => {
                       const nextName = e.target.value;
                       setName(nextName);
@@ -844,8 +893,35 @@ export function ProductsPage() {
                         setSlug(toSlugPreview(nextName));
                       }
                     }}
-                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                    className={`w-full px-3 py-2 bg-[#F7F4EF] border ${
+                      duplicateNameMatch
+                        ? 'border-[#C97A73] focus:outline-none focus:border-[#8F4A43]'
+                        : 'border-[#E9DED3]'
+                    }`}
                   />
+                  {duplicateNameMatch ? (
+                    <p
+                      role="alert"
+                      className="mt-1.5 flex items-start gap-1.5 text-[11.5px] leading-snug text-[#8F4A43]"
+                    >
+                      <AlertTriangle
+                        className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Already used by &ldquo;{duplicateNameMatch.name}&rdquo; (
+                        {formatOccasionLabels(duplicateNameMatch.occasions)}). Choose a unique name.
+                      </span>
+                    </p>
+                  ) : name.trim().length > 0 ? (
+                    <p className="mt-1.5 flex items-center gap-1 text-[11px] text-[#5F6950]">
+                      <CheckCircle2
+                        className="w-3.5 h-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>Name available</span>
+                    </p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
@@ -870,7 +946,13 @@ export function ProductsPage() {
                 <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                   Shareable URL Slug (/product/...)
                 </label>
-                <div className="flex items-center bg-[#F7F4EF] border border-[#E9DED3]">
+                <div
+                  className={`flex items-center bg-[#F7F4EF] border ${
+                    editingId && duplicateSlugMatch
+                      ? 'border-[#C97A73]'
+                      : 'border-[#E9DED3]'
+                  }`}
+                >
                   <span className="pl-3 pr-1 text-xs text-[#7D7068] select-none">
                     /product/
                   </span>
@@ -885,6 +967,11 @@ export function ProductsPage() {
                     className="w-full pr-3 py-2 bg-transparent text-xs text-[#493D36] focus:outline-none"
                   />
                 </div>
+                {editingId && duplicateSlugMatch && (
+                  <p className="mt-1 text-[11px] text-[#8F4A43]">
+                    Slug already used by &ldquo;{duplicateSlugMatch.name}&rdquo;. Please adjust it.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1134,8 +1221,13 @@ export function ProductsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving || uploadStage !== 'idle'}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                  disabled={
+                    saving ||
+                    uploadStage !== 'idle' ||
+                    Boolean(duplicateNameMatch) ||
+                    Boolean(editingId && duplicateSlugMatch)
+                  }
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {saving ? 'Saving...' : 'Save Arrangement'}
                 </button>

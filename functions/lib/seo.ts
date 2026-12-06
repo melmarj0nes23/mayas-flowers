@@ -8,6 +8,7 @@ import {
   normalizeOccasionSlug,
   OCCASION_LABELS,
 } from '../../src/utils/momentCategories';
+import { buildProductImageAlt } from '../../src/utils/productText';
 import type { D1Database } from './cloudflare';
 import { sanitizePublicImageUrl } from './cloudflare';
 import {
@@ -259,7 +260,11 @@ export async function renderSeoHeadTags(
         origin,
         heroAbsoluteImage
       );
-      ogImageAlt = matchedProduct.imageAlt || matchedProduct.name;
+      ogImageAlt = buildProductImageAlt(
+        matchedProduct.name,
+        matchedProduct.shortDescription,
+        matchedProduct.imageAlt
+      );
 
       extraSchemas.push({
         '@type': 'Product',
@@ -320,13 +325,14 @@ export async function renderSeoHeadTags(
       try {
         const productsRes = await db
           .prepare(
-            `SELECT slug, name, image_url, image_alt, occasions_json
+            `SELECT slug, name, short_description, image_url, image_alt, occasions_json
              FROM products WHERE is_active = 1
-             ORDER BY is_best_seller DESC, created_at ASC LIMIT 24`
+             ORDER BY is_best_seller DESC, created_at ASC`
           )
           .all<{
             slug: string;
             name: string;
+            short_description: string;
             image_url: string;
             image_alt: string;
             occasions_json: string;
@@ -349,7 +355,11 @@ export async function renderSeoHeadTags(
             origin,
             heroAbsoluteImage
           );
-          ogImageAlt = cover.image_alt || cover.name;
+          ogImageAlt = buildProductImageAlt(
+            cover.name,
+            cover.short_description,
+            cover.image_alt
+          );
         }
         if (filtered.length > 0) {
           extraSchemas.push({
@@ -384,6 +394,11 @@ export async function renderSeoHeadTags(
     title = "Visit Calaca & Lemery Studios — Maya's Flower Shop, Batangas";
     description =
       "Visit or message Maya's Flower Shop in Calaca (San Rafael St.) and Lemery (66 General Luna St.), Batangas for custom bouquets and same-day orders.";
+  } else if (pathname === '/track' || pathname.startsWith('/track/')) {
+    title = "Track Your Order — Maya's Flower Shop · Calaca & Lemery, Batangas";
+    description =
+      "Track the live preparation, studio pickup, or delivery progress of your Maya's Flower Shop order using your receipt number.";
+    canonicalUrl = `${origin}/track`;
   } else if (pathname === '/') {
     title = `Maya's Flower Shop — ${hero.headline.replace(/\.$/, '')} | Calaca & Lemery, Batangas`;
     description = `${hero.subheadline} Crafted fresh daily in Calaca and Lemery, Batangas.`;

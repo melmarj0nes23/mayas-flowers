@@ -1,4 +1,9 @@
 import { normalizeOccasionList } from '../../../../src/utils/momentCategories';
+import {
+  buildProductImageAlt,
+  cleanProductName,
+  normalizeProductNameKey,
+} from '../../../../src/utils/productText';
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminAuth } from '../../../lib/auth';
 import {
@@ -71,7 +76,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonError('Valid JSON request body is required.', 400);
   }
 
-  const name = cleanString(body.name, 140);
+  const name = cleanProductName(cleanString(body.name, 140));
   const shortDescription = cleanString(body.shortDescription, 280);
   const fullDescription =
     cleanString(body.fullDescription, 1200) || shortDescription;
@@ -84,6 +89,21 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonError(
       'Product name, short description, and valid non-negative price are required.',
       400
+    );
+  }
+
+  const candidateNameKey = normalizeProductNameKey(name);
+  const existingNamesRes = await db
+    .prepare('SELECT id, name FROM products')
+    .all<{ id: string; name: string }>();
+  const nameConflict = (existingNamesRes.results ?? []).find(
+    (row) => normalizeProductNameKey(row.name) === candidateNameKey
+  );
+  if (nameConflict) {
+    return jsonError(
+      `An arrangement named "${nameConflict.name}" already exists. Please use a unique arrangement name.`,
+      409,
+      'NAME_CONFLICT'
     );
   }
 
@@ -105,7 +125,11 @@ export const onRequestPost: PagesFunction = async (context) => {
       400
     );
   }
-  const imageAlt = cleanString(body.imageAlt, 200) || name;
+  const imageAlt = buildProductImageAlt(
+    name,
+    shortDescription,
+    cleanString(body.imageAlt, 200)
+  );
 
   const occasions = Array.isArray(body.occasions)
     ? normalizeOccasionList(body.occasions)

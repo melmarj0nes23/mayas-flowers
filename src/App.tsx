@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useAppAuth } from './auth/ClerkAuthContext';
 import { AccountDrawer } from './components/AccountDrawer';
 import { AtelierGuideSection } from './components/AtelierGuideSection';
@@ -34,7 +42,6 @@ import {
 } from './services/catalogAdapter';
 import { syncClientSeo } from './utils/seo';
 import { OCCASION_LABELS } from './utils/momentCategories';
-import { AdminDashboard } from './admin/AdminDashboard';
 import type { AdminSection } from './types/admin';
 import type {
   BagItem,
@@ -47,6 +54,12 @@ import type {
   Product,
   StorefrontRoute,
 } from './types/storefront';
+
+const AdminDashboard = lazy(() =>
+  import('./admin/AdminDashboard').then((module) => ({
+    default: module.AdminDashboard,
+  }))
+);
 
 const STORAGE_BAG_KEY = 'mayas_bag_v1';
 const STORAGE_BRANCH_KEY = 'mayas_branch_v1';
@@ -657,16 +670,31 @@ export default function App() {
 
   if (activeRoute === 'admin') {
     return (
-      <AdminDashboard
-        activeSection={adminSection}
-        onSelectSection={(section) =>
-          syncUrlAndNavigate('admin', 'all', section)
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#F7F4EF] flex items-center justify-center p-6 text-center">
+            <div className="space-y-2">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#777C68]">
+                Maya&apos;s Flower Shop
+              </p>
+              <p className="font-serif text-2xl text-[#493D36]">
+                Opening Studio Admin…
+              </p>
+            </div>
+          </div>
         }
-        onExitToStorefront={() => {
-          setCatalogRefreshKey((k) => k + 1);
-          syncUrlAndNavigate('home');
-        }}
-      />
+      >
+        <AdminDashboard
+          activeSection={adminSection}
+          onSelectSection={(section) =>
+            syncUrlAndNavigate('admin', 'all', section)
+          }
+          onExitToStorefront={() => {
+            setCatalogRefreshKey((k) => k + 1);
+            syncUrlAndNavigate('home');
+          }}
+        />
+      </Suspense>
     );
   }
 

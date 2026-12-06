@@ -45,7 +45,7 @@ export const DEFAULT_EMAIL_BRANCHES: Record<'calaca' | 'lemery', EmailBranchDeta
   calaca: {
     id: 'calaca',
     name: 'Calaca, Batangas',
-    address: 'San Rafael St., Poblacion 3, Calaca, Batangas City, Philippines, 4212',
+    address: 'San Rafael St., Poblacion 3, Calaca, Batangas, Philippines, 4212',
     hours: 'Monday – Sunday, 8:00 AM – 7:00 PM',
     phone: '0952 407 2418',
     email: STUDIO_FALLBACK_EMAIL,

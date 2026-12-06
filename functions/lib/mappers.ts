@@ -20,6 +20,7 @@ import type {
 } from '../../src/types/admin';
 import type { BranchId } from '../../src/types/storefront';
 import { normalizeOccasionList } from '../../src/utils/momentCategories';
+import { buildProductImageAlt } from '../../src/utils/productText';
 
 export interface DbOrderRow {
   id: string;
@@ -173,7 +174,11 @@ export function mapProductRow(row: DbProductRow): AdminProduct {
     fullDescription: row.full_description,
     priceCentavos: row.price_centavos,
     imageUrl: row.image_url,
-    imageAlt: row.image_alt,
+    imageAlt: buildProductImageAlt(
+      row.name,
+      row.short_description,
+      row.image_alt
+    ),
     occasions: normalizeOccasionList(safeJsonArray(row.occasions_json, [])),
     availableBranches: safeJsonArray(row.available_branches_json, [
       'calaca',

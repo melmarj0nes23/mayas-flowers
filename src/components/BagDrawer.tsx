@@ -264,7 +264,9 @@ export function BagDrawer({
   const manilaSchedule = getManilaScheduleInfo();
   const isTodaySelected =
     Boolean(preferredDate) && preferredDate === manilaSchedule.todayDateStr;
-  const isTodayPastCutoff = isTodaySelected && manilaSchedule.isPastSameDayCutoff;
+  const isDeliverySelected = fulfillmentOption === 'delivery';
+  const isDeliveryTodayPastCutoff =
+    isDeliverySelected && isTodaySelected && manilaSchedule.isPastSameDayCutoff;
 
   return (
     <div
@@ -542,46 +544,16 @@ export function BagDrawer({
                 </div>
                 <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                    Preferred Date
+                    Email Address (Optional)
                   </label>
                   <input
-                    type="date"
-                    min={manilaSchedule.todayDateStr}
-                    value={preferredDate}
-                    onChange={(e) => setPreferredDate(e.target.value)}
-                    className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
                   />
                 </div>
-              </div>
-
-              {isTodayPastCutoff && (
-                <div className="p-3 bg-[#FAF6EE] border border-[#D8C7B4] text-[12.5px] leading-[1.6] text-[#493D36]">
-                  <p className="font-medium text-[#493D36] mb-0.5">
-                    Past our 2:00 PM same-day cutoff (PHT)
-                  </p>
-                  <p className="text-[#493D36]/80">
-                    For urgent arrangements today, tap Messenger or Call Studio below to check ready-made stems with our {selectedBranch.name} florists.
-                  </p>
-                </div>
-              )}
-
-              {isTodaySelected && !manilaSchedule.isPastSameDayCutoff && (
-                <p className="text-[12px] leading-[1.55] text-[#6A5E56]">
-                  Same-day delivery and pickup are subject to daily flower availability and confirmation before 2:00 PM.
-                </p>
-              )}
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                  Email Address (Optional)
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="For email copy of your quote request"
-                  className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
-                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -607,6 +579,46 @@ export function BagDrawer({
 
                 <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Preferred Date
+                  </label>
+                  <input
+                    type="date"
+                    min={manilaSchedule.todayDateStr}
+                    value={preferredDate}
+                    onChange={(e) => setPreferredDate(e.target.value)}
+                    className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                  />
+                </div>
+              </div>
+
+              {isDeliveryTodayPastCutoff && (
+                <div className="p-3 bg-[#FAF6EE] border border-[#D8C7B4] text-[12.5px] leading-[1.6] text-[#493D36]">
+                  <p className="font-medium text-[#493D36] mb-0.5">
+                    Past our 2:00 PM same-day delivery cutoff (PHT)
+                  </p>
+                  <p className="text-[#493D36]/80">
+                    You can switch to Studio Pickup if you&apos;d like to collect it today, or message / call our {selectedBranch.name} florists below to check ready-made stems.
+                  </p>
+                </div>
+              )}
+
+              {isDeliverySelected &&
+                isTodaySelected &&
+                !manilaSchedule.isPastSameDayCutoff && (
+                  <p className="text-[12px] leading-[1.55] text-[#6A5E56]">
+                    Same-day delivery is subject to daily flower availability and confirmation before 2:00 PM.
+                  </p>
+                )}
+
+              {!isDeliverySelected && isTodaySelected && (
+                <p className="text-[12px] leading-[1.55] text-[#6A5E56]">
+                  Same-day studio pickup can be arranged subject to flower availability—message or call us if you need it prepared shortly.
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="min-w-0">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Moment
                   </label>
                   <select
@@ -621,24 +633,24 @@ export function BagDrawer({
                     ))}
                   </select>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                  Target Budget (Optional)
-                </label>
-                <select
-                  value={targetBudget}
-                  onChange={(e) => setTargetBudget(e.target.value)}
-                  className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
-                >
-                  <option value="">Flexible / Prefer not to say</option>
-                  {TARGET_BUDGET_OPTIONS.map((range) => (
-                    <option key={range} value={range}>
-                      {range}
-                    </option>
-                  ))}
-                </select>
+                <div className="min-w-0">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Target Budget (Optional)
+                  </label>
+                  <select
+                    value={targetBudget}
+                    onChange={(e) => setTargetBudget(e.target.value)}
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                  >
+                    <option value="">Flexible / Prefer not to say</option>
+                    {TARGET_BUDGET_OPTIONS.map((range) => (
+                      <option key={range} value={range}>
+                        {range}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div>

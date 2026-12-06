@@ -27,6 +27,19 @@ export const onRequest: PagesFunction = async (context) => {
 
   try {
     const requestUrl = new URL(context.request.url);
+    if (
+      requestUrl.pathname === '/favicon.ico' &&
+      (context.request.method === 'GET' || context.request.method === 'HEAD')
+    ) {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: '/assets/maya-logo.png',
+          'Cache-Control': 'public, max-age=604800',
+        },
+      });
+    }
+
     const isApiRequest = requestUrl.pathname.startsWith('/api/');
 
     if (
