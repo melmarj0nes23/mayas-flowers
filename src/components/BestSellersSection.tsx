@@ -1,4 +1,3 @@
-import { formatProductPrice } from '../data/sampleStorefrontData';
 import type { Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
@@ -43,60 +42,42 @@ export function BestSellersSection({
                   <div className="px-2 sm:px-1.5 space-y-2">
                     <div className="h-5 w-3/4 bg-[#E9DED3]/60 animate-pulse" />
                     <div className="h-3.5 w-full bg-[#E9DED3]/45 animate-pulse" />
-                    <div className="h-4 w-1/3 bg-[#E9DED3]/55 animate-pulse" />
+                    <div className="h-3.5 w-5/6 bg-[#E9DED3]/40 animate-pulse" />
                   </div>
                 </div>
               ))
-            : products.map((product) => {
-            const hasPrice =
-              typeof product.pricePhp === 'number' &&
-              Number.isFinite(product.pricePhp) &&
-              product.pricePhp > 0;
+            : products.map((product) => (
+                <article key={product.id} className="group flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => onViewProduct(product)}
+                    className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 sm:mb-2.5 text-left cursor-pointer"
+                    aria-label={`View ${product.name}`}
+                  >
+                    <EditorialImage
+                      src={product.imageSrc}
+                      alt={product.imageAlt}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                    />
+                  </button>
 
-            return (
-              <article key={product.id} className="group flex flex-col">
-                <button
-                  type="button"
-                  onClick={() => onViewProduct(product)}
-                  className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 sm:mb-2.5 text-left"
-                  aria-label={`View ${product.name}`}
-                >
-                  <EditorialImage
-                    src={product.imageSrc}
-                    alt={product.imageAlt}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  />
-                </button>
-
-                <div className="flex flex-col flex-1 justify-between px-2 sm:px-1.5">
-                  <div>
+                  <div className="flex flex-col flex-1 px-2 sm:px-1.5">
                     <h3 className="font-serif text-[18px] sm:text-[22px] lg:text-[24px] font-normal leading-[1.18] text-[#493D36] mb-1">
-                      {product.name}
+                      <button
+                        type="button"
+                        onClick={() => onViewProduct(product)}
+                        className="text-left hover:text-[#777C68] transition-colors cursor-pointer"
+                      >
+                        {product.name}
+                      </button>
                     </h3>
-                    <p className="text-[12.5px] sm:text-[14px] leading-[1.5] text-[#493D36]/75 mb-2 line-clamp-2">
+                    <p className="text-[12.5px] sm:text-[14px] leading-[1.5] text-[#493D36]/75 line-clamp-3">
                       {product.shortDescription}
                     </p>
                   </div>
-
-                  <div className="pt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
-                    {hasPrice && (
-                      <span className="text-[14px] sm:text-[15px] font-medium tabular-nums text-[#493D36]">
-                        {formatProductPrice(product.pricePhp)}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onViewProduct(product)}
-                      className="self-start sm:self-auto text-[12px] sm:text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
-                    >
-                      View Product
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                </article>
+              ))}
         </div>
       </div>
     </section>

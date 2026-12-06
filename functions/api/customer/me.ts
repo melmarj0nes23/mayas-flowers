@@ -29,10 +29,18 @@ export interface SavedBagEntry {
   productId: string;
   quantity: number;
   branchId: 'calaca' | 'lemery';
+  size: 'Petite' | 'Signature' | 'Grand';
 }
 
 interface DbCustomerWithBagRow extends DbCustomerRow {
   saved_bag_json?: string | null;
+}
+
+function sanitizeBouquetSize(raw: unknown): 'Petite' | 'Signature' | 'Grand' {
+  if (raw === 'Petite' || raw === 'Signature' || raw === 'Grand') {
+    return raw;
+  }
+  return 'Signature';
 }
 
 function sanitizeSavedBag(raw: unknown): SavedBagEntry[] {
@@ -49,9 +57,11 @@ function sanitizeSavedBag(raw: unknown): SavedBagEntry[] {
         ? Math.min(99, Math.max(1, Math.trunc(rec.quantity)))
         : 0;
     const branchId = isValidBranchId(rec.branchId) ? rec.branchId : 'calaca';
-    if (!productId || quantity <= 0 || seen.has(productId)) continue;
-    seen.add(productId);
-    entries.push({ productId, quantity, branchId });
+    const size = sanitizeBouquetSize(rec.size);
+    const dedupeKey = `${productId}::${size}`;
+    if (!productId || quantity <= 0 || seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    entries.push({ productId, quantity, branchId, size });
   }
 
   return entries;

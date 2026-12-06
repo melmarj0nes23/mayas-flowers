@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Check, Share2, X } from 'lucide-react';
-import { formatProductPrice } from '../data/sampleStorefrontData';
-import type { BranchInfo, Product } from '../types/storefront';
+import type { BouquetSize, BranchInfo, Product } from '../types/storefront';
+import {
+  BOUQUET_SIZE_OPTIONS,
+  DEFAULT_BOUQUET_SIZE,
+} from '../utils/inquiryOptions';
 import { EditorialImage } from './EditorialImage';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
@@ -9,7 +12,7 @@ interface ProductDetailModalProps {
   product: Product | null;
   selectedBranch: BranchInfo;
   onClose: () => void;
-  onAddToBag: (product: Product) => void;
+  onAddToBag: (product: Product, size: BouquetSize) => void;
 }
 
 export function ProductDetailModal({
@@ -18,11 +21,15 @@ export function ProductDetailModal({
   onAddToBag,
 }: ProductDetailModalProps) {
   const [copied, setCopied] = useState(false);
+  const [selectedSize, setSelectedSize] = useState<BouquetSize>(
+    DEFAULT_BOUQUET_SIZE
+  );
 
   useBodyScrollLock(Boolean(product));
 
   useEffect(() => {
     setCopied(false);
+    setSelectedSize(DEFAULT_BOUQUET_SIZE);
     if (!product) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -102,51 +109,70 @@ export function ProductDetailModal({
                 )}
               </button>
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-4 mb-5 lg:mb-4">
+            <div className="mb-5 lg:mb-4">
               <h2
                 id="product-modal-title"
-                className="font-serif text-[28px] sm:text-[36px] font-normal leading-[1.12] text-[#493D36] min-w-0"
+                className="font-serif text-[28px] sm:text-[36px] font-normal leading-[1.12] text-[#493D36]"
               >
                 {product.name}
               </h2>
-              <p className="shrink-0 text-[17px] sm:text-[19px] font-medium tabular-nums text-[#493D36] sm:text-right whitespace-nowrap">
-                {formatProductPrice(product.pricePhp)}
+              <p className="mt-2 text-[12px] tracking-[0.14em] uppercase text-[#777C68]">
+                Seasonal pricing · Crafted to order
               </p>
             </div>
 
-            <p className="text-[15px] sm:text-[16px] leading-[1.7] text-[#493D36]/80 mb-6 lg:mb-5">
+            <p className="text-[15px] sm:text-[16px] leading-[1.7] text-[#493D36]/80">
               {product.fullDescription}
             </p>
-
-            <dl className="border-t border-[#E9DED3] divide-y divide-[#E9DED3] text-[14px]">
-              <div className="py-3 lg:py-2.5">
-                <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
-                  Botanical Stems
-                </dt>
-                <dd className="text-[#493D36]/85">{product.stemsNote}</dd>
-              </div>
-              <div className="py-3 lg:py-2.5">
-                <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
-                  Presentation
-                </dt>
-                <dd className="text-[#493D36]/85">{product.wrappingNote}</dd>
-              </div>
-              <div className="py-3 lg:py-2.5">
-                <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
-                  Dimensions
-                </dt>
-                <dd className="text-[#493D36]/85">{product.dimensionsNote}</dd>
-              </div>
-            </dl>
           </div>
 
-          <div className="pt-2">
+          <div className="space-y-4 pt-3 border-t border-[#E9DED3]">
+            <div>
+              <p className="text-[11px] tracking-[0.16em] uppercase text-[#777C68] mb-2">
+                Select Arrangement Scale
+              </p>
+              <div
+                role="radiogroup"
+                aria-label="Arrangement size"
+                className="grid grid-cols-3 gap-2"
+              >
+                {BOUQUET_SIZE_OPTIONS.map((option) => {
+                  const active = selectedSize === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSelectedSize(option.value)}
+                      className={`px-2.5 py-2.5 border text-center transition-colors ${
+                        active
+                          ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
+                          : 'bg-[#FFFFFF] text-[#493D36] border-[#E9DED3] hover:border-[#493D36]'
+                      }`}
+                    >
+                      <span className="block text-[12px] tracking-[0.12em] uppercase font-medium">
+                        {option.label}
+                      </span>
+                      <span
+                        className={`block text-[10px] mt-0.5 ${
+                          active ? 'text-[#F7F4EF]/75' : 'text-[#6A5E56]'
+                        }`}
+                      >
+                        {option.caption}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={() => onAddToBag(product)}
+              onClick={() => onAddToBag(product, selectedSize)}
               className="w-full py-3.5 px-6 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
             >
-              Add to Bag
+              Request Quote
             </button>
           </div>
         </div>

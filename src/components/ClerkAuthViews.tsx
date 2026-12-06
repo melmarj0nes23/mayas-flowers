@@ -16,17 +16,17 @@ import { useAppAuth } from '../auth/ClerkAuthContext';
 import {
   BRAND_STORY_MEDIA,
   HERO_MEDIA,
-  formatPhp,
-  formatProductPrice,
 } from '../data/sampleStorefrontData';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
 import type { AdminCustomer, AdminInquiry, AdminOrder } from '../types/admin';
 import type {
   BagItem,
+  BouquetSize,
   BranchId,
   BranchInfo,
   StorefrontRoute,
 } from '../types/storefront';
+import { getBagItemKey } from '../utils/inquiryOptions';
 import { EditorialImage } from './EditorialImage';
 
 interface ClerkAuthPageViewProps {
@@ -239,8 +239,8 @@ interface CustomerAccountViewProps {
   onNavigate: (route: StorefrontRoute) => void;
   onTrackOrder?: (receiptNumber: string) => void;
   bagItems: BagItem[];
-  onUpdateBagQuantity: (productId: string, delta: number) => void;
-  onRemoveBagItem: (productId: string) => void;
+  onUpdateBagQuantity: (productId: string, size: BouquetSize, delta: number) => void;
+  onRemoveBagItem: (productId: string, size: BouquetSize) => void;
   onOpenBag: () => void;
   inquiryRefreshKey?: number;
 }
@@ -699,7 +699,7 @@ export function CustomerAccountView({
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#493D36] text-[#F7F4EF] text-[12px] tracking-[0.14em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Contact Studio About Bag</span>
+                  <span>Request Quote for Bag</span>
                 </button>
               )}
             </div>
@@ -725,9 +725,9 @@ export function CustomerAccountView({
             ) : (
               <div className="space-y-4">
                 <ul className="divide-y divide-[#E9DED3] border border-[#E9DED3]">
-                  {bagItems.map(({ product, quantity }) => (
+                  {bagItems.map(({ product, quantity, size }) => (
                     <li
-                      key={product.id}
+                      key={getBagItemKey(product.id, size)}
                       className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -742,10 +742,8 @@ export function CustomerAccountView({
                           <p className="font-serif text-[20px] text-[#493D36] leading-tight truncate">
                             {product.name}
                           </p>
-                          <p className="text-xs text-[#6A5E56] mt-0.5 tabular-nums">
-                            {product.pricePhp > 0
-                              ? `${formatPhp(product.pricePhp)} each`
-                              : 'Inquire Now'}
+                          <p className="text-[11px] uppercase tracking-[0.14em] text-[#777C68] mt-1">
+                            Scale: {size}
                           </p>
                         </div>
                       </div>
@@ -754,8 +752,8 @@ export function CustomerAccountView({
                         <div className="inline-flex items-center border border-[#E9DED3] bg-[#F7F4EF] shrink-0">
                           <button
                             type="button"
-                            onClick={() => onUpdateBagQuantity(product.id, -1)}
-                            aria-label={`Decrease quantity of ${product.name}`}
+                            onClick={() => onUpdateBagQuantity(product.id, size, -1)}
+                            aria-label={`Decrease quantity of ${product.name} (${size})`}
                             className="w-7 h-7 inline-flex items-center justify-center text-[#493D36] hover:bg-white transition-colors"
                           >
                             <Minus className="w-3 h-3" aria-hidden="true" />
@@ -765,23 +763,21 @@ export function CustomerAccountView({
                           </span>
                           <button
                             type="button"
-                            onClick={() => onUpdateBagQuantity(product.id, 1)}
-                            aria-label={`Increase quantity of ${product.name}`}
+                            onClick={() => onUpdateBagQuantity(product.id, size, 1)}
+                            aria-label={`Increase quantity of ${product.name} (${size})`}
                             className="w-7 h-7 inline-flex items-center justify-center text-[#493D36] hover:bg-white transition-colors"
                           >
                             <Plus className="w-3 h-3" aria-hidden="true" />
                           </button>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-sm font-medium tabular-nums text-[#493D36] sm:min-w-[78px] text-right">
-                            {product.pricePhp > 0
-                              ? formatPhp(product.pricePhp * quantity)
-                              : 'Inquire Now'}
+                          <span className="text-[11px] uppercase tracking-[0.12em] text-[#6A5E56]">
+                            Bespoke Quote
                           </span>
                           <button
                             type="button"
-                            onClick={() => onRemoveBagItem(product.id)}
-                            aria-label={`Remove ${product.name}`}
+                            onClick={() => onRemoveBagItem(product.id, size)}
+                            aria-label={`Remove ${product.name} (${size})`}
                             className="p-1.5 text-[#6A5E56] hover:text-[#8F4A43] transition-colors"
                           >
                             <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -791,24 +787,9 @@ export function CustomerAccountView({
                     </li>
                   ))}
                 </ul>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm pt-1">
-                  <span className="text-[#6A5E56]">Estimated Bag Subtotal</span>
-                  <span className="font-medium tabular-nums text-[#493D36] text-base">
-                    {(() => {
-                      const subtotal = bagItems.reduce(
-                        (sum, item) => sum + item.product.pricePhp * item.quantity,
-                        0
-                      );
-                      const hasInquiryItem = bagItems.some(
-                        (item) => item.product.pricePhp <= 0
-                      );
-                      if (subtotal <= 0) return 'Inquire Now';
-                      return hasInquiryItem
-                        ? `${formatPhp(subtotal)} + Custom Quote`
-                        : formatProductPrice(subtotal);
-                    })()}
-                  </span>
-                </div>
+                <p className="text-xs text-[#6A5E56] pt-1">
+                  Seasonal pricing is tailored to stem availability and arrangement scale.
+                </p>
               </div>
             )}
           </div>
@@ -846,9 +827,11 @@ export function CustomerAccountView({
                         {inq.status.replace(/_/g, ' ')}
                       </span>
                     </div>
-                    {inq.preferredDate && (
+                    {(inq.preferredDate || inq.targetBudget) && (
                       <p className="text-xs text-[#6A5E56]">
-                        Preferred date: {inq.preferredDate}
+                        {inq.preferredDate ? `Preferred date: ${inq.preferredDate}` : ''}
+                        {inq.preferredDate && inq.targetBudget ? ' · ' : ''}
+                        {inq.targetBudget ? `Target budget: ${inq.targetBudget}` : ''}
                       </p>
                     )}
                     <p className="text-xs text-[#493D36]/80 whitespace-pre-line break-words">

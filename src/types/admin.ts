@@ -178,6 +178,7 @@ export interface AdminInquiry {
   phone: string | null;
   occasion: string | null;
   preferredDate: string | null;
+  targetBudget: string | null;
   message: string;
   status: InquiryStatus;
   staffNotes: string | null;

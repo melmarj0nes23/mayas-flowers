@@ -4,7 +4,6 @@ import { useAppAuth } from '../auth/ClerkAuthContext';
 import {
   BRAND_STORY_MEDIA,
   DEFAULT_LANDING_CONTENT,
-  formatProductPrice,
 } from '../data/sampleStorefrontData';
 import type {
   BranchId,
@@ -15,6 +14,7 @@ import type {
   Product,
 } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
+import { TARGET_BUDGET_OPTIONS } from '../utils/inquiryOptions';
 import {
   buildSubmittedInquiryNotes,
   getInquiryNotesTemplate,
@@ -107,7 +107,7 @@ export function ShopCollectionView({
                 <div className="px-2 sm:px-1.5 space-y-2">
                   <div className="h-5 w-3/4 bg-[#E9DED3]/60 animate-pulse" />
                   <div className="h-3.5 w-full bg-[#E9DED3]/45 animate-pulse" />
-                  <div className="h-4 w-1/3 bg-[#E9DED3]/55 animate-pulse" />
+                  <div className="h-3.5 w-5/6 bg-[#E9DED3]/40 animate-pulse" />
                 </div>
               </div>
             ))}
@@ -137,7 +137,7 @@ export function ShopCollectionView({
                 <button
                   type="button"
                   onClick={() => onViewProduct(product)}
-                  className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 sm:mb-2.5 text-left"
+                  className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 sm:mb-2.5 text-left cursor-pointer"
                   aria-label={`View ${product.name}`}
                 >
                   <EditorialImage
@@ -147,28 +147,19 @@ export function ShopCollectionView({
                   />
                 </button>
 
-                <div className="flex flex-col flex-1 justify-between px-2 sm:px-1.5">
-                  <div>
-                    <h2 className="font-serif text-[18px] sm:text-[22px] lg:text-[24px] font-normal leading-[1.18] text-[#493D36] mb-1">
-                      {product.name}
-                    </h2>
-                    <p className="text-[12.5px] sm:text-[14px] leading-[1.5] text-[#493D36]/75 mb-2 line-clamp-2">
-                      {product.shortDescription}
-                    </p>
-                  </div>
-
-                  <div className="pt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
-                    <span className="text-[14px] sm:text-[15px] font-medium tabular-nums text-[#493D36]">
-                      {formatProductPrice(product.pricePhp)}
-                    </span>
+                <div className="flex flex-col flex-1 px-2 sm:px-1.5">
+                  <h2 className="font-serif text-[18px] sm:text-[22px] lg:text-[24px] font-normal leading-[1.18] text-[#493D36] mb-1">
                     <button
                       type="button"
                       onClick={() => onViewProduct(product)}
-                      className="self-start sm:self-auto text-[12px] sm:text-[13px] tracking-[0.1em] uppercase text-[#493D36] border-b border-[#493D36]/40 pb-0.5 hover:border-[#493D36] hover:text-[#777C68] transition-colors whitespace-nowrap"
+                      className="text-left hover:text-[#777C68] transition-colors cursor-pointer"
                     >
-                      View Product
+                      {product.name}
                     </button>
-                  </div>
+                  </h2>
+                  <p className="text-[12.5px] sm:text-[14px] leading-[1.5] text-[#493D36]/75 line-clamp-3">
+                    {product.shortDescription}
+                  </p>
                 </div>
               </article>
             ))}
@@ -348,6 +339,7 @@ export function ContactView({
     useState<InquiryFulfillmentOption>('delivery');
   const [occasion, setOccasion] = useState('Bouquet Reservation');
   const [preferredDate, setPreferredDate] = useState('');
+  const [targetBudget, setTargetBudget] = useState('');
   const [message, setMessage] = useState(() =>
     getInquiryNotesTemplate('delivery')
   );
@@ -391,6 +383,7 @@ export function ContactView({
           phone: phone.trim(),
           occasion,
           preferredDate,
+          targetBudget,
           message: buildSubmittedInquiryNotes(fulfillmentOption, message),
         }),
       });
@@ -409,6 +402,7 @@ export function ContactView({
       }
 
       setSubmittedRef(payload.inquiryId?.slice(0, 8).toUpperCase() ?? 'SENT');
+      setTargetBudget('');
       setMessage(getInquiryNotesTemplate(fulfillmentOption));
       onInquirySubmitted?.();
     } catch (err) {
@@ -636,7 +630,7 @@ export function ContactView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
                 <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
                     Mobile Number
@@ -659,6 +653,23 @@ export function ContactView({
                     onChange={(e) => setPreferredDate(e.target.value)}
                     className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   />
+                </div>
+                <div className="min-w-0 sm:col-span-1 lg:col-span-2 xl:col-span-1">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                    Target Budget (Optional)
+                  </label>
+                  <select
+                    value={targetBudget}
+                    onChange={(e) => setTargetBudget(e.target.value)}
+                    className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
+                  >
+                    <option value="">Flexible / Prefer not to say</option>
+                    {TARGET_BUDGET_OPTIONS.map((range) => (
+                      <option key={range} value={range}>
+                        {range}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 

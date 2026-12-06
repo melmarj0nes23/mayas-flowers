@@ -1,4 +1,5 @@
 import { writeAuditLog } from '../lib/audit';
+import { ensureD1Schema } from '../lib/bootstrapSchema';
 import {
   cleanNullableString,
   cleanString,
@@ -21,14 +22,15 @@ import {
 interface IncomingBagItem {
   name?: unknown;
   quantity?: unknown;
-  pricePhp?: unknown;
+  size?: unknown;
 }
 
-function formatPhpNumber(pesos: number): string {
-  return `₱${pesos.toLocaleString('en-PH', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+const VALID_BOUQUET_SIZES = new Set(['Petite', 'Signature', 'Grand']);
+
+function sanitizeBouquetSize(raw: unknown): string {
+  return typeof raw === 'string' && VALID_BOUQUET_SIZES.has(raw)
+    ? raw
+    : 'Signature';
 }
 
 export const onRequestPost: PagesFunction = async (context) => {
@@ -41,6 +43,8 @@ export const onRequestPost: PagesFunction = async (context) => {
     );
   }
 
+  await ensureD1Schema(db);
+
   const body = await parseJsonBody<{
     branchId?: unknown;
     customerName?: unknown;
@@ -48,6 +52,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     phone?: unknown;
     occasion?: unknown;
     preferredDate?: unknown;
+    targetBudget?: unknown;
     message?: unknown;
     items?: unknown;
   }>(context.request);
@@ -66,13 +71,14 @@ export const onRequestPost: PagesFunction = async (context) => {
   const phone = cleanNullableString(body.phone, 40);
   const occasion = cleanNullableString(body.occasion, 80);
   const preferredDate = cleanNullableString(body.preferredDate, 40);
+  const targetBudget = cleanNullableString(body.targetBudget, 80);
   const rawMessage = cleanString(body.message, 1200);
 
   if (!customerName || !email || !isValidEmail(email)) {
     return jsonError('Please provide your name and a valid email address.', 400);
   }
 
-  const sanitizedItems: Array<{ name: string; quantity: number; linePhp: number }> =
+  const sanitizedItems: Array<{ name: string; quantity: number; size: string }> =
     [];
   if (Array.isArray(body.items)) {
     for (const rawItem of body.items.slice(0, 25)) {
@@ -83,17 +89,12 @@ export const onRequestPost: PagesFunction = async (context) => {
         typeof item.quantity === 'number' && Number.isFinite(item.quantity)
           ? Math.min(99, Math.max(1, Math.trunc(item.quantity)))
           : 0;
-      const unitPrice =
-        typeof item.pricePhp === 'number' &&
-        Number.isFinite(item.pricePhp) &&
-        item.pricePhp >= 0
-          ? item.pricePhp
-          : 0;
+      const size = sanitizeBouquetSize(item.size);
       if (itemName && qty > 0) {
         sanitizedItems.push({
           name: itemName,
           quantity: qty,
-          linePhp: unitPrice * qty,
+          size,
         });
       }
     }
@@ -111,19 +112,10 @@ export const onRequestPost: PagesFunction = async (context) => {
     sections.push(rawMessage);
   }
   if (sanitizedItems.length > 0) {
-    const estimatedTotal = sanitizedItems.reduce((sum, i) => sum + i.linePhp, 0);
-    const hasCustomPrice = sanitizedItems.some((i) => i.linePhp <= 0);
     const lines = sanitizedItems.map(
-      (i) =>
-        `- ${i.quantity}x ${i.name} (${i.linePhp > 0 ? formatPhpNumber(i.linePhp) : 'Inquire for Price'})`
+      (i) => `- ${i.quantity}x ${i.name} · ${i.size}`
     );
-    const summaryLabel =
-      estimatedTotal > 0
-        ? hasCustomPrice
-          ? `Bag Selection (Est. ${formatPhpNumber(estimatedTotal)} + Custom Quote):`
-          : `Bag Selection (Est. ${formatPhpNumber(estimatedTotal)}):`
-        : 'Bag Selection (Price on Inquiry):';
-    sections.push(`${summaryLabel}\n${lines.join('\n')}`);
+    sections.push(`Requested Arrangements:\n${lines.join('\n')}`);
   }
 
   const finalMessage = sections.join('\n\n').slice(0, 2000);
@@ -133,8 +125,8 @@ export const onRequestPost: PagesFunction = async (context) => {
     .prepare(
       `INSERT INTO inquiries (
         id, branch_id, customer_name, email, phone, occasion,
-        preferred_date, message, status, staff_notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', NULL)`
+        preferred_date, target_budget, message, status, staff_notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', NULL)`
     )
     .bind(
       inquiryId,
@@ -144,6 +136,7 @@ export const onRequestPost: PagesFunction = async (context) => {
       phone,
       occasion,
       preferredDate,
+      targetBudget,
       finalMessage
     )
     .run();
@@ -153,7 +146,9 @@ export const onRequestPost: PagesFunction = async (context) => {
     action: 'storefront_inquiry_submitted',
     entityType: 'inquiry',
     entityId: inquiryId,
-    summary: `Storefront bag inquiry from ${customerName} (${email}).`,
+    summary: `Storefront quote inquiry from ${customerName} (${email})${
+      targetBudget ? ` · Budget: ${targetBudget}` : ''
+    }.`,
   });
 
   // Resolve live branch details from D1 for accurate email headers/footer
@@ -193,6 +188,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     phone,
     occasion,
     preferredDate,
+    targetBudget,
     customerNotes: rawMessage,
     items: sanitizedItems,
   };

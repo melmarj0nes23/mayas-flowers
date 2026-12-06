@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Eye, MessageSquare, Plus, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Eye, MessageSquare, Plus, RotateCcw, X } from 'lucide-react';
 import type { AdminInquiry, InquiryStatus } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
+import { TARGET_BUDGET_OPTIONS } from '../../utils/inquiryOptions';
 import {
   adminApi,
   formatBranchLabel,
@@ -26,12 +27,14 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [budgetFilter, setBudgetFilter] = useState<string>('all');
 
   // Detail Drawer
   const [selectedInquiry, setSelectedInquiry] = useState<AdminInquiry | null>(
     null
   );
   const [nextStatus, setNextStatus] = useState<InquiryStatus>('new');
+  const [nextTargetBudget, setNextTargetBudget] = useState('');
   const [staffNotes, setStaffNotes] = useState('');
   const [updating, setUpdating] = useState(false);
 
@@ -47,6 +50,7 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
   const [phone, setPhone] = useState('');
   const [occasion, setOccasion] = useState('Custom Bouquet / Event');
   const [preferredDate, setPreferredDate] = useState('');
+  const [targetBudget, setTargetBudget] = useState('');
   const [message, setMessage] = useState('');
 
   const loadInquiries = useCallback(async () => {
@@ -71,9 +75,18 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
     loadInquiries();
   }, [loadInquiries]);
 
+  const visibleInquiries = useMemo(() => {
+    if (budgetFilter === 'all') return inquiries;
+    if (budgetFilter === 'flexible') {
+      return inquiries.filter((inq) => !inq.targetBudget);
+    }
+    return inquiries.filter((inq) => inq.targetBudget === budgetFilter);
+  }, [inquiries, budgetFilter]);
+
   const openDetail = (inquiry: AdminInquiry) => {
     setSelectedInquiry(inquiry);
     setNextStatus(inquiry.status);
+    setNextTargetBudget(inquiry.targetBudget ?? '');
     setStaffNotes(inquiry.staffNotes ?? '');
   };
 
@@ -84,6 +97,7 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
     try {
       const res = await adminApi.updateInquiry(selectedInquiry.id, {
         status: nextStatus,
+        targetBudget: nextTargetBudget.trim(),
         staffNotes: staffNotes.trim(),
       });
       setSelectedInquiry(res.inquiry);
@@ -114,6 +128,7 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
         phone: phone.trim(),
         occasion: occasion.trim(),
         preferredDate,
+        targetBudget: targetBudget.trim(),
         message: message.trim(),
         staffNotes: '',
       });
@@ -121,6 +136,7 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
       setCustomerName('');
       setEmail('');
       setPhone('');
+      setTargetBudget('');
       setMessage('');
       await loadInquiries();
     } catch (err) {
@@ -132,6 +148,8 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
     }
   };
 
+  const hasFilters = statusFilter !== 'all' || budgetFilter !== 'all';
+
   return (
     <div className="space-y-4">
       {error && (
@@ -141,18 +159,50 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
       )}
 
       <div className="bg-white border border-[#E9DED3] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
-        >
-          <option value="all">All Inquiry Statuses</option>
-          {INQUIRY_STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter inquiries by status"
+            className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+          >
+            <option value="all">All Inquiry Statuses</option>
+            {INQUIRY_STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={budgetFilter}
+            onChange={(e) => setBudgetFilter(e.target.value)}
+            aria-label="Filter inquiries by target budget"
+            className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+          >
+            <option value="all">All Target Budgets</option>
+            {TARGET_BUDGET_OPTIONS.map((range) => (
+              <option key={range} value={range}>
+                {range}
+              </option>
+            ))}
+            <option value="flexible">Flexible / Unspecified</option>
+          </select>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('all');
+                setBudgetFilter('all');
+              }}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-[#E9DED3] bg-[#FAF8F4] text-xs text-[#493D36] hover:bg-[#EFE9E0]"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
 
         <button
           type="button"
@@ -175,30 +225,45 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
               <div key={n} className="h-10 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
-        ) : inquiries.length === 0 ? (
+        ) : visibleInquiries.length === 0 ? (
           <div className="px-5 py-12 text-center max-w-md mx-auto">
             <MessageSquare className="w-7 h-7 text-[#C9AFA3] mx-auto mb-2.5" />
             <p className="font-serif text-xl text-[#493D36] mb-1.5">
-              No inquiries logged yet
+              {hasFilters ? 'No inquiries match these filters' : 'No inquiries logged yet'}
             </p>
             <p className="text-xs sm:text-sm text-[#6A5E56] mb-5">
-              Track custom wedding florals, bespoke bouquet requests, and branch
-              Messenger or phone inquiries here.
+              {hasFilters
+                ? 'Try clearing your status or budget filter to view all quote requests.'
+                : 'Track custom wedding florals, bespoke bouquet requests, and branch Messenger or phone inquiries here.'}
             </p>
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Log Inquiry</span>
-            </button>
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setBudgetFilter('all');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#493D36] text-[#493D36] text-sm font-medium hover:bg-[#F7F4EF]"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Clear Filters</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#493D36] text-white text-sm font-medium hover:bg-[#3A302A]"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Log Inquiry</span>
+              </button>
+            )}
           </div>
         ) : (
           <>
             {/* Mobile & Tablet Accordion Rows */}
             <div className="lg:hidden divide-y divide-[#E9DED3]">
-              {inquiries.map((inq) => (
+              {visibleInquiries.map((inq) => (
                 <AdminRowAccordion
                   key={inq.id}
                   header={
@@ -212,6 +277,7 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs text-[#6A5E56] truncate">
                           {inq.occasion || 'General Inquiry'}
+                          {inq.targetBudget ? ` · ${inq.targetBudget}` : ''}
                         </span>
                         <span className="text-[11px] text-[#777C68] tabular-nums shrink-0">
                           {formatShortDate(inq.preferredDate)}
@@ -232,6 +298,12 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                         Branch
                       </span>
                       <span>{formatBranchLabel(inq.branchId)}</span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] block">
+                        Target Budget
+                      </span>
+                      <span>{inq.targetBudget || 'Flexible / Unspecified'}</span>
                     </div>
                   </div>
                   <p className="text-[#493D36] whitespace-pre-wrap line-clamp-3">
@@ -256,6 +328,7 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                   <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
                     <th className="py-2.5 px-4 font-medium">Customer</th>
                     <th className="py-2.5 px-3 font-medium">Occasion &amp; Message</th>
+                    <th className="py-2.5 px-3 font-medium">Target Budget</th>
                     <th className="py-2.5 px-3 font-medium">Branch</th>
                     <th className="py-2.5 px-3 font-medium">Preferred Date</th>
                     <th className="py-2.5 px-3 font-medium">Status</th>
@@ -263,7 +336,7 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
-                  {inquiries.map((inq) => (
+                  {visibleInquiries.map((inq) => (
                     <tr key={inq.id} className="hover:bg-[#F7F4EF]/40">
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <div className="font-medium text-[#493D36]">
@@ -280,6 +353,15 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                         <div className="text-[11px] text-[#6A5E56] line-clamp-1 min-w-[180px]">
                           {inq.message}
                         </div>
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap tabular-nums">
+                        {inq.targetBudget ? (
+                          <span className="font-medium text-[#493D36]">
+                            {inq.targetBudget}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-[#7D7068]">Flexible</span>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 text-[#6A5E56] whitespace-nowrap">
                         {formatBranchLabel(inq.branchId)}
@@ -356,9 +438,15 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                 <span className="text-[#6A5E56]">Preferred Date:</span>{' '}
                 {formatShortDate(selectedInquiry.preferredDate)}
               </p>
+              <p>
+                <span className="text-[#6A5E56]">Target Budget:</span>{' '}
+                <span className="font-medium text-[#493D36]">
+                  {selectedInquiry.targetBudget || 'Flexible / Unspecified'}
+                </span>
+              </p>
               <div className="pt-2 border-t border-[#E9DED3]">
                 <p className="text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                  Message
+                  Message &amp; Requested Arrangements
                 </p>
                 <p className="text-[#493D36] whitespace-pre-wrap">
                   {selectedInquiry.message}
@@ -367,23 +455,43 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
             </div>
 
             <form onSubmit={handleUpdateInquiry} className="space-y-4 text-sm">
-              <div>
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                  Inquiry Status
-                </label>
-                <select
-                  value={nextStatus}
-                  onChange={(e) =>
-                    setNextStatus(e.target.value as InquiryStatus)
-                  }
-                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
-                >
-                  {INQUIRY_STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Inquiry Status
+                  </label>
+                  <select
+                    value={nextStatus}
+                    onChange={(e) =>
+                      setNextStatus(e.target.value as InquiryStatus)
+                    }
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  >
+                    {INQUIRY_STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                    Target Budget
+                  </label>
+                  <select
+                    value={nextTargetBudget}
+                    onChange={(e) => setNextTargetBudget(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                  >
+                    <option value="">Flexible / Unspecified</option>
+                    {TARGET_BUDGET_OPTIONS.map((range) => (
+                      <option key={range} value={range}>
+                        {range}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div>
@@ -516,6 +624,24 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
+                  Target Budget (Optional)
+                </label>
+                <select
+                  value={targetBudget}
+                  onChange={(e) => setTargetBudget(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
+                >
+                  <option value="">Flexible / Prefer not to say</option>
+                  {TARGET_BUDGET_OPTIONS.map((range) => (
+                    <option key={range} value={range}>
+                      {range}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

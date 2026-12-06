@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppAuth } from './auth/ClerkAuthContext';
 import { AccountDrawer } from './components/AccountDrawer';
 import { BagDrawer } from './components/BagDrawer';
@@ -11,6 +11,7 @@ import { OccasionsSection } from './components/OccasionsSection';
 import { PolicyModal } from './components/PolicyModal';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { ProductDetailPageView } from './components/ProductDetailPageView';
+import { StudioConciergeWidget } from './components/StudioConciergeWidget';
 import {
   AboutUsView,
   ContactView,
@@ -31,11 +32,16 @@ import {
   loadCatalogSnapshot,
   readInitialCatalogSnapshot,
 } from './services/catalogAdapter';
+import {
+  getBagItemKey,
+  normalizeBouquetSize,
+} from './utils/inquiryOptions';
 import { syncClientSeo } from './utils/seo';
 import { AdminDashboard } from './admin/AdminDashboard';
 import type { AdminSection } from './types/admin';
 import type {
   BagItem,
+  BouquetSize,
   BranchId,
   BranchInfo,
   LandingContentSettings,
@@ -53,6 +59,7 @@ interface StoredBagSnapshotItem {
   productId: string;
   quantity: number;
   branchId: BranchId;
+  size?: BouquetSize;
 }
 
 function readStoredBranch(): BranchId {
@@ -82,6 +89,7 @@ function readStoredBagSnapshot(): StoredBagSnapshotItem[] {
             ? Math.min(99, Math.max(1, Math.trunc(item.quantity)))
             : 0,
         branchId: (item.branchId === 'lemery' ? 'lemery' : 'calaca') as BranchId,
+        size: normalizeBouquetSize(item.size),
       }))
       .filter((item) => item.productId && item.quantity > 0);
   } catch {
@@ -94,6 +102,7 @@ function toBagSnapshot(items: BagItem[]): StoredBagSnapshotItem[] {
     productId: item.product.id,
     quantity: item.quantity,
     branchId: item.branchId,
+    size: item.size,
   }));
 }
 
@@ -110,6 +119,7 @@ function hydrateBagFromSnapshots(
         product,
         quantity: snap.quantity,
         branchId: snap.branchId,
+        size: normalizeBouquetSize(snap.size),
       });
     }
   }
@@ -125,6 +135,18 @@ function writeStoredBagSnapshot(items: BagItem[]): void {
   } catch {
     // ignore storage errors
   }
+}
+
+function resetScrollToTop(): void {
+  const html = document.documentElement;
+  const prevScrollBehavior = html.style.scrollBehavior;
+  html.style.scrollBehavior = 'auto';
+  window.scrollTo(0, 0);
+  html.scrollTop = 0;
+  document.body.scrollTop = 0;
+  requestAnimationFrame(() => {
+    html.style.scrollBehavior = prevScrollBehavior;
+  });
 }
 
 export default function App() {
@@ -299,16 +321,23 @@ export default function App() {
         // Merge local guest selections with any remote saved bag items
         const mergedMap = new Map<string, StoredBagSnapshotItem>();
         for (const item of remoteSnapshots) {
-          mergedMap.set(item.productId, item);
+          const size = normalizeBouquetSize(item.size);
+          mergedMap.set(getBagItemKey(item.productId, size), {
+            ...item,
+            size,
+          });
         }
         for (const item of localSnapshots) {
-          const existing = mergedMap.get(item.productId);
-          mergedMap.set(item.productId, {
+          const size = normalizeBouquetSize(item.size);
+          const key = getBagItemKey(item.productId, size);
+          const existing = mergedMap.get(key);
+          mergedMap.set(key, {
             productId: item.productId,
             quantity: existing
               ? Math.max(existing.quantity, item.quantity)
               : item.quantity,
             branchId: item.branchId,
+            size,
           });
         }
 
@@ -416,6 +445,17 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // Reset viewport to top immediately on every SPA route or dedicated product change
+  // (opening/closing a product preview modal does not change activeRoute or activeProductSlug)
+  const isFirstRouteRenderRef = useRef(true);
+  useLayoutEffect(() => {
+    if (isFirstRouteRenderRef.current) {
+      isFirstRouteRenderRef.current = false;
+      return;
+    }
+    resetScrollToTop();
+  }, [activeRoute, activeProductSlug]);
+
   const syncUrlAndNavigate = useCallback(
     (
       route: StorefrontRoute,
@@ -437,7 +477,7 @@ export default function App() {
       setSelectedOccasionFilter(occasion);
       setActiveProductSlug(productSlug);
       setAdminSection(section);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      resetScrollToTop();
     },
     []
   );
@@ -496,7 +536,7 @@ export default function App() {
     returnPathBeforeModalRef.current = null;
     setTrackReceipt(cleaned || null);
     setActiveRoute('track');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    resetScrollToTop();
   };
 
   const handleSelectOccasion = (occasion: OccasionSlug) => {
@@ -536,27 +576,36 @@ export default function App() {
     }
   }, []);
 
-  const handleAddToBag = (product: Product) => {
+  const handleAddToBag = (product: Product, size: BouquetSize) => {
     setBagItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
+      const existing = prev.find(
+        (item) => item.product.id === product.id && item.size === size
+      );
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id
+          item.product.id === product.id && item.size === size
             ? { ...item, quantity: item.quantity + 1, branchId: selectedBranchId }
             : item
         );
       }
-      return [...prev, { product, quantity: 1, branchId: selectedBranchId }];
+      return [
+        ...prev,
+        { product, quantity: 1, branchId: selectedBranchId, size },
+      ];
     });
     closeProductPreview();
     openBagDrawer('bag');
   };
 
-  const handleUpdateQuantity = (productId: string, delta: number) => {
+  const handleUpdateQuantity = (
+    productId: string,
+    size: BouquetSize,
+    delta: number
+  ) => {
     setBagItems((prev) =>
       prev
         .map((item) =>
-          item.product.id === productId
+          item.product.id === productId && item.size === size
             ? { ...item, quantity: item.quantity + delta }
             : item
         )
@@ -564,8 +613,10 @@ export default function App() {
     );
   };
 
-  const handleRemoveBagItem = (productId: string) => {
-    setBagItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const handleRemoveBagItem = (productId: string, size: BouquetSize) => {
+    setBagItems((prev) =>
+      prev.filter((item) => !(item.product.id === productId && item.size === size))
+    );
   };
 
   const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 16);
@@ -758,6 +809,13 @@ export default function App() {
       <PolicyModal
         documentType={policyDoc}
         onClose={() => setPolicyDoc(null)}
+      />
+
+      <StudioConciergeWidget
+        branches={branches}
+        selectedBranch={selectedBranch}
+        onSelectBranch={(id) => handleSelectBranch(id, true)}
+        hidden={Boolean(activeProduct || bagOpen || accountOpen || policyDoc)}
       />
     </div>
   );

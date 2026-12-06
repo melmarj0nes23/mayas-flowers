@@ -1,5 +1,6 @@
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminAuth } from '../../../lib/auth';
+import { ensureD1Schema } from '../../../lib/bootstrapSchema';
 import {
   cleanNullableString,
   cleanString,
@@ -26,6 +27,7 @@ export const onRequestGet: PagesFunction = async (context) => {
   if (!db) {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
+  await ensureD1Schema(db);
   const authError = await requireAdminAuth(context, db);
   if (authError) return authError;
 
@@ -65,6 +67,7 @@ export const onRequestPost: PagesFunction = async (context) => {
   if (!db) {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
+  await ensureD1Schema(db);
   const authError = await requireAdminAuth(context, db);
   if (authError) return authError;
 
@@ -75,6 +78,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     phone?: unknown;
     occasion?: unknown;
     preferredDate?: unknown;
+    targetBudget?: unknown;
     message?: unknown;
     staffNotes?: unknown;
   }>(context.request);
@@ -92,6 +96,7 @@ export const onRequestPost: PagesFunction = async (context) => {
   const phone = cleanNullableString(body.phone, 40);
   const occasion = cleanNullableString(body.occasion, 80);
   const preferredDate = cleanNullableString(body.preferredDate, 40);
+  const targetBudget = cleanNullableString(body.targetBudget, 80);
   const message = cleanString(body.message, 1500);
   const staffNotes = cleanNullableString(body.staffNotes, 800);
 
@@ -107,8 +112,8 @@ export const onRequestPost: PagesFunction = async (context) => {
     .prepare(
       `INSERT INTO inquiries (
         id, branch_id, customer_name, email, phone, occasion,
-        preferred_date, message, status, staff_notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`
+        preferred_date, target_budget, message, status, staff_notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`
     )
     .bind(
       inquiryId,
@@ -118,6 +123,7 @@ export const onRequestPost: PagesFunction = async (context) => {
       phone,
       occasion,
       preferredDate,
+      targetBudget,
       message,
       staffNotes
     )

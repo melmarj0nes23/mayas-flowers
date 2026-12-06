@@ -1,5 +1,6 @@
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminAuth } from '../../../lib/auth';
+import { ensureD1Schema } from '../../../lib/bootstrapSchema';
 import {
   cleanNullableString,
   jsonError,
@@ -22,6 +23,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
   if (!db) {
     return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
   }
+  await ensureD1Schema(db);
   const authError = await requireAdminAuth(context, db);
   if (authError) return authError;
 
@@ -41,6 +43,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
   const body = await parseJsonBody<{
     status?: unknown;
     staffNotes?: unknown;
+    targetBudget?: unknown;
   }>(context.request);
   if (!body) {
     return jsonError('Valid JSON request body is required.', 400);
@@ -56,15 +59,21 @@ export const onRequestPatch: PagesFunction = async (context) => {
       ? cleanNullableString(body.staffNotes, 800)
       : existing.staff_notes;
 
+  const nextTargetBudget =
+    body.targetBudget !== undefined
+      ? cleanNullableString(body.targetBudget, 80)
+      : (existing.target_budget ?? null);
+
   await db
     .prepare(
       `UPDATE inquiries SET
         status = ?,
         staff_notes = ?,
+        target_budget = ?,
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`
     )
-    .bind(nextStatus, nextStaffNotes, inquiryId)
+    .bind(nextStatus, nextStaffNotes, nextTargetBudget, inquiryId)
     .run();
 
   await writeAuditLog(db, {

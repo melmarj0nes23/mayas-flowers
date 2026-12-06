@@ -96,7 +96,8 @@ export async function loadPublicCatalog(
       name: mapped.name,
       shortDescription: mapped.shortDescription,
       fullDescription: mapped.fullDescription,
-      pricePhp: Math.round(mapped.priceCentavos / 100),
+      // Pricing is quote-only on the public storefront to keep studio rates private
+      pricePhp: 0,
       imageSrc: mapped.imageUrl,
       imageAlt: mapped.imageAlt,
       occasions: mapped.occasions.filter(isOccasionSlug),

@@ -165,6 +165,7 @@ const SCHEMA_STATEMENTS: string[] = [
     phone TEXT,
     occasion TEXT,
     preferred_date TEXT,
+    target_budget TEXT,
     message TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'in_progress', 'quoted', 'closed')),
     staff_notes TEXT,
@@ -466,6 +467,17 @@ async function runSchemaCheckAndInit(db: D1Database): Promise<void> {
   }
   if (orderAlters.length > 0) {
     await db.batch(orderAlters);
+  }
+
+  // Ensure target_budget exists on existing inquiries tables
+  const inquiryColsRes = await db
+    .prepare('PRAGMA table_info(inquiries)')
+    .all<{ name: string }>();
+  const existingInquiryCols = new Set(
+    (inquiryColsRes.results ?? []).map((col) => col.name)
+  );
+  if (!existingInquiryCols.has('target_budget')) {
+    await db.prepare('ALTER TABLE inquiries ADD COLUMN target_budget TEXT').run();
   }
 
   schemaInitialized = true;

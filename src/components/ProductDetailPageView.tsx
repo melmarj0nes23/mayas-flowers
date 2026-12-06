@@ -1,6 +1,10 @@
+import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { formatProductPrice } from '../data/sampleStorefrontData';
-import type { BranchInfo, Product } from '../types/storefront';
+import type { BouquetSize, BranchInfo, Product } from '../types/storefront';
+import {
+  BOUQUET_SIZE_OPTIONS,
+  DEFAULT_BOUQUET_SIZE,
+} from '../utils/inquiryOptions';
 import { EditorialImage } from './EditorialImage';
 
 interface ProductDetailPageViewProps {
@@ -9,7 +13,7 @@ interface ProductDetailPageViewProps {
   selectedBranch: BranchInfo;
   catalogLoaded: boolean;
   onBackToShop: () => void;
-  onAddToBag: (product: Product) => void;
+  onAddToBag: (product: Product, size: BouquetSize) => void;
   onSelectRelated: (product: Product) => void;
 }
 
@@ -21,6 +25,14 @@ export function ProductDetailPageView({
   onAddToBag,
   onSelectRelated,
 }: ProductDetailPageViewProps) {
+  const [selectedSize, setSelectedSize] = useState<BouquetSize>(
+    DEFAULT_BOUQUET_SIZE
+  );
+
+  useEffect(() => {
+    setSelectedSize(DEFAULT_BOUQUET_SIZE);
+  }, [product?.id]);
+
   if (!product && !catalogLoaded) {
     return (
       <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20">
@@ -80,79 +92,95 @@ export function ProductDetailPageView({
 
         <div className="px-5 sm:px-0">
           <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start bg-white border border-[#E9DED3] p-5 sm:p-8 lg:p-10">
-          <div className="lg:col-span-6 aspect-square lg:aspect-auto lg:flex lg:items-start lg:justify-center bg-[#E9DED3]/40 lg:bg-transparent overflow-hidden border border-[#E9DED3] lg:border-0">
-            <EditorialImage
-              src={product.imageSrc}
-              alt={product.imageAlt}
-              className="w-full h-full object-cover lg:block lg:w-auto lg:max-w-full lg:h-auto lg:max-h-[82dvh] lg:border lg:border-[#E9DED3]"
-            />
-          </div>
+            <div className="lg:col-span-6 aspect-square lg:aspect-auto lg:flex lg:items-start lg:justify-center bg-[#E9DED3]/40 lg:bg-transparent overflow-hidden border border-[#E9DED3] lg:border-0">
+              <EditorialImage
+                src={product.imageSrc}
+                alt={product.imageAlt}
+                className="w-full h-full object-cover lg:block lg:w-auto lg:max-w-full lg:h-auto lg:max-h-[82dvh] lg:border lg:border-[#E9DED3]"
+              />
+            </div>
 
-          <div className="lg:col-span-6 flex flex-col justify-between gap-6">
-            <div>
-              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 sm:gap-4 mb-5">
-                <h1 className="font-serif text-[32px] sm:text-[44px] font-normal leading-[1.1] text-[#493D36] min-w-0">
-                  {product.name}
-                </h1>
-                <p className="shrink-0 text-[19px] sm:text-[22px] font-medium tabular-nums text-[#493D36] sm:text-right whitespace-nowrap">
-                  {formatProductPrice(product.pricePhp)}
+            <div className="lg:col-span-6 flex flex-col justify-between gap-6">
+              <div>
+                <div className="mb-5">
+                  <h1 className="font-serif text-[32px] sm:text-[44px] font-normal leading-[1.1] text-[#493D36]">
+                    {product.name}
+                  </h1>
+                  <p className="mt-2.5 text-[12px] tracking-[0.16em] uppercase text-[#777C68]">
+                    Seasonal pricing · Crafted to order
+                  </p>
+                </div>
+
+                <p className="text-[16px] leading-[1.75] text-[#493D36]/80 mb-7">
+                  {product.fullDescription}
                 </p>
+
+                <dl className="border-t border-[#E9DED3] divide-y divide-[#E9DED3] text-[14px]">
+                  <div className="py-3.5">
+                    <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
+                      Batangas Studio Availability
+                    </dt>
+                    <dd className="text-[#493D36]/85 capitalize">
+                      {product.availableBranches
+                        .map((b) =>
+                          b === 'calaca' ? 'Calaca, Batangas' : 'Lemery, Batangas'
+                        )
+                        .join(' · ')}
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <p className="text-[16px] leading-[1.75] text-[#493D36]/80 mb-7">
-                {product.fullDescription}
-              </p>
-
-              <dl className="border-t border-[#E9DED3] divide-y divide-[#E9DED3] text-[14px]">
-                {product.stemsNote && (
-                  <div className="py-3.5">
-                    <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
-                      Botanical Stems
-                    </dt>
-                    <dd className="text-[#493D36]/85">{product.stemsNote}</dd>
+              <div className="space-y-4 pt-3 border-t border-[#E9DED3]">
+                <div>
+                  <p className="text-[11px] tracking-[0.16em] uppercase text-[#777C68] mb-2">
+                    Select Arrangement Scale
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="Arrangement size"
+                    className="grid grid-cols-3 gap-2.5"
+                  >
+                    {BOUQUET_SIZE_OPTIONS.map((option) => {
+                      const active = selectedSize === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setSelectedSize(option.value)}
+                          className={`px-3 py-3 border text-center transition-colors ${
+                            active
+                              ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
+                              : 'bg-[#F7F4EF] text-[#493D36] border-[#E9DED3] hover:border-[#493D36]'
+                          }`}
+                        >
+                          <span className="block text-[12px] tracking-[0.14em] uppercase font-medium">
+                            {option.label}
+                          </span>
+                          <span
+                            className={`block text-[11px] mt-0.5 ${
+                              active ? 'text-[#F7F4EF]/75' : 'text-[#6A5E56]'
+                            }`}
+                          >
+                            {option.caption}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-                {product.wrappingNote && (
-                  <div className="py-3.5">
-                    <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
-                      Presentation
-                    </dt>
-                    <dd className="text-[#493D36]/85">{product.wrappingNote}</dd>
-                  </div>
-                )}
-                {product.dimensionsNote && (
-                  <div className="py-3.5">
-                    <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
-                      Dimensions
-                    </dt>
-                    <dd className="text-[#493D36]/85">{product.dimensionsNote}</dd>
-                  </div>
-                )}
-                <div className="py-3.5">
-                  <dt className="text-[12px] tracking-[0.12em] uppercase text-[#777C68] mb-1">
-                    Batangas Studio Availability
-                  </dt>
-                  <dd className="text-[#493D36]/85 capitalize">
-                    {product.availableBranches
-                      .map((b) =>
-                        b === 'calaca' ? 'Calaca, Batangas' : 'Lemery, Batangas'
-                      )
-                      .join(' · ')}
-                  </dd>
                 </div>
-              </dl>
-            </div>
 
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => onAddToBag(product)}
-                className="w-full py-4 px-6 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
-              >
-                Add to Bag
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onAddToBag(product, selectedSize)}
+                  className="w-full py-4 px-6 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+                >
+                  Request Quote
+                </button>
+              </div>
             </div>
-          </div>
           </article>
         </div>
 
@@ -167,7 +195,7 @@ export function ProductDetailPageView({
                   <button
                     type="button"
                     onClick={() => onSelectRelated(item)}
-                    className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 text-left"
+                    className="block w-full aspect-square overflow-hidden bg-[#E9DED3]/50 mb-2 text-left cursor-pointer"
                     aria-label={`View ${item.name}`}
                   >
                     <EditorialImage
@@ -178,12 +206,18 @@ export function ProductDetailPageView({
                     />
                   </button>
                   <div className="px-2 sm:px-1.5">
-                    <h3 className="font-serif text-[18px] sm:text-[20px] font-normal text-[#493D36] mb-0.5 leading-snug">
-                      {item.name}
+                    <h3 className="font-serif text-[18px] sm:text-[20px] font-normal text-[#493D36] mb-1 leading-snug">
+                      <button
+                        type="button"
+                        onClick={() => onSelectRelated(item)}
+                        className="text-left hover:text-[#777C68] transition-colors cursor-pointer"
+                      >
+                        {item.name}
+                      </button>
                     </h3>
-                    <span className="text-[14px] font-medium tabular-nums text-[#493D36]/80">
-                      {formatProductPrice(item.pricePhp)}
-                    </span>
+                    <p className="text-[12.5px] sm:text-[13.5px] leading-[1.45] text-[#493D36]/75 line-clamp-3">
+                      {item.shortDescription}
+                    </p>
                   </div>
                 </article>
               ))}

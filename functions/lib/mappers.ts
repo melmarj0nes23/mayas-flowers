@@ -296,6 +296,7 @@ export interface DbInquiryRow {
   phone: string | null;
   occasion: string | null;
   preferred_date: string | null;
+  target_budget?: string | null;
   message: string;
   status: string;
   staff_notes: string | null;
@@ -312,6 +313,7 @@ export function mapInquiryRow(row: DbInquiryRow): AdminInquiry {
     phone: row.phone,
     occasion: row.occasion,
     preferredDate: row.preferred_date,
+    targetBudget: row.target_budget ?? null,
     message: row.message,
     status: row.status as InquiryStatus,
     staffNotes: row.staff_notes,

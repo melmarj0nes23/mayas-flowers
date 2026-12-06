@@ -101,7 +101,6 @@ export function syncClientSeo(params: {
     landingContent.hero.imageAlt ||
     "Maya's Flower Shop seasonal bouquet in Calaca and Lemery, Batangas";
   let robots = 'index, follow, max-image-preview:large';
-  let priceAmount: string | null = null;
   const extraSchemas: Record<string, unknown>[] = [];
 
   if (
@@ -120,9 +119,6 @@ export function syncClientSeo(params: {
     ogType = 'product';
     ogImage = toAbsoluteBrowserUrl(activeProduct.imageSrc);
     ogImageAlt = activeProduct.imageAlt || activeProduct.name;
-    if (activeProduct.pricePhp > 0) {
-      priceAmount = activeProduct.pricePhp.toFixed(2);
-    }
 
     extraSchemas.push({
       '@type': 'Product',
@@ -135,18 +131,6 @@ export function syncClientSeo(params: {
         '@type': 'Brand',
         name: "Maya's Flower Shop",
       },
-      ...(priceAmount
-        ? {
-            offers: {
-              '@type': 'Offer',
-              url: canonicalUrl,
-              priceCurrency: 'PHP',
-              price: priceAmount,
-              availability: 'https://schema.org/InStock',
-              areaServed: ['Calaca, Batangas', 'Lemery, Batangas'],
-            },
-          }
-        : {}),
     });
   } else if (route === 'shop') {
     const label =
@@ -220,13 +204,8 @@ export function syncClientSeo(params: {
   upsertMeta('property', 'og:image:secure_url', ogImage);
   upsertMeta('property', 'og:image:alt', ogImageAlt);
 
-  if (priceAmount) {
-    upsertMeta('property', 'product:price:amount', priceAmount);
-    upsertMeta('property', 'product:price:currency', 'PHP');
-  } else {
-    removeMeta('property', 'product:price:amount');
-    removeMeta('property', 'product:price:currency');
-  }
+  removeMeta('property', 'product:price:amount');
+  removeMeta('property', 'product:price:currency');
 
   upsertMeta('name', 'twitter:title', title);
   upsertMeta('name', 'twitter:description', description);

@@ -19,7 +19,7 @@ export interface EmailBranchDetails {
 export interface EmailInquiryItem {
   name: string;
   quantity: number;
-  linePhp: number;
+  size?: string;
 }
 
 export interface InquiryEmailPayload {
@@ -30,6 +30,7 @@ export interface InquiryEmailPayload {
   phone: string | null;
   occasion: string | null;
   preferredDate: string | null;
+  targetBudget?: string | null;
   customerNotes: string;
   items: EmailInquiryItem[];
 }
@@ -75,24 +76,6 @@ function escapeMultilineHtml(value: string): string {
 
 function sanitizeHeaderLine(value: string, maxLength = 180): string {
   return value.replace(/[\r\n]+/g, ' ').trim().slice(0, maxLength);
-}
-
-function formatPhpDisplay(pesos: number): string {
-  return `₱${pesos.toLocaleString('en-PH', {
-    minimumFractionDigits: Number.isInteger(pesos) ? 0 : 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function buildSubtotalLabel(items: EmailInquiryItem[]): string {
-  const subtotal = items.reduce((sum, item) => sum + item.linePhp, 0);
-  const hasCustomQuote = items.some((item) => item.linePhp <= 0);
-  if (subtotal <= 0) {
-    return items.length > 0 ? 'Inquire Now' : formatPhpDisplay(0);
-  }
-  return hasCustomQuote
-    ? `${formatPhpDisplay(subtotal)} + Custom Quote`
-    : formatPhpDisplay(subtotal);
 }
 
 function renderEditorialEmailShell(params: {
@@ -320,16 +303,15 @@ export async function sendWelcomeEmail(
 
 function renderInquiryItemsHtml(items: EmailInquiryItem[]): string {
   if (items.length === 0) return '';
-  const subtotalLabel = buildSubtotalLabel(items);
   const rows = items
     .map(
-      (item) => `
+      (item, index) => `
       <tr>
-        <td style="padding:8px 0;border-bottom:1px solid #E9DED3;font-size:14px;color:#493D36;">
+        <td style="padding:8px 0;${index < items.length - 1 ? 'border-bottom:1px solid #E9DED3;' : ''}font-size:14px;color:#493D36;">
           ${item.quantity} &times; ${escapeHtml(item.name)}
         </td>
-        <td align="right" style="padding:8px 0;border-bottom:1px solid #E9DED3;font-size:14px;color:#6A5E56;white-space:nowrap;">
-          ${item.linePhp > 0 ? escapeHtml(formatPhpDisplay(item.linePhp)) : 'Inquire Now'}
+        <td align="right" style="padding:8px 0;${index < items.length - 1 ? 'border-bottom:1px solid #E9DED3;' : ''}font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#777C68;white-space:nowrap;">
+          ${escapeHtml(item.size || 'Signature')}
         </td>
       </tr>`
     )
@@ -338,18 +320,10 @@ function renderInquiryItemsHtml(items: EmailInquiryItem[]): string {
   return `
     <div style="margin:0 0 22px 0;padding:18px 20px;background-color:#F7F4EF;border:1px solid #E9DED3;">
       <p style="margin:0 0 10px 0;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#777C68;">
-        Selected Arrangements
+        Requested Arrangements · Quote on Inquiry
       </p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         ${rows}
-        <tr>
-          <td style="padding:10px 0 0 0;font-size:13px;font-weight:600;color:#493D36;">
-            Estimated Subtotal
-          </td>
-          <td align="right" style="padding:10px 0 0 0;font-size:14px;font-weight:600;color:#493D36;white-space:nowrap;">
-            ${escapeHtml(subtotalLabel)}
-          </td>
-        </tr>
       </table>
     </div>
   `;
@@ -368,6 +342,9 @@ function renderInquiryDetailsHtml(details: InquiryEmailPayload, includeEmail: bo
   }
   if (details.preferredDate) {
     rows.push({ label: 'Preferred Date', value: details.preferredDate });
+  }
+  if (details.targetBudget) {
+    rows.push({ label: 'Target Budget', value: details.targetBudget });
   }
   if (details.phone) {
     rows.push({ label: 'Mobile Number', value: details.phone });
@@ -447,21 +424,19 @@ export async function sendInquiryConfirmationEmail(
   ];
 
   if (details.items.length > 0) {
-    textLines.push('', 'Selected Arrangements:');
+    textLines.push('', 'Requested Arrangements:');
     details.items.forEach((item) => {
       textLines.push(
-        `- ${item.quantity} x ${item.name} — ${
-          item.linePhp > 0 ? formatPhpDisplay(item.linePhp) : 'Inquire Now'
-        }`
+        `- ${item.quantity} x ${item.name} (${item.size || 'Signature'})`
       );
     });
-    textLines.push(`Estimated Subtotal: ${buildSubtotalLabel(details.items)}`);
   }
 
   textLines.push('', 'Your Inquiry Details:');
   textLines.push(`Studio Branch: ${details.branch.name}`);
   if (details.occasion) textLines.push(`Occasion: ${details.occasion}`);
   if (details.preferredDate) textLines.push(`Preferred Date: ${details.preferredDate}`);
+  if (details.targetBudget) textLines.push(`Target Budget: ${details.targetBudget}`);
   if (details.phone) textLines.push(`Mobile Number: ${details.phone}`);
   if (details.customerNotes) textLines.push(`Notes: ${details.customerNotes}`);
 
@@ -534,18 +509,16 @@ export async function sendStudioInquiryNotificationEmail(
   if (details.phone) textLines.push(`Mobile: ${details.phone}`);
   if (details.occasion) textLines.push(`Occasion: ${details.occasion}`);
   if (details.preferredDate) textLines.push(`Preferred Date: ${details.preferredDate}`);
+  if (details.targetBudget) textLines.push(`Target Budget: ${details.targetBudget}`);
   if (details.customerNotes) textLines.push(`Notes: ${details.customerNotes}`);
 
   if (details.items.length > 0) {
-    textLines.push('', 'Selected Arrangements:');
+    textLines.push('', 'Requested Arrangements:');
     details.items.forEach((item) => {
       textLines.push(
-        `- ${item.quantity} x ${item.name} — ${
-          item.linePhp > 0 ? formatPhpDisplay(item.linePhp) : 'Inquire Now'
-        }`
+        `- ${item.quantity} x ${item.name} (${item.size || 'Signature'})`
       );
     });
-    textLines.push(`Estimated Subtotal: ${buildSubtotalLabel(details.items)}`);
   }
 
   textLines.push('', `View in Admin: ${STOREFRONT_BASE_URL}/admin`);

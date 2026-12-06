@@ -493,6 +493,7 @@ export const adminApi = {
     phone: string;
     occasion: string;
     preferredDate: string;
+    targetBudget?: string;
     message: string;
     staffNotes: string;
   }): Promise<{ inquiry: AdminInquiry }> {
@@ -504,7 +505,11 @@ export const adminApi = {
 
   updateInquiry(
     id: string,
-    payload: { status?: InquiryStatus; staffNotes?: string }
+    payload: {
+      status?: InquiryStatus;
+      staffNotes?: string;
+      targetBudget?: string;
+    }
   ): Promise<{ inquiry: AdminInquiry }> {
     return requestJson<{ inquiry: AdminInquiry }>(`/api/admin/inquiries/${id}`, {
       method: 'PATCH',

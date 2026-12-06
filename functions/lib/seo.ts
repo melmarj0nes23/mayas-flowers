@@ -174,7 +174,6 @@ export async function renderSeoHeadTags(
   let ogImage = heroAbsoluteImage;
   let ogImageAlt = hero.imageAlt || "Maya's Flower Shop seasonal floral arrangement";
   let robots = 'index, follow, max-image-preview:large';
-  let priceMetaTags = '';
   const extraSchemas: Record<string, unknown>[] = [];
 
   if (
@@ -265,17 +264,6 @@ export async function renderSeoHeadTags(
       );
       ogImageAlt = matchedProduct.imageAlt || matchedProduct.name;
 
-      const pricePhp =
-        matchedProduct.priceCentavos > 0
-          ? (matchedProduct.priceCentavos / 100).toFixed(2)
-          : null;
-
-      if (pricePhp) {
-        priceMetaTags = `
-    <meta property="product:price:amount" content="${escapeHtml(pricePhp)}" />
-    <meta property="product:price:currency" content="PHP" />`;
-      }
-
       extraSchemas.push({
         '@type': 'Product',
         name: matchedProduct.name,
@@ -287,18 +275,6 @@ export async function renderSeoHeadTags(
           '@type': 'Brand',
           name: "Maya's Flower Shop",
         },
-        ...(pricePhp
-          ? {
-              offers: {
-                '@type': 'Offer',
-                url: canonicalUrl,
-                priceCurrency: 'PHP',
-                price: pricePhp,
-                availability: 'https://schema.org/InStock',
-                areaServed: ['Calaca, Batangas', 'Lemery, Batangas'],
-              },
-            }
-          : {}),
       });
       extraSchemas.push({
         '@type': 'BreadcrumbList',
@@ -442,7 +418,7 @@ export async function renderSeoHeadTags(
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:image" content="${escapeHtml(ogImage)}" />
     <meta property="og:image:secure_url" content="${escapeHtml(ogImage)}" />
-    <meta property="og:image:alt" content="${escapeHtml(ogImageAlt)}" />${priceMetaTags}
+    <meta property="og:image:alt" content="${escapeHtml(ogImageAlt)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />

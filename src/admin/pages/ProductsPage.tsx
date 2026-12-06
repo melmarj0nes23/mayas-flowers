@@ -590,7 +590,7 @@ export function ProductsPage() {
                           <span className="text-xs font-medium tabular-nums text-[#493D36] shrink-0">
                             {product.priceCentavos > 0
                               ? formatPhp(product.priceCentavos)
-                              : 'Inquire'}
+                              : 'Quote Only'}
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -689,7 +689,7 @@ export function ProductsPage() {
                     <th className="py-2.5 px-3 font-medium">Occasions</th>
                     <th className="py-2.5 px-3 font-medium">Branches</th>
                     <th className="py-2.5 px-3 font-medium">Status</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Price</th>
+                    <th className="py-2.5 px-3 font-medium text-right">Ref. Price</th>
                     <th className="py-2.5 px-4 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
@@ -732,7 +732,7 @@ export function ProductsPage() {
                       <td className="py-2.5 px-3 text-right font-medium tabular-nums whitespace-nowrap">
                         {product.priceCentavos > 0
                           ? formatPhp(product.priceCentavos)
-                          : 'Inquire Now'}
+                          : 'Quote Only'}
                       </td>
                       <td className="py-2.5 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
@@ -847,7 +847,7 @@ export function ProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Price (₱ · Optional)
+                    Internal Ref. Price (₱)
                   </label>
                   <input
                     type="number"
@@ -855,9 +855,12 @@ export function ProductsPage() {
                     step="0.01"
                     value={pricePesos}
                     onChange={(e) => setPricePesos(e.target.value)}
-                    placeholder="Blank = Inquire Now"
+                    placeholder="Hidden on storefront"
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] tabular-nums"
                   />
+                  <p className="mt-1 text-[11px] text-[#7D7068]">
+                    Private staff reference only — never shown publicly.
+                  </p>
                 </div>
               </div>
 
