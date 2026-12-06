@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
 import {
@@ -39,10 +39,12 @@ export function ShopCollectionView({
   occasions,
   loading = false,
   selectedOccasion,
-  selectedBranch,
   onSelectOccasion,
   onViewProduct,
 }: ShopCollectionViewProps) {
+  const [showStickyTabs, setShowStickyTabs] = useState(false);
+  const topTabsSentinelRef = useRef<HTMLDivElement | null>(null);
+
   const activeOccasion: OccasionSlug =
     selectedOccasion !== 'all'
       ? selectedOccasion
@@ -64,65 +66,100 @@ export function ShopCollectionView({
         products.some((p) => p.occasions.includes(occasion.id))
     ) ?? null;
 
-  return (
-    <section className="bg-[#F7F4EF] pt-7 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
-      {/* Editorial Header */}
-      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pb-5 sm:pb-7">
-        <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-2.5">
-          Curated Collection · {selectedBranch.name}
-        </p>
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-          <h1 className="font-serif text-[36px] sm:text-[50px] font-normal leading-[1.08] text-[#493D36]">
-            {activeOccasionCategory ? activeOccasionCategory.title : 'Shop Flowers'}
-          </h1>
-          {activeOccasionCategory?.subtitle && (
-            <p className="text-[14px] sm:text-[15px] leading-[1.6] text-[#493D36]/75 max-w-md">
-              {activeOccasionCategory.subtitle}
-            </p>
-          )}
-        </div>
-      </div>
+  useEffect(() => {
+    const sentinel = topTabsSentinelRef.current;
+    if (!sentinel) return;
 
-      {/* Persistent Sticky Moments Bar */}
-      <div className="sticky top-[69px] lg:top-[118px] z-20 bg-[#F7F4EF]/95 backdrop-blur-sm border-y border-[#E9DED3]">
-        <div className="max-w-[1520px] mx-auto px-3 sm:px-8 lg:px-12 xl:px-16 py-2.5 sm:py-3 flex items-center justify-between gap-4">
+    const updateStickyState = () => {
+      const headerOffset = window.innerWidth >= 1024 ? 118 : 69;
+      const rect = sentinel.getBoundingClientRect();
+      setShowStickyTabs(rect.bottom <= headerOffset);
+    };
+
+    updateStickyState();
+    window.addEventListener('scroll', updateStickyState, { passive: true });
+    window.addEventListener('resize', updateStickyState, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateStickyState);
+      window.removeEventListener('resize', updateStickyState);
+    };
+  }, []);
+
+  const renderMomentTabs = (compact = false) =>
+    occasions.map((occasion) => {
+      const active = activeOccasion === occasion.id;
+      return (
+        <button
+          key={occasion.id}
+          type="button"
+          role="tab"
+          aria-selected={active}
+          onClick={() => onSelectOccasion(occasion.id)}
+          className={`${
+            compact
+              ? 'px-3 sm:px-4 py-1.5 sm:py-2 text-[11.5px] sm:text-[13px]'
+              : 'px-3.5 sm:px-4 py-2 text-[12px] sm:text-[13px]'
+          } tracking-[0.11em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
+            active
+              ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
+              : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
+          }`}
+        >
+          {occasion.title}
+        </button>
+      );
+    });
+
+  return (
+    <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
+      {/* Persistent Moments Bar (appears cleanly beneath Header once top tabs scroll out of view) */}
+      <div
+        aria-hidden={!showStickyTabs}
+        className={`fixed top-[69px] lg:top-[118px] inset-x-0 z-20 bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] transition-all duration-200 ${
+          showStickyTabs
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-2 pointer-events-none'
+        }`}
+      >
+        <div className="max-w-[1520px] mx-auto px-3 sm:px-8 lg:px-12 xl:px-16 py-2.5 flex items-center justify-between gap-4">
+          <span className="hidden lg:block font-serif text-[22px] font-normal text-[#493D36] leading-none whitespace-nowrap">
+            {activeOccasionCategory?.title ?? 'Shop Flowers'}
+          </span>
           <div
             role="tablist"
-            aria-label="Switch flower moment category"
-            className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            aria-label="Filter collection by moment"
+            className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 lg:gap-3 overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
-            {occasions.map((occasion) => {
-              const active = activeOccasion === occasion.id;
-              return (
-                <button
-                  key={occasion.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onSelectOccasion(occasion.id)}
-                  className={`px-3 sm:px-4 py-2 text-[11.5px] sm:text-[13px] tracking-[0.1em] sm:tracking-[0.12em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
-                      : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
-                  }`}
-                >
-                  {occasion.title}
-                </button>
-              );
-            })}
+            {renderMomentTabs(true)}
           </div>
-
-          {!loading && (
-            <p className="hidden md:block text-[12px] tracking-[0.12em] uppercase text-[#777C68] whitespace-nowrap shrink-0 tabular-nums">
-              {filteredProducts.length}{' '}
-              {filteredProducts.length === 1 ? 'arrangement' : 'arrangements'}
-            </p>
-          )}
         </div>
       </div>
 
-      {/* Filtered Collection Grid */}
-      <div className="max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16 pt-5 sm:pt-8">
+      <div className="max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16">
+        <div
+          ref={topTabsSentinelRef}
+          className="px-5 sm:px-0 border-b border-[#E9DED3] pb-6 sm:pb-8 mb-6 sm:mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-8"
+        >
+          <div className="min-w-0 flex-1">
+            <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.08] text-[#493D36]">
+              {activeOccasionCategory?.title ?? 'Shop Flowers'}
+            </h1>
+            {activeOccasionCategory?.subtitle && (
+              <p className="mt-2 sm:mt-2.5 text-[14.5px] sm:text-[15.5px] leading-[1.6] text-[#493D36]/75">
+                {activeOccasionCategory.subtitle}
+              </p>
+            )}
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Filter collection by moment"
+            className="flex flex-nowrap items-center gap-2 sm:gap-3 overflow-x-auto max-w-full pb-1 -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0"
+          >
+            {renderMomentTabs(false)}
+          </div>
+        </div>
+
         {loading ? (
           <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => (
