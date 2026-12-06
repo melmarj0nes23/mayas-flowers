@@ -169,3 +169,22 @@
   }
 }
 
+/* Prevent ultra-tall headless crawler viewports (e.g. Googlebot Smartphone 412x10000) from stretching 100dvh sections without affecting real phones, tablets, or desktops */
+@media (max-aspect-ratio: 2/5), (min-height: 1600px) {
+  .maya-hero-mobile {
+    min-height: 760px !important;
+  }
+
+  .maya-hero-mobile-media {
+    min-height: 360px !important;
+    max-height: 460px !important;
+  }
+
+  .maya-hero-desktop {
+    min-height: 820px !important;
+  }
+
+  .maya-moments-section {
+    min-height: 740px !important;
+  }
+}

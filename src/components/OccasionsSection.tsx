@@ -32,7 +32,7 @@ export function OccasionsSection({
     <section
       id="occasions-section"
       aria-labelledby="occasions-heading"
-      className="bg-[#F7F4EF] scroll-mt-[69px] lg:scroll-mt-[118px] min-h-[min(calc(100dvh-69px),760px)] lg:min-h-[clamp(540px,calc(100dvh-118px),820px)] flex flex-col py-6 sm:py-8 lg:py-8"
+      className="maya-moments-section bg-[#F7F4EF] scroll-mt-[69px] lg:scroll-mt-[118px] min-h-[calc(100dvh-69px)] lg:min-h-[calc(100dvh-118px)] flex flex-col py-6 sm:py-8 lg:py-8"
     >
       <div className="flex-1 flex flex-col w-full max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16">
         <div className="px-5 sm:px-0 shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4 mb-4 sm:mb-5 lg:mb-6 text-center sm:text-left">

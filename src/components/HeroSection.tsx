@@ -19,8 +19,8 @@ export function HeroSection({
         aria-label="Loading featured seasonal bouquet"
         className="relative w-full bg-[#F7F4EF] overflow-hidden"
       >
-        <div className="lg:hidden flex flex-col min-h-[min(calc(100dvh-69px),780px)] sm:min-h-[min(calc(100dvh-69px),880px)]">
-          <div className="flex-1 min-h-[min(44svh,380px)] max-h-[500px] sm:min-h-[min(50svh,460px)] sm:max-h-[560px] w-full bg-[#E9DED3]/65 animate-pulse" />
+        <div className="maya-hero-mobile lg:hidden flex flex-col min-h-[calc(100dvh-69px)]">
+          <div className="maya-hero-mobile-media flex-1 min-h-[44svh] sm:min-h-[50svh] w-full bg-[#E9DED3]/65 animate-pulse" />
           <div className="shrink-0 bg-[#F7F4EF] px-4 sm:px-10 py-7 sm:py-12 border-b border-[#E9DED3]/70">
             <div className="max-w-xl mx-auto sm:mx-0 space-y-4">
               <div className="h-3 w-36 bg-[#E9DED3]/70 animate-pulse mx-auto sm:mx-0" />
@@ -30,7 +30,7 @@ export function HeroSection({
             </div>
           </div>
         </div>
-        <div className="hidden lg:flex relative w-full min-h-[clamp(560px,calc(100dvh-118px),860px)] items-center bg-[#E9DED3]/45 animate-pulse" />
+        <div className="maya-hero-desktop hidden lg:flex relative w-full min-h-[max(560px,calc(100dvh-118px))] items-center bg-[#E9DED3]/45 animate-pulse" />
       </section>
     );
   }
@@ -42,9 +42,9 @@ export function HeroSection({
       aria-label="Featured seasonal bouquet"
       className="relative w-full bg-[#E9DED3]/45 overflow-hidden"
     >
-      {/* Mobile & Tablet Layout: Full-Viewport Editorial Showcase capped safely for tall viewports & crawlers */}
-      <div className="lg:hidden flex flex-col min-h-[min(calc(100dvh-69px),780px)] sm:min-h-[min(calc(100dvh-69px),880px)]">
-        <div className="relative flex-1 min-h-[min(44svh,380px)] max-h-[500px] sm:min-h-[min(50svh,460px)] sm:max-h-[560px] w-full bg-[#E9DED3] overflow-hidden">
+      {/* Mobile & Tablet Layout: Full-Viewport Editorial Showcase (fills 100% screen below 69px sticky header) */}
+      <div className="maya-hero-mobile lg:hidden flex flex-col min-h-[calc(100dvh-69px)]">
+        <div className="maya-hero-mobile-media relative flex-1 min-h-[44svh] sm:min-h-[50svh] w-full bg-[#E9DED3] overflow-hidden">
           <EditorialImage
             src={resolvedContent.imageSrc}
             alt={resolvedContent.imageAlt}
@@ -74,8 +74,8 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* Desktop Layout: Full-Viewport Editorial Canvas capped safely for tall viewports & crawlers */}
-      <div className="hidden lg:flex relative w-full min-h-[clamp(560px,calc(100dvh-118px),860px)] items-center">
+      {/* Desktop Layout: Full-Viewport Editorial Canvas (fills 100% screen below 118px sticky header) */}
+      <div className="maya-hero-desktop hidden lg:flex relative w-full min-h-[max(560px,calc(100dvh-118px))] items-center">
         <div className="absolute inset-0">
           <EditorialImage
             src={content.imageSrc}
