@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, MapPin, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { ROUTE_REGISTRY, shouldInterceptNavClick } from '../routing/routes';
@@ -13,6 +13,7 @@ interface HeaderProps {
   bagCount: number;
   onOpenBag: () => void;
   onOpenAccount: () => void;
+  stickySubBar?: ReactNode;
 }
 
 const NAV_ITEMS: { id: StorefrontRoute; label: string }[] = [
@@ -33,6 +34,7 @@ export function Header({
   bagCount,
   onOpenBag,
   onOpenAccount,
+  stickySubBar,
 }: HeaderProps) {
   const [branchMenuOpen, setBranchMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -297,6 +299,13 @@ export function Header({
           </span>
         </div>
       </div>
+
+      {/* Optional Persistent Sub-Bar anchored flush to the bottom edge of Header */}
+      {stickySubBar && (
+        <div className="absolute top-full inset-x-0 z-10 pointer-events-none">
+          {stickySubBar}
+        </div>
+      )}
 
       {/* Mobile Full-Screen Navigation Portal (locks background scroll & keeps header pinned) */}
       {mobileMenuOpen &&

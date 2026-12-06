@@ -235,6 +235,7 @@ export default function App() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [inquiryRefreshKey, setInquiryRefreshKey] = useState(0);
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
+  const [shopStickyTabsVisible, setShopStickyTabsVisible] = useState(false);
 
   const hydratedUserIdRef = useRef<string | null>(null);
   const skipNextRemoteBagSyncRef = useRef(false);
@@ -699,6 +700,59 @@ export default function App() {
     );
   }
 
+  const activeShopOccasion: OccasionSlug =
+    selectedOccasionFilter !== 'all'
+      ? selectedOccasionFilter
+      : occasions[0]?.id ?? 'celebrations';
+  const activeShopOccasionTitle =
+    occasions.find((occasion) => occasion.id === activeShopOccasion)?.title ??
+    'Shop Flowers';
+
+  const shopStickySubBar =
+    activeRoute === 'shop' && occasions.length > 0 ? (
+      <div
+        aria-hidden={!shopStickyTabsVisible}
+        className={`bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] transition-opacity duration-150 ${
+          shopStickyTabsVisible
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <div className="max-w-[1520px] mx-auto px-3 sm:px-8 lg:px-12 xl:px-16 py-2.5 flex items-center justify-center lg:justify-between gap-4">
+          <span className="hidden lg:block font-serif text-[22px] font-normal text-[#493D36] leading-none whitespace-nowrap">
+            {activeShopOccasionTitle}
+          </span>
+          <div className="w-full lg:w-auto flex">
+            <div
+              role="tablist"
+              aria-label="Filter collection by moment"
+              className="mx-auto lg:mx-0 flex flex-nowrap items-center gap-1.5 sm:gap-2.5 lg:gap-3 overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {occasions.map((occasion) => {
+                const active = activeShopOccasion === occasion.id;
+                return (
+                  <button
+                    key={occasion.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleChangeShopOccasionTab(occasion.id)}
+                    className={`px-3 sm:px-4 py-1.5 sm:py-2 text-[11.5px] sm:text-[13px] tracking-[0.11em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
+                        : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
+                    }`}
+                  >
+                    {occasion.title}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    ) : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F4EF] text-[#493D36]">
       {/* SECTION A — HEADER */}
@@ -711,6 +765,7 @@ export default function App() {
         bagCount={totalBagCount}
         onOpenBag={() => openBagDrawer('bag')}
         onOpenAccount={() => setAccountOpen(true)}
+        stickySubBar={shopStickySubBar}
       />
 
       <main className="flex-1">
@@ -761,6 +816,7 @@ export default function App() {
             selectedBranch={selectedBranch}
             onSelectOccasion={handleChangeShopOccasionTab}
             onViewProduct={openProductPage}
+            onStickyTabsChange={setShopStickyTabsVisible}
           />
         )}
 

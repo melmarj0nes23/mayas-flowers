@@ -32,6 +32,7 @@ interface ShopCollectionViewProps {
   selectedBranch: BranchInfo;
   onSelectOccasion: (occasion: OccasionSlug | 'all') => void;
   onViewProduct: (product: Product) => void;
+  onStickyTabsChange?: (visible: boolean) => void;
 }
 
 export function ShopCollectionView({
@@ -41,8 +42,8 @@ export function ShopCollectionView({
   selectedOccasion,
   onSelectOccasion,
   onViewProduct,
+  onStickyTabsChange,
 }: ShopCollectionViewProps) {
-  const [showStickyTabs, setShowStickyTabs] = useState(false);
   const topTabsSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const activeOccasion: OccasionSlug =
@@ -68,12 +69,22 @@ export function ShopCollectionView({
 
   useEffect(() => {
     const sentinel = topTabsSentinelRef.current;
-    if (!sentinel) return;
+    if (!sentinel || !onStickyTabsChange) return;
 
+    let lastVisible: boolean | null = null;
     const updateStickyState = () => {
-      const headerOffset = window.innerWidth >= 1024 ? 118 : 69;
+      const headerEl = document.querySelector('header');
+      const headerBottom = headerEl
+        ? headerEl.getBoundingClientRect().bottom
+        : window.innerWidth >= 1024
+          ? 118
+          : 69;
       const rect = sentinel.getBoundingClientRect();
-      setShowStickyTabs(rect.bottom <= headerOffset);
+      const nextVisible = rect.bottom <= headerBottom;
+      if (nextVisible !== lastVisible) {
+        lastVisible = nextVisible;
+        onStickyTabsChange(nextVisible);
+      }
     };
 
     updateStickyState();
@@ -82,59 +93,12 @@ export function ShopCollectionView({
     return () => {
       window.removeEventListener('scroll', updateStickyState);
       window.removeEventListener('resize', updateStickyState);
+      onStickyTabsChange(false);
     };
-  }, []);
-
-  const renderMomentTabs = (compact = false) =>
-    occasions.map((occasion) => {
-      const active = activeOccasion === occasion.id;
-      return (
-        <button
-          key={occasion.id}
-          type="button"
-          role="tab"
-          aria-selected={active}
-          onClick={() => onSelectOccasion(occasion.id)}
-          className={`${
-            compact
-              ? 'px-3 sm:px-4 py-1.5 sm:py-2 text-[11.5px] sm:text-[13px]'
-              : 'px-3.5 sm:px-4 py-2 text-[12px] sm:text-[13px]'
-          } tracking-[0.11em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
-            active
-              ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
-              : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
-          }`}
-        >
-          {occasion.title}
-        </button>
-      );
-    });
+  }, [onStickyTabsChange]);
 
   return (
     <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
-      {/* Persistent Moments Bar (appears cleanly beneath Header once top tabs scroll out of view) */}
-      <div
-        aria-hidden={!showStickyTabs}
-        className={`fixed top-[69px] lg:top-[118px] inset-x-0 z-20 bg-[#F7F4EF]/95 backdrop-blur-sm border-b border-[#E9DED3] transition-all duration-200 ${
-          showStickyTabs
-            ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 -translate-y-2 pointer-events-none'
-        }`}
-      >
-        <div className="max-w-[1520px] mx-auto px-3 sm:px-8 lg:px-12 xl:px-16 py-2.5 flex items-center justify-between gap-4">
-          <span className="hidden lg:block font-serif text-[22px] font-normal text-[#493D36] leading-none whitespace-nowrap">
-            {activeOccasionCategory?.title ?? 'Shop Flowers'}
-          </span>
-          <div
-            role="tablist"
-            aria-label="Filter collection by moment"
-            className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 lg:gap-3 overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {renderMomentTabs(true)}
-          </div>
-        </div>
-      </div>
-
       <div className="max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16">
         <div
           ref={topTabsSentinelRef}
@@ -156,7 +120,25 @@ export function ShopCollectionView({
             aria-label="Filter collection by moment"
             className="flex flex-nowrap items-center gap-2 sm:gap-3 overflow-x-auto max-w-full pb-1 -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0"
           >
-            {renderMomentTabs(false)}
+            {occasions.map((occasion) => {
+              const active = activeOccasion === occasion.id;
+              return (
+                <button
+                  key={occasion.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onSelectOccasion(occasion.id)}
+                  className={`px-3.5 sm:px-4 py-2 text-[12px] sm:text-[13px] tracking-[0.11em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
+                      : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
+                  }`}
+                >
+                  {occasion.title}
+                </button>
+              );
+            })}
           </div>
         </div>
 
