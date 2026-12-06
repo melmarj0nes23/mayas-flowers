@@ -27,6 +27,23 @@ export const onRequest: PagesFunction = async (context) => {
 
   try {
     const requestUrl = new URL(context.request.url);
+    if (requestUrl.hostname.toLowerCase() === 'www.mayas-flowers.cc') {
+      const targetUrl = new URL(requestUrl.toString());
+      targetUrl.hostname = 'mayas-flowers.cc';
+      targetUrl.protocol = 'https:';
+      const redirectStatus =
+        context.request.method === 'GET' || context.request.method === 'HEAD'
+          ? 301
+          : 308;
+      return new Response(null, {
+        status: redirectStatus,
+        headers: {
+          Location: targetUrl.toString(),
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+
     if (
       requestUrl.pathname === '/favicon.ico' &&
       (context.request.method === 'GET' || context.request.method === 'HEAD')

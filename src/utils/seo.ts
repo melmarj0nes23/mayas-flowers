@@ -109,22 +109,33 @@ export function syncClientSeo(params: {
     canonicalUrl = `${origin}/product/${encodeURIComponent(activeProduct.slug)}`;
     title = `${activeProduct.name} — Maya's Flower Shop · Calaca & Lemery, Batangas`;
     description = `${activeProduct.shortDescription} Crafted at Maya's Flower Shop in Calaca and Lemery, Batangas.`;
-    ogType = 'product';
+    ogType = 'website';
     ogImage = toAbsoluteBrowserUrl(activeProduct.imageSrc);
     ogImageAlt = activeProduct.imageAlt || activeProduct.name;
 
     extraSchemas.push({
-      '@type': 'Product',
+      '@type': 'ItemPage',
       name: activeProduct.name,
       description: activeProduct.fullDescription || activeProduct.shortDescription,
-      image: [ogImage],
-      sku: activeProduct.slug,
       url: canonicalUrl,
-      brand: {
-        '@type': 'Brand',
-        name: "Maya's Flower Shop",
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: ogImage,
+        caption: ogImageAlt,
+      },
+      about: {
+        '@type': 'Thing',
+        name: activeProduct.name,
+        description: activeProduct.fullDescription || activeProduct.shortDescription,
+        image: ogImage,
       },
     });
+  } else if (route === 'product') {
+    robots = 'noindex, follow';
+    title = "Arrangement Not Found — Maya's Flower Shop · Calaca & Lemery, Batangas";
+    description =
+      "This floral arrangement may have been archived. Browse our current bouquets available in Calaca and Lemery, Batangas.";
+    canonicalUrl = `${origin}/shop`;
   } else if (route === 'shop') {
     const label =
       occasionFilter !== 'all' ? OCCASION_LABELS[occasionFilter] : null;
@@ -215,7 +226,23 @@ export function syncClientSeo(params: {
       image: heroAbsoluteImg,
       telephone: branch.phone,
       email: branch.email,
-      openingHours: branch.hours,
+      openingHours: 'Mo-Su 08:00-19:00',
+      openingHoursSpecification: [
+        {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday',
+          ],
+          opens: '08:00',
+          closes: '19:00',
+        },
+      ],
       address: {
         '@type': 'PostalAddress',
         streetAddress: branch.address,

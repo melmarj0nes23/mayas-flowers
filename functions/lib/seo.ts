@@ -96,7 +96,23 @@ function buildFloristSchemas(
       description: isCalaca
         ? "Maya's Flower Shop in Calaca, Batangas crafting fresh seasonal hand-tied bouquets for birthdays, anniversaries, and custom floral tributes."
         : "Maya's Flower Shop in Lemery, Batangas crafting fresh floral arrangements with same-day pickup and local Batangas delivery.",
-      openingHours: branch.hours,
+      openingHours: 'Mo-Su 08:00-19:00',
+      openingHoursSpecification: [
+        {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday',
+          ],
+          opens: '08:00',
+          closes: '19:00',
+        },
+      ],
       sameAs: branch.facebookUrl ? [branch.facebookUrl] : undefined,
       address: {
         '@type': 'PostalAddress',
@@ -118,7 +134,10 @@ export async function renderSeoHeadTags(
   requestUrl: URL,
   db?: D1Database | null
 ): Promise<string> {
-  const origin = requestUrl.origin;
+  const origin =
+    requestUrl.hostname.toLowerCase() === 'www.mayas-flowers.cc'
+      ? 'https://mayas-flowers.cc'
+      : requestUrl.origin;
   const pathname = (requestUrl.pathname.replace(/\/+$/, '') || '/').toLowerCase();
 
   let hero = DEFAULT_LANDING_CONTENT.hero;
@@ -252,7 +271,7 @@ export async function renderSeoHeadTags(
 
     if (matchedProduct) {
       canonicalUrl = `${origin}/product/${encodeURIComponent(matchedProduct.slug)}`;
-      ogType = 'product';
+      ogType = 'website';
       title = `${matchedProduct.name} — Maya's Flower Shop · Calaca & Lemery, Batangas`;
       description = `${matchedProduct.shortDescription} Available for pickup or Batangas delivery from our Calaca and Lemery studios.`;
       ogImage = resolveAbsoluteAssetUrl(
@@ -267,15 +286,22 @@ export async function renderSeoHeadTags(
       );
 
       extraSchemas.push({
-        '@type': 'Product',
+        '@type': 'ItemPage',
         name: matchedProduct.name,
-        description: matchedProduct.fullDescription || matchedProduct.shortDescription,
-        image: [ogImage],
-        sku: matchedProduct.slug,
+        description:
+          matchedProduct.fullDescription || matchedProduct.shortDescription,
         url: canonicalUrl,
-        brand: {
-          '@type': 'Brand',
-          name: "Maya's Flower Shop",
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: ogImage,
+          caption: ogImageAlt,
+        },
+        about: {
+          '@type': 'Thing',
+          name: matchedProduct.name,
+          description:
+            matchedProduct.fullDescription || matchedProduct.shortDescription,
+          image: ogImage,
         },
       });
       extraSchemas.push({
@@ -301,6 +327,12 @@ export async function renderSeoHeadTags(
           },
         ],
       });
+    } else {
+      robots = 'noindex, follow';
+      title = "Arrangement Not Found — Maya's Flower Shop · Calaca & Lemery, Batangas";
+      description =
+        "This floral arrangement may have been archived. Browse our current bouquets available in Calaca and Lemery, Batangas.";
+      canonicalUrl = `${origin}/shop`;
     }
   } else if (pathname === '/shop' || pathname.startsWith('/shop/')) {
     const occasionParam = pathname.startsWith('/shop/')
@@ -386,6 +418,7 @@ export async function renderSeoHeadTags(
     title = "Shop by the Moment — Maya's Flower Shop · Calaca & Lemery, Batangas";
     description =
       "Seasonal bouquets and floral compositions curated for celebrations, weddings, sympathy tributes, and altars in Calaca and Lemery, Batangas.";
+    canonicalUrl = `${origin}/occasions`;
   } else if (pathname === '/about') {
     title = "About Us — Maya's Flower Shop · Calaca & Lemery, Batangas";
     description =

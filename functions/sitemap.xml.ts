@@ -20,7 +20,11 @@ function escapeXml(value: string): string {
 }
 
 export const onRequestGet: PagesFunction = async (context) => {
-  const origin = new URL(context.request.url).origin;
+  const reqUrl = new URL(context.request.url);
+  const origin =
+    reqUrl.hostname.toLowerCase() === 'www.mayas-flowers.cc'
+      ? 'https://mayas-flowers.cc'
+      : reqUrl.origin;
   const db = context.env.DB;
 
   let heroImg = resolveAbsoluteAssetUrl(
@@ -97,6 +101,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     { path: '/occasions', changefreq: 'weekly', priority: '0.8' },
     { path: '/about', changefreq: 'monthly', priority: '0.7' },
     { path: '/contact', changefreq: 'monthly', priority: '0.8' },
+    { path: '/track', changefreq: 'monthly', priority: '0.6' },
   ];
 
   const staticXml = staticPages
