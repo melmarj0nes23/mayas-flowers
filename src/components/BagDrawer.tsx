@@ -13,11 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
-import type { BagItem, BouquetSize, BranchInfo } from '../types/storefront';
-import {
-  getBagItemKey,
-  TARGET_BUDGET_OPTIONS,
-} from '../utils/inquiryOptions';
+import type { BagItem, BranchInfo } from '../types/storefront';
+import { TARGET_BUDGET_OPTIONS } from '../utils/inquiryOptions';
 import { EditorialImage } from './EditorialImage';
 import {
   buildSubmittedInquiryNotes,
@@ -41,19 +38,18 @@ interface BagDrawerProps {
   selectedBranch: BranchInfo;
   defaultPhone?: string;
   onClose: () => void;
-  onUpdateQuantity: (productId: string, size: BouquetSize, delta: number) => void;
-  onRemoveItem: (productId: string, size: BouquetSize) => void;
+  onUpdateQuantity: (productId: string, delta: number) => void;
+  onRemoveItem: (productId: string) => void;
   onInquireStudio: () => void;
   onInquirySubmitted?: () => void;
 }
 
 const OCCASION_OPTIONS = [
   'Bouquet Reservation',
-  'Birthday',
-  'Anniversary',
+  'Celebrations (Birthday / Anniversary)',
   'Wedding',
-  'Just Because',
   'Sympathy',
+  'Altars',
   'Custom / Event',
 ];
 
@@ -157,10 +153,9 @@ export function BagDrawer({
           preferredDate,
           targetBudget,
           message: buildSubmittedInquiryNotes(fulfillmentOption, trimmedMessage),
-          items: items.map(({ product, quantity, size }) => ({
+          items: items.map(({ product, quantity }) => ({
             name: product.name,
             quantity,
-            size,
           })),
         }),
       });
@@ -207,8 +202,8 @@ export function BagDrawer({
     if (items.length > 0) {
       lines.push('');
       lines.push('Requested Arrangements:');
-      items.forEach(({ product, quantity, size }) => {
-        lines.push(`- ${quantity} x ${product.name} (${size})`);
+      items.forEach(({ product, quantity }) => {
+        lines.push(`- ${quantity} x ${product.name}`);
       });
     }
 
@@ -311,9 +306,9 @@ export function BagDrawer({
                 </div>
               ) : (
                 <ul className="divide-y divide-[#E9DED3]">
-                  {items.map(({ product, quantity, size }) => (
+                  {items.map(({ product, quantity }) => (
                     <li
-                      key={getBagItemKey(product.id, size)}
+                      key={product.id}
                       className="py-5 flex gap-4"
                     >
                       <div className="w-20 h-20 shrink-0 bg-[#E9DED3]/50 border border-[#E9DED3] overflow-hidden">
@@ -329,14 +324,11 @@ export function BagDrawer({
                             <h3 className="font-serif text-[20px] text-[#493D36] leading-tight truncate">
                               {product.name}
                             </h3>
-                            <p className="text-[11px] uppercase tracking-[0.14em] text-[#777C68] mt-1">
-                              Scale: {size}
-                            </p>
                           </div>
                           <button
                             type="button"
-                            onClick={() => onRemoveItem(product.id, size)}
-                            aria-label={`Remove ${product.name} (${size})`}
+                            onClick={() => onRemoveItem(product.id)}
+                            aria-label={`Remove ${product.name}`}
                             className="text-[#493D36]/50 hover:text-[#493D36] transition-colors p-1"
                           >
                             <Trash2
@@ -350,8 +342,8 @@ export function BagDrawer({
                           <div className="inline-flex items-center border border-[#E9DED3] bg-[#FFFFFF]">
                             <button
                               type="button"
-                              onClick={() => onUpdateQuantity(product.id, size, -1)}
-                              aria-label={`Decrease quantity of ${product.name} (${size})`}
+                              onClick={() => onUpdateQuantity(product.id, -1)}
+                              aria-label={`Decrease quantity of ${product.name}`}
                               className="w-8 h-8 inline-flex items-center justify-center text-[#493D36] hover:bg-[#F7F4EF] transition-colors"
                             >
                               <Minus
@@ -364,8 +356,8 @@ export function BagDrawer({
                             </span>
                             <button
                               type="button"
-                              onClick={() => onUpdateQuantity(product.id, size, 1)}
-                              aria-label={`Increase quantity of ${product.name} (${size})`}
+                              onClick={() => onUpdateQuantity(product.id, 1)}
+                              aria-label={`Increase quantity of ${product.name}`}
                               className="w-8 h-8 inline-flex items-center justify-center text-[#493D36] hover:bg-[#F7F4EF] transition-colors"
                             >
                               <Plus
@@ -428,16 +420,13 @@ export function BagDrawer({
                     </span>
                   </div>
                   <ul className="space-y-1 text-[13px] text-[#493D36]/85">
-                    {items.map(({ product, quantity, size }) => (
+                    {items.map(({ product, quantity }) => (
                       <li
-                        key={getBagItemKey(product.id, size)}
+                        key={product.id}
                         className="flex items-center justify-between gap-2"
                       >
                         <span className="truncate">
                           {quantity} × {product.name}
-                        </span>
-                        <span className="text-[11px] uppercase tracking-[0.12em] shrink-0 text-[#777C68]">
-                          {size}
                         </span>
                       </li>
                     ))}

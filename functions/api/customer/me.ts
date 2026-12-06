@@ -29,24 +29,15 @@ export interface SavedBagEntry {
   productId: string;
   quantity: number;
   branchId: 'calaca' | 'lemery';
-  size: 'Petite' | 'Signature' | 'Grand';
 }
 
 interface DbCustomerWithBagRow extends DbCustomerRow {
   saved_bag_json?: string | null;
 }
 
-function sanitizeBouquetSize(raw: unknown): 'Petite' | 'Signature' | 'Grand' {
-  if (raw === 'Petite' || raw === 'Signature' || raw === 'Grand') {
-    return raw;
-  }
-  return 'Signature';
-}
-
 function sanitizeSavedBag(raw: unknown): SavedBagEntry[] {
   if (!Array.isArray(raw)) return [];
-  const entries: SavedBagEntry[] = [];
-  const seen = new Set<string>();
+  const byProductId = new Map<string, SavedBagEntry>();
 
   for (const item of raw.slice(0, 40)) {
     if (!item || typeof item !== 'object') continue;
@@ -57,14 +48,16 @@ function sanitizeSavedBag(raw: unknown): SavedBagEntry[] {
         ? Math.min(99, Math.max(1, Math.trunc(rec.quantity)))
         : 0;
     const branchId = isValidBranchId(rec.branchId) ? rec.branchId : 'calaca';
-    const size = sanitizeBouquetSize(rec.size);
-    const dedupeKey = `${productId}::${size}`;
-    if (!productId || quantity <= 0 || seen.has(dedupeKey)) continue;
-    seen.add(dedupeKey);
-    entries.push({ productId, quantity, branchId, size });
+    if (!productId || quantity <= 0) continue;
+    const existing = byProductId.get(productId);
+    byProductId.set(productId, {
+      productId,
+      quantity: existing ? Math.min(99, existing.quantity + quantity) : quantity,
+      branchId,
+    });
   }
 
-  return entries;
+  return Array.from(byProductId.values());
 }
 
 function parseSavedBagJson(raw: string | null | undefined): SavedBagEntry[] {

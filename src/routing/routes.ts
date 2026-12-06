@@ -1,6 +1,10 @@
 import type { MouseEvent } from 'react';
 import type { AdminSection } from '../types/admin';
 import type { OccasionSlug, StorefrontRoute } from '../types/storefront';
+import {
+  normalizeOccasionSlug,
+  OCCASION_LABELS,
+} from '../utils/momentCategories';
 
 /**
  * PROJECT STANDARD — CLEAN URL ROUTING REGISTRY
@@ -33,7 +37,7 @@ export const ROUTE_REGISTRY: Record<StorefrontRoute, RouteDefinition> = {
   occasions: {
     id: 'occasions',
     path: '/occasions',
-    title: "Flowers by Occasion — Maya's Flower Shop · Calaca & Lemery, Batangas",
+    title: "Shop by the Moment — Maya's Flower Shop · Calaca & Lemery, Batangas",
   },
   about: {
     id: 'about',
@@ -72,13 +76,6 @@ export const ROUTE_REGISTRY: Record<StorefrontRoute, RouteDefinition> = {
   },
 };
 
-const VALID_OCCASIONS: ReadonlySet<OccasionSlug> = new Set<OccasionSlug>([
-  'birthday',
-  'anniversary',
-  'wedding',
-  'just-because',
-  'sympathy',
-]);
 
 const VALID_ADMIN_SECTIONS: ReadonlySet<AdminSection> = new Set<AdminSection>([
   'overview',
@@ -129,10 +126,8 @@ export function resolveLocation(
 
   if (normalized === '/shop') {
     const params = new URLSearchParams(search);
-    const occasionParam = params.get('occasion')?.toLowerCase() as
-      | OccasionSlug
-      | undefined;
-    if (occasionParam && VALID_OCCASIONS.has(occasionParam)) {
+    const occasionParam = normalizeOccasionSlug(params.get('occasion'));
+    if (occasionParam) {
       return {
         route: 'shop',
         occasionFilter: occasionParam,
@@ -149,8 +144,8 @@ export function resolveLocation(
   }
 
   if (normalized.startsWith('/shop/')) {
-    const slug = normalized.slice('/shop/'.length) as OccasionSlug;
-    if (VALID_OCCASIONS.has(slug)) {
+    const slug = normalizeOccasionSlug(normalized.slice('/shop/'.length));
+    if (slug) {
       return {
         route: 'shop',
         occasionFilter: slug,
@@ -190,7 +185,7 @@ export function resolveLocation(
     };
   }
 
-  if (normalized === '/occasions') {
+  if (normalized === '/occasions' || normalized === '/moments') {
     return {
       route: 'occasions',
       occasionFilter: 'all',
@@ -319,14 +314,7 @@ export function getRouteDocumentTitle(
     return `${productName} — Maya's Flower Shop · Calaca & Lemery, Batangas`;
   }
   if (route === 'shop' && occasionFilter !== 'all') {
-    const labelMap: Record<OccasionSlug, string> = {
-      birthday: 'Birthday',
-      anniversary: 'Anniversary',
-      wedding: 'Wedding',
-      'just-because': 'Just Because',
-      sympathy: 'Sympathy',
-    };
-    return `${labelMap[occasionFilter]} Flowers — Maya's Flower Shop · Calaca & Lemery, Batangas`;
+    return `${OCCASION_LABELS[occasionFilter]} Flowers — Maya's Flower Shop · Calaca & Lemery, Batangas`;
   }
   if (route === 'admin') {
     const adminLabels: Record<AdminSection, string> = {

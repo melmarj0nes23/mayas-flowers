@@ -8,10 +8,10 @@ interface OccasionsSectionProps {
 }
 
 const LANDING_OCCASION_ORDER: readonly OccasionSlug[] = [
-  'birthday',
-  'anniversary',
+  'celebrations',
   'wedding',
-  'just-because',
+  'sympathy',
+  'altars',
 ];
 
 export function OccasionsSection({
@@ -26,7 +26,7 @@ export function OccasionsSection({
   const landingOccasions =
     orderedLandingOccasions.length > 0
       ? orderedLandingOccasions
-      : occasions.filter((occasion) => occasion.id !== 'sympathy').slice(0, 4);
+      : occasions.slice(0, 4);
 
   return (
     <section
@@ -41,7 +41,7 @@ export function OccasionsSection({
               id="occasions-heading"
               className="font-serif text-[34px] sm:text-[42px] lg:text-[46px] font-normal leading-[1.12] text-[#493D36]"
             >
-              Shop by Occasion
+              Shop by the Moment
             </h2>
           </div>
           <p className="text-[14px] sm:text-[15px] leading-[1.6] tracking-[0.02em] text-[#493D36]/70 max-w-sm mx-auto sm:mx-0">

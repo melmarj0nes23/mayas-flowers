@@ -19,7 +19,6 @@ export interface EmailBranchDetails {
 export interface EmailInquiryItem {
   name: string;
   quantity: number;
-  size?: string;
 }
 
 export interface InquiryEmailPayload {
@@ -310,9 +309,6 @@ function renderInquiryItemsHtml(items: EmailInquiryItem[]): string {
         <td style="padding:8px 0;${index < items.length - 1 ? 'border-bottom:1px solid #E9DED3;' : ''}font-size:14px;color:#493D36;">
           ${item.quantity} &times; ${escapeHtml(item.name)}
         </td>
-        <td align="right" style="padding:8px 0;${index < items.length - 1 ? 'border-bottom:1px solid #E9DED3;' : ''}font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#777C68;white-space:nowrap;">
-          ${escapeHtml(item.size || 'Signature')}
-        </td>
       </tr>`
     )
     .join('');
@@ -426,9 +422,7 @@ export async function sendInquiryConfirmationEmail(
   if (details.items.length > 0) {
     textLines.push('', 'Requested Arrangements:');
     details.items.forEach((item) => {
-      textLines.push(
-        `- ${item.quantity} x ${item.name} (${item.size || 'Signature'})`
-      );
+      textLines.push(`- ${item.quantity} x ${item.name}`);
     });
   }
 
@@ -515,9 +509,7 @@ export async function sendStudioInquiryNotificationEmail(
   if (details.items.length > 0) {
     textLines.push('', 'Requested Arrangements:');
     details.items.forEach((item) => {
-      textLines.push(
-        `- ${item.quantity} x ${item.name} (${item.size || 'Signature'})`
-      );
+      textLines.push(`- ${item.quantity} x ${item.name}`);
     });
   }
 

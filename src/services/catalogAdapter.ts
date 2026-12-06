@@ -8,9 +8,14 @@ import type {
   BranchInfo,
   LandingContentSettings,
   OccasionCategory,
+  OccasionCoversMap,
   Product,
   StorefrontCatalogAdapter,
 } from '../types/storefront';
+import {
+  CANONICAL_OCCASION_SLUGS,
+  normalizeOccasionList,
+} from '../utils/momentCategories';
 
 interface CatalogApiResponse {
   branches?: BranchInfo[];
@@ -33,7 +38,7 @@ declare global {
   }
 }
 
-const LIVE_CATALOG_CACHE_KEY = 'mayas_live_catalog_v2';
+const LIVE_CATALOG_CACHE_KEY = 'mayas_live_catalog_v3';
 
 let inFlightCatalogRequest: Promise<CatalogApiResponse | null> | null = null;
 
@@ -50,10 +55,32 @@ function normalizeLivePayload(
       ? raw.branches
       : BRANCHES;
 
-  const occasions =
-    raw.occasions.length > 0 ? raw.occasions : OCCASIONS;
-
   const rawLanding = raw.landingContent;
+  const rawCovers = rawLanding?.occasionCovers as
+    | Partial<Record<string, { imageSrc?: string; imageAlt?: string }>>
+    | undefined;
+
+  const pickCover = (slug: keyof OccasionCoversMap, fallbackKeys: string[] = []) => {
+    const defaults = DEFAULT_LANDING_CONTENT.occasionCovers[slug];
+    for (const key of [slug, ...fallbackKeys]) {
+      const candidate = rawCovers?.[key];
+      if (candidate?.imageSrc) {
+        return {
+          imageSrc: candidate.imageSrc,
+          imageAlt: candidate.imageAlt || defaults.imageAlt,
+        };
+      }
+    }
+    return defaults;
+  };
+
+  const occasionCovers: OccasionCoversMap = {
+    celebrations: pickCover('celebrations', ['birthday', 'anniversary', 'just-because']),
+    wedding: pickCover('wedding'),
+    sympathy: pickCover('sympathy'),
+    altars: pickCover('altars'),
+  };
+
   const landingContent: LandingContentSettings = {
     hero: {
       ...DEFAULT_LANDING_CONTENT.hero,
@@ -63,16 +90,37 @@ function normalizeLivePayload(
       ...DEFAULT_LANDING_CONTENT.ourCraft,
       ...(rawLanding?.ourCraft ?? {}),
     },
-    occasionCovers: {
-      ...DEFAULT_LANDING_CONTENT.occasionCovers,
-      ...(rawLanding?.occasionCovers ?? {}),
-    },
+    occasionCovers,
   };
+
+  const rawOccasionsById = new Map(raw.occasions.map((o) => [o.id, o]));
+  const occasions: OccasionCategory[] = CANONICAL_OCCASION_SLUGS.map((slug) => {
+    const base = OCCASIONS.find((o) => o.id === slug)!;
+    const incoming = rawOccasionsById.get(slug);
+    if (incoming) {
+      return {
+        ...base,
+        ...incoming,
+        id: slug,
+      };
+    }
+    const cover = occasionCovers[slug];
+    return {
+      ...base,
+      imageSrc: cover.imageSrc,
+      imageAlt: cover.imageAlt,
+    };
+  });
+
+  const products: Product[] = raw.products.map((product) => ({
+    ...product,
+    occasions: normalizeOccasionList(product.occasions),
+  }));
 
   return {
     branches,
     occasions,
-    products: raw.products,
+    products,
     landingContent,
   };
 }

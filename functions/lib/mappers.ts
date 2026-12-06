@@ -19,6 +19,7 @@ import type {
   VerificationStatus,
 } from '../../src/types/admin';
 import type { BranchId } from '../../src/types/storefront';
+import { normalizeOccasionList } from '../../src/utils/momentCategories';
 
 export interface DbOrderRow {
   id: string;
@@ -173,7 +174,7 @@ export function mapProductRow(row: DbProductRow): AdminProduct {
     priceCentavos: row.price_centavos,
     imageUrl: row.image_url,
     imageAlt: row.image_alt,
-    occasions: safeJsonArray(row.occasions_json, []),
+    occasions: normalizeOccasionList(safeJsonArray(row.occasions_json, [])),
     availableBranches: safeJsonArray(row.available_branches_json, [
       'calaca',
       'lemery',

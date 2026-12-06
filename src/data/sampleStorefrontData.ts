@@ -40,30 +40,25 @@ export const DEFAULT_LANDING_CONTENT: LandingContentSettings = {
     imageAlt: BRAND_STORY_MEDIA.imageAlt,
   },
   occasionCovers: {
-    birthday: {
-      imageSrc: '/src/assets/images/product_garden_dreams_1796464757406.jpg',
-      imageAlt:
-        'Soft peach garden roses, cream ranunculus, and chamomile arranged for birthdays',
-    },
-    anniversary: {
+    celebrations: {
       imageSrc: '/src/assets/images/product_blush_romance_1796464756152.jpg',
       imageAlt:
-        'Blush peonies, dahlias, and spray roses curated for anniversaries',
+        'Blush peonies, dahlias, and garden roses curated for birthdays, anniversaries, and everyday celebrations',
     },
     wedding: {
       imageSrc: '/src/assets/images/product_maya_classic_1796464755430.jpg',
       imageAlt:
         'Bridal hand-tied bouquet of blush and ivory garden roses finished in silk ribbon for weddings',
     },
-    'just-because': {
-      imageSrc: '/src/assets/images/hero_maya_bouquet_1796464756037.jpg',
-      imageAlt:
-        'Blush and cream garden roses with sage eucalyptus for everyday gifting',
-    },
     sympathy: {
       imageSrc: '/src/assets/images/product_pure_elegance_1796464757027.jpg',
       imageAlt:
         'White phalaenopsis orchids and ivory roses for sympathy tributes',
+    },
+    altars: {
+      imageSrc: '/src/assets/images/product_garden_dreams_1796464757406.jpg',
+      imageAlt:
+        'Graceful cream ranunculus, ivory blooms, and seasonal foliage arranged for sacred altars',
     },
   },
 };
@@ -95,19 +90,12 @@ export const BRANCHES: BranchInfo[] = [
 
 export const OCCASIONS: OccasionCategory[] = [
   {
-    id: 'birthday',
-    title: 'Birthday',
-    subtitle: 'Sunlit seasonal stems crafted to mark another year.',
-    imageSrc: '/src/assets/images/product_garden_dreams_1796464757406.jpg',
-    imageAlt: 'Soft peach garden roses, cream ranunculus, and chamomile arranged for birthdays',
-    cropClassName: 'object-[56%_36%] scale-[1.48] group-hover:scale-[1.54]',
-  },
-  {
-    id: 'anniversary',
-    title: 'Anniversary',
-    subtitle: 'Romantic garden roses and blush peonies in silk ribbon.',
+    id: 'celebrations',
+    title: 'Celebrations',
+    subtitle: 'Hand-tied bouquets for birthdays, anniversaries, and thoughtful everyday gifting.',
     imageSrc: '/src/assets/images/product_blush_romance_1796464756152.jpg',
-    imageAlt: 'Blush peonies, dahlias, and spray roses curated for anniversaries',
+    imageAlt:
+      'Blush peonies, dahlias, and garden roses curated for birthdays, anniversaries, and everyday celebrations',
     cropClassName: 'object-[46%_44%] scale-[1.48] group-hover:scale-[1.54]',
   },
   {
@@ -120,20 +108,21 @@ export const OCCASIONS: OccasionCategory[] = [
     cropClassName: 'object-[50%_38%] scale-[1.36] group-hover:scale-[1.42]',
   },
   {
-    id: 'just-because',
-    title: 'Just Because',
-    subtitle: 'Thoughtful everyday bouquets to brighten quiet mornings.',
-    imageSrc: '/src/assets/images/hero_maya_bouquet_1796464756037.jpg',
-    imageAlt: 'Blush and cream garden roses with sage eucalyptus for everyday gifting',
-    cropClassName: 'object-[75%_44%] scale-[1.32] group-hover:scale-[1.38]',
-  },
-  {
     id: 'sympathy',
     title: 'Sympathy',
-    subtitle: 'Serene white orchids and ivory blooms for quiet grace.',
+    subtitle: 'Serene white orchids and ivory blooms crafted for quiet grace.',
     imageSrc: '/src/assets/images/product_pure_elegance_1796464757027.jpg',
     imageAlt: 'White phalaenopsis orchids and ivory roses for sympathy tributes',
     cropClassName: 'object-[42%_40%] scale-[1.45] group-hover:scale-[1.51]',
+  },
+  {
+    id: 'altars',
+    title: 'Altars',
+    subtitle: 'Reverent altar arrangements and sanctuary florals composed with devotion.',
+    imageSrc: '/src/assets/images/product_garden_dreams_1796464757406.jpg',
+    imageAlt:
+      'Graceful cream ranunculus, ivory blooms, and seasonal foliage arranged for sacred altars',
+    cropClassName: 'object-[56%_36%] scale-[1.48] group-hover:scale-[1.54]',
   },
 ];
 
@@ -148,7 +137,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     pricePhp: 2850,
     imageSrc: '/src/assets/images/product_maya_classic_1796464755430.jpg',
     imageAlt: 'The Maya Classic bouquet of blush pink and ivory roses tied with an espresso ribbon',
-    occasions: ['birthday', 'anniversary', 'just-because'],
+    occasions: ['celebrations', 'wedding'],
     stemsNote: 'Blush roses, ivory garden roses, astilbe, and eucalyptus.',
     wrappingNote: 'Warm cream cotton paper with hand-frayed espresso silk ribbon.',
     dimensionsNote: 'Approx. 38 cm height · 32 cm diameter',
@@ -165,7 +154,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     pricePhp: 3650,
     imageSrc: '/src/assets/images/product_pure_elegance_1796464757027.jpg',
     imageAlt: 'Pure Elegance white orchids and ivory garden roses in a matte beige ceramic vase',
-    occasions: ['sympathy', 'anniversary', 'wedding'],
+    occasions: ['sympathy', 'altars', 'wedding'],
     stemsNote: 'White phalaenopsis orchids, ivory garden roses, sweet pea, olive branches.',
     wrappingNote: 'Presented in a reusable warm beige matte ceramic vessel.',
     dimensionsNote: 'Approx. 44 cm height · 40 cm span',
@@ -182,7 +171,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     pricePhp: 3400,
     imageSrc: '/src/assets/images/product_blush_romance_1796464756152.jpg',
     imageAlt: 'Blush Romance bouquet with blush peonies, cream dahlias, and spray roses',
-    occasions: ['anniversary', 'birthday', 'wedding'],
+    occasions: ['celebrations', 'wedding'],
     stemsNote: 'Blush peonies, cream dahlias, pink spray roses, lamb’s ear, eucalyptus.',
     wrappingNote: 'Textured beige linen wrap finished with muted blush silk ribbon.',
     dimensionsNote: 'Approx. 40 cm height · 36 cm diameter',
@@ -199,7 +188,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     pricePhp: 2950,
     imageSrc: '/src/assets/images/product_garden_dreams_1796464757406.jpg',
     imageAlt: 'Garden Dreams arrangement of cream ranunculus and peach roses in fluted glass vase',
-    occasions: ['birthday', 'just-because'],
+    occasions: ['celebrations', 'altars'],
     stemsNote: 'Cream ranunculus, peach garden roses, lisianthus, chamomile, trailing greens.',
     wrappingNote: 'Arranged in a clear fluted glass vase ready for display.',
     dimensionsNote: 'Approx. 36 cm height · 30 cm diameter',

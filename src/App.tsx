@@ -32,16 +32,11 @@ import {
   loadCatalogSnapshot,
   readInitialCatalogSnapshot,
 } from './services/catalogAdapter';
-import {
-  getBagItemKey,
-  normalizeBouquetSize,
-} from './utils/inquiryOptions';
 import { syncClientSeo } from './utils/seo';
 import { AdminDashboard } from './admin/AdminDashboard';
 import type { AdminSection } from './types/admin';
 import type {
   BagItem,
-  BouquetSize,
   BranchId,
   BranchInfo,
   LandingContentSettings,
@@ -59,7 +54,6 @@ interface StoredBagSnapshotItem {
   productId: string;
   quantity: number;
   branchId: BranchId;
-  size?: BouquetSize;
 }
 
 function readStoredBranch(): BranchId {
@@ -78,20 +72,25 @@ function readStoredBagSnapshot(): StoredBagSnapshotItem[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((item): item is Record<string, unknown> =>
-        Boolean(item && typeof item === 'object')
-      )
-      .map((item) => ({
-        productId: typeof item.productId === 'string' ? item.productId : '',
-        quantity:
-          typeof item.quantity === 'number' && Number.isFinite(item.quantity)
-            ? Math.min(99, Math.max(1, Math.trunc(item.quantity)))
-            : 0,
-        branchId: (item.branchId === 'lemery' ? 'lemery' : 'calaca') as BranchId,
-        size: normalizeBouquetSize(item.size),
-      }))
-      .filter((item) => item.productId && item.quantity > 0);
+    const byProductId = new Map<string, StoredBagSnapshotItem>();
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const rec = item as Record<string, unknown>;
+      const productId = typeof rec.productId === 'string' ? rec.productId : '';
+      const quantity =
+        typeof rec.quantity === 'number' && Number.isFinite(rec.quantity)
+          ? Math.min(99, Math.max(1, Math.trunc(rec.quantity)))
+          : 0;
+      const branchId = (rec.branchId === 'lemery' ? 'lemery' : 'calaca') as BranchId;
+      if (!productId || quantity <= 0) continue;
+      const existing = byProductId.get(productId);
+      byProductId.set(productId, {
+        productId,
+        quantity: existing ? Math.min(99, existing.quantity + quantity) : quantity,
+        branchId,
+      });
+    }
+    return Array.from(byProductId.values());
   } catch {
     return [];
   }
@@ -102,7 +101,6 @@ function toBagSnapshot(items: BagItem[]): StoredBagSnapshotItem[] {
     productId: item.product.id,
     quantity: item.quantity,
     branchId: item.branchId,
-    size: item.size,
   }));
 }
 
@@ -111,19 +109,21 @@ function hydrateBagFromSnapshots(
   catalogProducts: Product[]
 ): BagItem[] {
   const byId = new Map(catalogProducts.map((p) => [p.id, p]));
-  const result: BagItem[] = [];
+  const resultMap = new Map<string, BagItem>();
   for (const snap of snapshots) {
     const product = byId.get(snap.productId);
     if (product) {
-      result.push({
+      const existing = resultMap.get(product.id);
+      resultMap.set(product.id, {
         product,
-        quantity: snap.quantity,
+        quantity: existing
+          ? Math.min(99, existing.quantity + snap.quantity)
+          : snap.quantity,
         branchId: snap.branchId,
-        size: normalizeBouquetSize(snap.size),
       });
     }
   }
-  return result;
+  return Array.from(resultMap.values());
 }
 
 function writeStoredBagSnapshot(items: BagItem[]): void {
@@ -321,23 +321,23 @@ export default function App() {
         // Merge local guest selections with any remote saved bag items
         const mergedMap = new Map<string, StoredBagSnapshotItem>();
         for (const item of remoteSnapshots) {
-          const size = normalizeBouquetSize(item.size);
-          mergedMap.set(getBagItemKey(item.productId, size), {
-            ...item,
-            size,
+          const existing = mergedMap.get(item.productId);
+          mergedMap.set(item.productId, {
+            productId: item.productId,
+            quantity: existing
+              ? Math.min(99, existing.quantity + item.quantity)
+              : item.quantity,
+            branchId: item.branchId,
           });
         }
         for (const item of localSnapshots) {
-          const size = normalizeBouquetSize(item.size);
-          const key = getBagItemKey(item.productId, size);
-          const existing = mergedMap.get(key);
-          mergedMap.set(key, {
+          const existing = mergedMap.get(item.productId);
+          mergedMap.set(item.productId, {
             productId: item.productId,
             quantity: existing
               ? Math.max(existing.quantity, item.quantity)
               : item.quantity,
             branchId: item.branchId,
-            size,
           });
         }
 
@@ -576,36 +576,27 @@ export default function App() {
     }
   }, []);
 
-  const handleAddToBag = (product: Product, size: BouquetSize) => {
+  const handleAddToBag = (product: Product) => {
     setBagItems((prev) => {
-      const existing = prev.find(
-        (item) => item.product.id === product.id && item.size === size
-      );
+      const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id && item.size === size
+          item.product.id === product.id
             ? { ...item, quantity: item.quantity + 1, branchId: selectedBranchId }
             : item
         );
       }
-      return [
-        ...prev,
-        { product, quantity: 1, branchId: selectedBranchId, size },
-      ];
+      return [...prev, { product, quantity: 1, branchId: selectedBranchId }];
     });
     closeProductPreview();
     openBagDrawer('bag');
   };
 
-  const handleUpdateQuantity = (
-    productId: string,
-    size: BouquetSize,
-    delta: number
-  ) => {
+  const handleUpdateQuantity = (productId: string, delta: number) => {
     setBagItems((prev) =>
       prev
         .map((item) =>
-          item.product.id === productId && item.size === size
+          item.product.id === productId
             ? { ...item, quantity: item.quantity + delta }
             : item
         )
@@ -613,10 +604,8 @@ export default function App() {
     );
   };
 
-  const handleRemoveBagItem = (productId: string, size: BouquetSize) => {
-    setBagItems((prev) =>
-      prev.filter((item) => !(item.product.id === productId && item.size === size))
-    );
+  const handleRemoveBagItem = (productId: string) => {
+    setBagItems((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
   const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 16);

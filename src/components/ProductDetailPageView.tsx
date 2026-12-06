@@ -1,10 +1,5 @@
-import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import type { BouquetSize, BranchInfo, Product } from '../types/storefront';
-import {
-  BOUQUET_SIZE_OPTIONS,
-  DEFAULT_BOUQUET_SIZE,
-} from '../utils/inquiryOptions';
+import type { BranchInfo, Product } from '../types/storefront';
 import { EditorialImage } from './EditorialImage';
 
 interface ProductDetailPageViewProps {
@@ -13,7 +8,7 @@ interface ProductDetailPageViewProps {
   selectedBranch: BranchInfo;
   catalogLoaded: boolean;
   onBackToShop: () => void;
-  onAddToBag: (product: Product, size: BouquetSize) => void;
+  onAddToBag: (product: Product) => void;
   onSelectRelated: (product: Product) => void;
 }
 
@@ -25,13 +20,6 @@ export function ProductDetailPageView({
   onAddToBag,
   onSelectRelated,
 }: ProductDetailPageViewProps) {
-  const [selectedSize, setSelectedSize] = useState<BouquetSize>(
-    DEFAULT_BOUQUET_SIZE
-  );
-
-  useEffect(() => {
-    setSelectedSize(DEFAULT_BOUQUET_SIZE);
-  }, [product?.id]);
 
   if (!product && !catalogLoaded) {
     return (
@@ -131,50 +119,10 @@ export function ProductDetailPageView({
                 </dl>
               </div>
 
-              <div className="space-y-4 pt-3 border-t border-[#E9DED3]">
-                <div>
-                  <p className="text-[11px] tracking-[0.16em] uppercase text-[#777C68] mb-2">
-                    Select Arrangement Scale
-                  </p>
-                  <div
-                    role="radiogroup"
-                    aria-label="Arrangement size"
-                    className="grid grid-cols-3 gap-2.5"
-                  >
-                    {BOUQUET_SIZE_OPTIONS.map((option) => {
-                      const active = selectedSize === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() => setSelectedSize(option.value)}
-                          className={`px-3 py-3 border text-center transition-colors ${
-                            active
-                              ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
-                              : 'bg-[#F7F4EF] text-[#493D36] border-[#E9DED3] hover:border-[#493D36]'
-                          }`}
-                        >
-                          <span className="block text-[12px] tracking-[0.14em] uppercase font-medium">
-                            {option.label}
-                          </span>
-                          <span
-                            className={`block text-[11px] mt-0.5 ${
-                              active ? 'text-[#F7F4EF]/75' : 'text-[#6A5E56]'
-                            }`}
-                          >
-                            {option.caption}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
+              <div className="pt-3 border-t border-[#E9DED3]">
                 <button
                   type="button"
-                  onClick={() => onAddToBag(product, selectedSize)}
+                  onClick={() => onAddToBag(product)}
                   className="w-full py-4 px-6 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
                 >
                   Request Quote

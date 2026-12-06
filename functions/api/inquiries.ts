@@ -22,15 +22,6 @@ import {
 interface IncomingBagItem {
   name?: unknown;
   quantity?: unknown;
-  size?: unknown;
-}
-
-const VALID_BOUQUET_SIZES = new Set(['Petite', 'Signature', 'Grand']);
-
-function sanitizeBouquetSize(raw: unknown): string {
-  return typeof raw === 'string' && VALID_BOUQUET_SIZES.has(raw)
-    ? raw
-    : 'Signature';
 }
 
 export const onRequestPost: PagesFunction = async (context) => {
@@ -78,8 +69,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonError('Please provide your name and a valid email address.', 400);
   }
 
-  const sanitizedItems: Array<{ name: string; quantity: number; size: string }> =
-    [];
+  const sanitizedItems: Array<{ name: string; quantity: number }> = [];
   if (Array.isArray(body.items)) {
     for (const rawItem of body.items.slice(0, 25)) {
       if (!rawItem || typeof rawItem !== 'object') continue;
@@ -89,12 +79,10 @@ export const onRequestPost: PagesFunction = async (context) => {
         typeof item.quantity === 'number' && Number.isFinite(item.quantity)
           ? Math.min(99, Math.max(1, Math.trunc(item.quantity)))
           : 0;
-      const size = sanitizeBouquetSize(item.size);
       if (itemName && qty > 0) {
         sanitizedItems.push({
           name: itemName,
           quantity: qty,
-          size,
         });
       }
     }
@@ -112,9 +100,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     sections.push(rawMessage);
   }
   if (sanitizedItems.length > 0) {
-    const lines = sanitizedItems.map(
-      (i) => `- ${i.quantity}x ${i.name} · ${i.size}`
-    );
+    const lines = sanitizedItems.map((i) => `- ${i.quantity}x ${i.name}`);
     sections.push(`Requested Arrangements:\n${lines.join('\n')}`);
   }
 

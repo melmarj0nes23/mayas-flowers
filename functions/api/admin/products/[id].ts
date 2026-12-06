@@ -1,3 +1,4 @@
+import { normalizeOccasionList } from '../../../../src/utils/momentCategories';
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminAuth } from '../../../lib/auth';
 import {
@@ -126,9 +127,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
       : existing.image_alt;
 
   const occasionsJson = Array.isArray(body.occasions)
-    ? JSON.stringify(
-        body.occasions.filter((o): o is string => typeof o === 'string')
-      )
+    ? JSON.stringify(normalizeOccasionList(body.occasions))
     : existing.occasions_json;
 
   const branchesJson = Array.isArray(body.availableBranches)

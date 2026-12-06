@@ -61,7 +61,7 @@ export function ShopCollectionView({
 
           <div
             role="tablist"
-            aria-label="Filter collection by occasion"
+            aria-label="Filter collection by moment"
             className="flex flex-nowrap items-center gap-2 sm:gap-3 overflow-x-auto max-w-full pb-1 -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             <button
@@ -186,13 +186,13 @@ export function OccasionsPageView({
       <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="max-w-2xl mb-8 sm:mb-10 lg:mb-12">
           <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
-            Seasonal Curations
+            Shop by the Moment
           </p>
           <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36] mb-4">
-            Flowers for Every Occasion
+            Flowers for Every Moment
           </h1>
           <p className="text-[16px] lg:text-[17px] leading-[1.75] text-[#493D36]/80">
-            Whether celebrating a milestone in Calaca or sending quiet encouragement across Lemery, each arrangement is composed with intention.
+            From joyful celebrations and timeless weddings to serene sympathy tributes and sacred altar arrangements, each composition is crafted with intention in Batangas.
           </p>
         </div>
 
@@ -316,11 +316,10 @@ interface ContactViewProps {
 
 const CONTACT_OCCASIONS = [
   'Bouquet Reservation',
-  'Birthday',
-  'Anniversary',
+  'Celebrations (Birthday / Anniversary)',
   'Wedding',
-  'Just Because',
   'Sympathy',
+  'Altars',
   'Custom / Event',
 ];
 

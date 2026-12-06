@@ -1,3 +1,4 @@
+import { normalizeOccasionList } from '../../../../src/utils/momentCategories';
 import { writeAuditLog } from '../../../lib/audit';
 import { requireAdminAuth } from '../../../lib/auth';
 import {
@@ -107,8 +108,8 @@ export const onRequestPost: PagesFunction = async (context) => {
   const imageAlt = cleanString(body.imageAlt, 200) || name;
 
   const occasions = Array.isArray(body.occasions)
-    ? body.occasions.filter((o): o is string => typeof o === 'string')
-    : ['birthday'];
+    ? normalizeOccasionList(body.occasions)
+    : ['celebrations'];
 
   const branches = Array.isArray(body.availableBranches)
     ? body.availableBranches.filter(isValidBranchId)

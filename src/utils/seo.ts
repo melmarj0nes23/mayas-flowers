@@ -6,14 +6,7 @@ import type {
   Product,
   StorefrontRoute,
 } from '../types/storefront';
-
-const OCCASION_LABELS: Record<OccasionSlug, string> = {
-  birthday: 'Birthday',
-  anniversary: 'Anniversary',
-  wedding: 'Wedding',
-  'just-because': 'Just Because',
-  sympathy: 'Sympathy',
-};
+import { OCCASION_LABELS } from './momentCategories';
 
 function toAbsoluteBrowserUrl(rawUrl: string): string {
   const origin = window.location.origin;
@@ -153,9 +146,9 @@ export function syncClientSeo(params: {
       ogImageAlt = cover.imageAlt || cover.name;
     }
   } else if (route === 'occasions') {
-    title = "Flowers by Occasion — Maya's Flower Shop · Calaca & Lemery, Batangas";
+    title = "Shop by the Moment — Maya's Flower Shop · Calaca & Lemery, Batangas";
     description =
-      "Seasonal bouquets curated for birthdays, anniversaries, weddings, everyday gifting, and sympathy in Calaca and Lemery, Batangas.";
+      "Seasonal bouquets and floral compositions curated for celebrations, weddings, sympathy tributes, and altars in Calaca and Lemery, Batangas.";
     canonicalUrl = `${origin}/occasions`;
   } else if (route === 'about') {
     title = "About Us — Maya's Flower Shop · Calaca & Lemery, Batangas";

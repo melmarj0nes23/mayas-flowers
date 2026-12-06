@@ -90,11 +90,10 @@ export const onRequestGet: PagesFunction = async (context) => {
   const staticPages = [
     { path: '/', changefreq: 'daily', priority: '1.0', image: heroImg, caption: "Maya's Flower Shop — Florist in Calaca & Lemery, Batangas" },
     { path: '/shop', changefreq: 'daily', priority: '0.9' },
-    { path: '/shop/birthday', changefreq: 'weekly', priority: '0.8' },
-    { path: '/shop/anniversary', changefreq: 'weekly', priority: '0.8' },
+    { path: '/shop/celebrations', changefreq: 'weekly', priority: '0.8' },
     { path: '/shop/wedding', changefreq: 'weekly', priority: '0.8' },
-    { path: '/shop/just-because', changefreq: 'weekly', priority: '0.8' },
     { path: '/shop/sympathy', changefreq: 'weekly', priority: '0.8' },
+    { path: '/shop/altars', changefreq: 'weekly', priority: '0.8' },
     { path: '/occasions', changefreq: 'weekly', priority: '0.8' },
     { path: '/about', changefreq: 'monthly', priority: '0.7' },
     { path: '/contact', changefreq: 'monthly', priority: '0.8' },

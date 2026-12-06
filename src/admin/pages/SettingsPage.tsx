@@ -29,29 +29,24 @@ import { formatKb, optimizeImageForR2 } from '../utils/imageOptimizer';
 
 const OCCASION_EDITOR_ITEMS: Array<{ id: OccasionSlug; title: string; subtitle: string }> = [
   {
-    id: 'birthday',
-    title: 'Birthday',
-    subtitle: 'Landing page & Occasions cover tile for birthday arrangements.',
-  },
-  {
-    id: 'anniversary',
-    title: 'Anniversary',
-    subtitle: 'Landing page & Occasions cover tile for romantic & anniversary bouquets.',
+    id: 'celebrations',
+    title: 'Celebrations',
+    subtitle: 'Cover tile for birthdays, anniversaries, and everyday bouquets.',
   },
   {
     id: 'wedding',
     title: 'Wedding',
-    subtitle: 'Landing page & Occasions cover tile for bridal & ceremony florals.',
-  },
-  {
-    id: 'just-because',
-    title: 'Just Because',
-    subtitle: 'Landing page & Occasions cover tile for everyday & spontaneous florals.',
+    subtitle: 'Cover tile for bridal bouquets, entourage florals, and ceremonies.',
   },
   {
     id: 'sympathy',
     title: 'Sympathy',
-    subtitle: 'Occasions page cover tile for serene tribute & sympathy arrangements.',
+    subtitle: 'Cover tile for serene tribute & sympathy arrangements.',
+  },
+  {
+    id: 'altars',
+    title: 'Altars',
+    subtitle: 'Cover tile for altar arrangements and sanctuary florals.',
   },
 ];
 
@@ -380,25 +375,21 @@ export function SettingsPage() {
     try {
       const updated = await adminApi.updateSettings({
         occasionCovers: {
-          birthday: {
-            imageSrc: occasionCoversForm.birthday.imageSrc.trim(),
-            imageAlt: occasionCoversForm.birthday.imageAlt.trim(),
-          },
-          anniversary: {
-            imageSrc: occasionCoversForm.anniversary.imageSrc.trim(),
-            imageAlt: occasionCoversForm.anniversary.imageAlt.trim(),
+          celebrations: {
+            imageSrc: occasionCoversForm.celebrations.imageSrc.trim(),
+            imageAlt: occasionCoversForm.celebrations.imageAlt.trim(),
           },
           wedding: {
             imageSrc: occasionCoversForm.wedding.imageSrc.trim(),
             imageAlt: occasionCoversForm.wedding.imageAlt.trim(),
           },
-          'just-because': {
-            imageSrc: occasionCoversForm['just-because'].imageSrc.trim(),
-            imageAlt: occasionCoversForm['just-because'].imageAlt.trim(),
-          },
           sympathy: {
             imageSrc: occasionCoversForm.sympathy.imageSrc.trim(),
             imageAlt: occasionCoversForm.sympathy.imageAlt.trim(),
+          },
+          altars: {
+            imageSrc: occasionCoversForm.altars.imageSrc.trim(),
+            imageAlt: occasionCoversForm.altars.imageAlt.trim(),
           },
         },
       });
@@ -407,12 +398,12 @@ export function SettingsPage() {
         ...DEFAULT_LANDING_CONTENT.occasionCovers,
         ...(updated.landingContent?.occasionCovers ?? {}),
       });
-      setSavedMessage('Shop by Occasion cover photos saved to D1.');
+      setSavedMessage('Shop by the Moment cover photos saved to D1.');
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to save Shop by Occasion cover photos.'
+          : 'Unable to save Shop by the Moment cover photos.'
       );
     } finally {
       setSavingOccasions(false);
@@ -751,15 +742,15 @@ export function SettingsPage() {
         </form>
       </AdminAccordion>
 
-      {/* Landing Page: Shop by Occasion Cover Photos */}
+      {/* Landing Page: Shop by the Moment Cover Photos */}
       <AdminAccordion
         compact
         eyebrow="Landing Page Collections"
-        title="Shop by Occasion Cover Photos"
-        subtitle="Birthday, Anniversary, Wedding & Just Because appear on the landing page; Sympathy appears on the Occasions page."
+        title="Shop by the Moment Cover Photos"
+        subtitle="Celebrations, Wedding, Sympathy & Altars appear as the 4 featured gallery covers on the landing page and Moments page."
         rightMeta={
           <span className="text-[11px] text-[#6A5E56] hidden sm:inline">
-            5 covers · 4 on landing
+            4 gallery covers
           </span>
         }
       >
@@ -814,8 +805,8 @@ export function SettingsPage() {
             <Save className="w-4 h-4" />
             <span>
               {savingOccasions
-                ? 'Saving Occasion Covers...'
-                : 'Save Occasion Cover Photos'}
+                ? 'Saving Cover Photos...'
+                : 'Save Moment Cover Photos'}
             </span>
           </button>
         </form>

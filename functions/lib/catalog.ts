@@ -3,9 +3,9 @@ import type {
   BranchInfo,
   LandingContentSettings,
   OccasionCategory,
-  OccasionSlug,
   Product,
 } from '../../src/types/storefront';
+import { normalizeOccasionList } from '../../src/utils/momentCategories';
 import { ensureD1Schema } from './bootstrapSchema';
 import type { D1Database } from './cloudflare';
 import {
@@ -14,18 +14,6 @@ import {
   LANDING_SETTING_KEYS,
 } from './landingContent';
 import { mapProductRow, type DbProductRow } from './mappers';
-
-const VALID_OCCASIONS = new Set<string>([
-  'birthday',
-  'anniversary',
-  'wedding',
-  'just-because',
-  'sympathy',
-]);
-
-function isOccasionSlug(value: string): value is OccasionSlug {
-  return VALID_OCCASIONS.has(value);
-}
 
 interface DbPublicBranchRow {
   id: string;
@@ -100,7 +88,7 @@ export async function loadPublicCatalog(
       pricePhp: 0,
       imageSrc: mapped.imageUrl,
       imageAlt: mapped.imageAlt,
-      occasions: mapped.occasions.filter(isOccasionSlug),
+      occasions: normalizeOccasionList(mapped.occasions),
       stemsNote: mapped.stemsNote,
       wrappingNote: mapped.wrappingNote,
       dimensionsNote: mapped.dimensionsNote,

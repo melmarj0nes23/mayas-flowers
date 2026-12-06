@@ -310,11 +310,10 @@ export const onRequestPatch: PagesFunction = async (context) => {
 
   if (body.occasionCovers && typeof body.occasionCovers === 'object') {
     const slugs: OccasionSlug[] = [
-      'birthday',
-      'anniversary',
+      'celebrations',
       'wedding',
-      'just-because',
       'sympathy',
+      'altars',
     ];
     const statements: ReturnType<typeof db.prepare>[] = [];
     const updatedLabels: string[] = [];
@@ -325,7 +324,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
       const imageSrc = sanitizePublicImageUrl(entry.imageSrc);
       if (!imageSrc) {
         return jsonError(
-          `Please provide a valid HTTPS or local asset image URL for the "${slug}" occasion cover.`,
+          `Please provide a valid HTTPS or local asset image URL for the "${slug}" cover.`,
           400
         );
       }
@@ -358,7 +357,7 @@ export const onRequestPatch: PagesFunction = async (context) => {
         action: 'landing_occasion_covers_updated',
         entityType: 'app_settings',
         entityId: 'occasion_covers',
-        summary: `Updated Shop by Occasion cover photos (${updatedLabels.join(', ')}).`,
+        summary: `Updated Shop by the Moment cover photos (${updatedLabels.join(', ')}).`,
       });
     }
   }

@@ -13,11 +13,10 @@ export interface BranchInfo {
 }
 
 export type OccasionSlug =
-  | 'birthday'
-  | 'anniversary'
+  | 'celebrations'
   | 'wedding'
-  | 'just-because'
-  | 'sympathy';
+  | 'sympathy'
+  | 'altars';
 
 export interface OccasionCategory {
   id: OccasionSlug;
@@ -45,13 +44,10 @@ export interface Product {
   isBestSeller: boolean;
 }
 
-export type BouquetSize = 'Petite' | 'Signature' | 'Grand';
-
 export interface BagItem {
   product: Product;
   quantity: number;
   branchId: BranchId;
-  size: BouquetSize;
 }
 
 export type StorefrontRoute =

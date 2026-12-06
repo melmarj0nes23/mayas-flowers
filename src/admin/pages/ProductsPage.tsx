@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { AdminProduct } from '../../types/admin';
 import type { BranchId, OccasionSlug } from '../../types/storefront';
+import { normalizeOccasionList } from '../../utils/momentCategories';
 import {
   adminApi,
   formatPhp,
@@ -44,11 +45,10 @@ const DEFAULT_PRODUCT_IMAGE =
 const MAX_BEST_SELLERS = 16;
 
 const OCCASION_OPTIONS: Array<{ id: OccasionSlug; label: string }> = [
-  { id: 'birthday', label: 'Birthday' },
-  { id: 'anniversary', label: 'Anniversary' },
+  { id: 'celebrations', label: 'Celebrations' },
   { id: 'wedding', label: 'Wedding' },
-  { id: 'just-because', label: 'Just Because' },
   { id: 'sympathy', label: 'Sympathy' },
+  { id: 'altars', label: 'Altars' },
 ];
 
 const OCCASION_LABEL_MAP: Record<string, string> = Object.fromEntries(
@@ -86,7 +86,7 @@ export function ProductsPage() {
   const [fullDescription, setFullDescription] = useState('');
   const [pricePesos, setPricePesos] = useState('');
   const [imageUrl, setImageUrl] = useState(DEFAULT_PRODUCT_IMAGE);
-  const [occasions, setOccasions] = useState<string[]>(['birthday']);
+  const [occasions, setOccasions] = useState<string[]>(['celebrations']);
   const [availableBranches, setAvailableBranches] = useState<BranchId[]>([
     'calaca',
     'lemery',
@@ -149,7 +149,7 @@ export function ProductsPage() {
     setFullDescription('');
     setPricePesos('');
     setImageUrl(DEFAULT_PRODUCT_IMAGE);
-    setOccasions(['birthday']);
+    setOccasions(['celebrations']);
     setAvailableBranches(['calaca', 'lemery']);
     setStemsNote('');
     setWrappingNote('');
@@ -174,7 +174,7 @@ export function ProductsPage() {
         : ''
     );
     setImageUrl(product.imageUrl);
-    setOccasions(product.occasions);
+    setOccasions(normalizeOccasionList(product.occasions));
     setAvailableBranches(product.availableBranches);
     setStemsNote(product.stemsNote);
     setWrappingNote(product.wrappingNote);
@@ -359,10 +359,11 @@ export function ProductsPage() {
         if (!haystack.includes(q)) return false;
       }
 
+      const normalizedOccasions = normalizeOccasionList(product.occasions);
       if (occasionFilter === 'uncategorized') {
-        if (product.occasions.length > 0) return false;
+        if (normalizedOccasions.length > 0) return false;
       } else if (occasionFilter !== 'all') {
-        if (!product.occasions.includes(occasionFilter)) return false;
+        if (!normalizedOccasions.includes(occasionFilter)) return false;
       }
 
       if (branchFilter !== 'all') {
@@ -378,8 +379,9 @@ export function ProductsPage() {
   }, [products, searchQuery, occasionFilter, branchFilter, statusFilter]);
 
   const formatOccasionLabels = (slugs: string[]) => {
-    if (slugs.length === 0) return 'Uncategorized';
-    return slugs.map((s) => OCCASION_LABEL_MAP[s] ?? s).join(', ');
+    const normalized = normalizeOccasionList(slugs);
+    if (normalized.length === 0) return 'Uncategorized';
+    return normalized.map((s) => OCCASION_LABEL_MAP[s] ?? s).join(', ');
   };
 
   return (
@@ -466,10 +468,10 @@ export function ProductsPage() {
               onChange={(e) =>
                 setOccasionFilter(e.target.value as ProductOccasionFilter)
               }
-              aria-label="Filter by occasion"
+              aria-label="Filter by moment"
               className="w-full px-2.5 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
             >
-              <option value="all">All Occasions</option>
+              <option value="all">All Moments</option>
               {OCCASION_OPTIONS.map((occ) => (
                 <option key={occ.id} value={occ.id}>
                   {occ.label}
@@ -617,7 +619,7 @@ export function ProductsPage() {
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6A5E56]">
                     <span>
-                      Occasions: {formatOccasionLabels(product.occasions)}
+                      Moments: {formatOccasionLabels(product.occasions)}
                     </span>
                     <span className="capitalize">
                       Branches: {product.availableBranches.join(', ')}
@@ -686,7 +688,7 @@ export function ProductsPage() {
                 <thead>
                   <tr className="border-b border-[#E9DED3] bg-[#F7F4EF]/60 text-[10px] uppercase tracking-[0.14em] text-[#6A5E56]">
                     <th className="py-2.5 px-4 font-medium">Arrangement</th>
-                    <th className="py-2.5 px-3 font-medium">Occasions</th>
+                    <th className="py-2.5 px-3 font-medium">Moments</th>
                     <th className="py-2.5 px-3 font-medium">Branches</th>
                     <th className="py-2.5 px-3 font-medium">Status</th>
                     <th className="py-2.5 px-3 font-medium text-right">Ref. Price</th>
@@ -1011,7 +1013,7 @@ export function ProductsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <span className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-2">
-                    Occasions
+                    Shop by the Moment
                   </span>
                   <div className="flex flex-wrap gap-3">
                     {OCCASION_OPTIONS.map((occ) => (
