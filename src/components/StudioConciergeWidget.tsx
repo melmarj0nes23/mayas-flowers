@@ -36,7 +36,7 @@ export function StudioConciergeWidget({
   hidden = false,
 }: StudioConciergeWidgetProps) {
   const [open, setOpen] = useState(false);
-  const [expandedId, setExpandedId] = useState<FaqSectionId | null>('location');
+  const [expandedId, setExpandedId] = useState<FaqSectionId | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(max-width: 639px)').matches
@@ -402,7 +402,10 @@ export function StudioConciergeWidget({
           aria-expanded={false}
           aria-controls="studio-concierge-panel"
           aria-label="Open studio concierge and FAQs"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setExpandedId(null);
+            setOpen(true);
+          }}
           className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center justify-center h-12 w-12 sm:w-auto sm:px-4 sm:gap-2.5 bg-[#493D36] text-[#F7F4EF] border border-[#E9DED3]/25 shadow-[0_12px_30px_-8px_rgba(73,61,54,0.42)] hover:bg-[#3A302A] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#493D36]"
         >
           <MessageCircle className="w-5 h-5 stroke-[1.5] shrink-0" aria-hidden="true" />
