@@ -24,6 +24,7 @@ interface StudioConciergeWidgetProps {
   branches: BranchInfo[];
   selectedBranch: BranchInfo | undefined;
   onSelectBranch: (branchId: BranchId) => void;
+  isHomePage?: boolean;
   hidden?: boolean;
 }
 
@@ -33,6 +34,7 @@ export function StudioConciergeWidget({
   branches,
   selectedBranch,
   onSelectBranch,
+  isHomePage = false,
   hidden = false,
 }: StudioConciergeWidgetProps) {
   const [open, setOpen] = useState(false);
@@ -42,6 +44,7 @@ export function StudioConciergeWidget({
       ? window.matchMedia('(max-width: 639px)').matches
       : false
   );
+  const [scrolledPastHero, setScrolledPastHero] = useState(() => !isHomePage);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -52,6 +55,27 @@ export function StudioConciergeWidget({
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!isHomePage) {
+      setScrolledPastHero(true);
+      return;
+    }
+
+    const updateVisibility = () => {
+      const threshold = Math.min(340, Math.round(window.innerHeight * 0.45));
+      setScrolledPastHero(window.scrollY > threshold);
+    };
+
+    updateVisibility();
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    window.addEventListener('resize', updateVisibility, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateVisibility);
+      window.removeEventListener('resize', updateVisibility);
+    };
+  }, [isHomePage]);
 
   useBodyScrollLock(open && !hidden && isMobileViewport);
 
@@ -87,6 +111,7 @@ export function StudioConciergeWidget({
     quickGreeting
   );
   const otherBranches = branches.filter((b) => b.id !== selectedBranch.id);
+  const hideOnMobileHero = isMobileViewport && isHomePage && !scrolledPastHero;
 
   const toggleSection = (id: FaqSectionId) => {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -402,13 +427,19 @@ export function StudioConciergeWidget({
           aria-expanded={false}
           aria-controls="studio-concierge-panel"
           aria-label="Open studio concierge and FAQs"
+          aria-hidden={hideOnMobileHero || undefined}
+          tabIndex={hideOnMobileHero ? -1 : undefined}
           onClick={() => {
             setExpandedId(null);
             setOpen(true);
           }}
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center justify-center h-12 w-12 sm:w-auto sm:px-4 sm:gap-2.5 bg-[#493D36] text-[#F7F4EF] border border-[#E9DED3]/25 shadow-[0_12px_30px_-8px_rgba(73,61,54,0.42)] hover:bg-[#3A302A] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#493D36]"
+          className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center justify-center h-11 w-11 rounded-full bg-[#F7F4EF]/92 backdrop-blur-md text-[#493D36] border border-[#493D36]/20 shadow-[0_8px_22px_-6px_rgba(73,61,54,0.22)] hover:bg-[#FFFFFF] sm:h-12 sm:w-auto sm:rounded-none sm:px-4 sm:gap-2.5 sm:bg-[#493D36] sm:backdrop-blur-none sm:text-[#F7F4EF] sm:border-[#E9DED3]/25 sm:shadow-[0_12px_30px_-8px_rgba(73,61,54,0.42)] sm:hover:bg-[#3A302A] transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#493D36] ${
+            hideOnMobileHero
+              ? 'opacity-0 translate-y-2 pointer-events-none sm:opacity-100 sm:translate-y-0 sm:pointer-events-auto'
+              : 'opacity-100 translate-y-0'
+          }`}
         >
-          <MessageCircle className="w-5 h-5 stroke-[1.5] shrink-0" aria-hidden="true" />
+          <MessageCircle className="w-[19px] h-[19px] sm:w-5 sm:h-5 stroke-[1.5] shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline text-[11px] uppercase tracking-[0.16em] font-medium">
             Studio Help
           </span>

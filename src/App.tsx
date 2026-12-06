@@ -804,6 +804,7 @@ export default function App() {
         branches={branches}
         selectedBranch={selectedBranch}
         onSelectBranch={(id) => handleSelectBranch(id, true)}
+        isHomePage={activeRoute === 'home'}
         hidden={Boolean(activeProduct || bagOpen || accountOpen || policyDoc)}
       />
     </div>
