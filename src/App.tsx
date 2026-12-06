@@ -556,6 +556,7 @@ export default function App() {
       window.history.pushState({ route: 'shop', occasion }, '', targetPath);
     }
     setSelectedOccasionFilter(occasion);
+    resetScrollToTop();
   };
 
   const openBagDrawer = (initialView: 'bag' | 'inquiry' = 'bag') => {

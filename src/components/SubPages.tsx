@@ -43,44 +43,56 @@ export function ShopCollectionView({
   onSelectOccasion,
   onViewProduct,
 }: ShopCollectionViewProps) {
-  const filteredProducts =
-    selectedOccasion === 'all'
-      ? products
-      : products.filter((p) => p.occasions.includes(selectedOccasion));
+  const activeOccasion: OccasionSlug =
+    selectedOccasion !== 'all'
+      ? selectedOccasion
+      : occasions[0]?.id ?? 'celebrations';
+
+  const activeOccasionCategory =
+    occasions.find((occasion) => occasion.id === activeOccasion) ??
+    occasions[0] ??
+    null;
+
+  const filteredProducts = products.filter((p) =>
+    p.occasions.includes(activeOccasion)
+  );
+
+  const fallbackOccasion =
+    occasions.find(
+      (occasion) =>
+        occasion.id !== activeOccasion &&
+        products.some((p) => p.occasions.includes(occasion.id))
+    ) ?? null;
 
   return (
-    <section className="bg-[#F7F4EF] pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
-      <div className="max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16">
-        <div className="px-5 sm:px-0 border-b border-[#E9DED3] pb-6 sm:pb-8 mb-6 sm:mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div>
-            <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-3">
-              Curated Collection · {selectedBranch.name}
+    <section className="bg-[#F7F4EF] pt-7 pb-16 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24">
+      {/* Editorial Header */}
+      <div className="max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pb-5 sm:pb-7">
+        <p className="text-[12px] tracking-[0.2em] uppercase text-[#777C68] mb-2.5">
+          Curated Collection · {selectedBranch.name}
+        </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+          <h1 className="font-serif text-[36px] sm:text-[50px] font-normal leading-[1.08] text-[#493D36]">
+            {activeOccasionCategory ? activeOccasionCategory.title : 'Shop Flowers'}
+          </h1>
+          {activeOccasionCategory?.subtitle && (
+            <p className="text-[14px] sm:text-[15px] leading-[1.6] text-[#493D36]/75 max-w-md">
+              {activeOccasionCategory.subtitle}
             </p>
-            <h1 className="font-serif text-[36px] sm:text-[52px] font-normal leading-[1.1] text-[#493D36]">
-              Shop Flowers
-            </h1>
-          </div>
+          )}
+        </div>
+      </div>
 
+      {/* Persistent Sticky Moments Bar */}
+      <div className="sticky top-[69px] lg:top-[118px] z-20 bg-[#F7F4EF]/95 backdrop-blur-sm border-y border-[#E9DED3]">
+        <div className="max-w-[1520px] mx-auto px-3 sm:px-8 lg:px-12 xl:px-16 py-2.5 sm:py-3 flex items-center justify-between gap-4">
           <div
             role="tablist"
-            aria-label="Filter collection by moment"
-            className="flex flex-nowrap items-center gap-2 sm:gap-3 overflow-x-auto max-w-full pb-1 -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            aria-label="Switch flower moment category"
+            className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedOccasion === 'all'}
-              onClick={() => onSelectOccasion('all')}
-              className={`px-4 py-2 text-[13px] tracking-[0.11em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
-                selectedOccasion === 'all'
-                  ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
-                  : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36]'
-              }`}
-            >
-              All Blooms
-            </button>
             {occasions.map((occasion) => {
-              const active = selectedOccasion === occasion.id;
+              const active = activeOccasion === occasion.id;
               return (
                 <button
                   key={occasion.id}
@@ -88,10 +100,10 @@ export function ShopCollectionView({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onSelectOccasion(occasion.id)}
-                  className={`px-4 py-2 text-[13px] tracking-[0.11em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 sm:px-4 py-2 text-[11.5px] sm:text-[13px] tracking-[0.1em] sm:tracking-[0.12em] uppercase border transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
-                      : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36]'
+                      : 'bg-transparent text-[#493D36]/80 border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
                   }`}
                 >
                   {occasion.title}
@@ -99,8 +111,18 @@ export function ShopCollectionView({
               );
             })}
           </div>
-        </div>
 
+          {!loading && (
+            <p className="hidden md:block text-[12px] tracking-[0.12em] uppercase text-[#777C68] whitespace-nowrap shrink-0 tabular-nums">
+              {filteredProducts.length}{' '}
+              {filteredProducts.length === 1 ? 'arrangement' : 'arrangements'}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Filtered Collection Grid */}
+      <div className="max-w-[1520px] mx-auto px-0 sm:px-8 lg:px-12 xl:px-16 pt-5 sm:pt-8">
         {loading ? (
           <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => (
@@ -120,20 +142,23 @@ export function ShopCollectionView({
               Arrangements Coming Soon
             </p>
             <p className="text-[15px] leading-[1.7] text-[#493D36]/75 max-w-md mx-auto mb-6">
-              Our florists are curating seasonal stems for this category. Browse all blooms or message our studio for a bespoke arrangement.
+              Our florists are curating seasonal stems for this category. Explore another moment or message our studio for a bespoke arrangement.
             </p>
-            {selectedOccasion !== 'all' && (
+            {fallbackOccasion && (
               <button
                 type="button"
-                onClick={() => onSelectOccasion('all')}
+                onClick={() => onSelectOccasion(fallbackOccasion.id)}
                 className="inline-flex items-center justify-center px-6 py-2.5 bg-[#493D36] text-[#F7F4EF] text-[12px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
               >
-                View All Blooms
+                Explore {fallbackOccasion.title}
               </button>
             )}
           </div>
         ) : (
-          <div className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5">
+          <div
+            key={activeOccasion}
+            className="px-[3px] sm:px-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[3px] gap-y-4 sm:gap-x-1 sm:gap-y-5"
+          >
             {filteredProducts.map((product, index) => (
               <article key={product.id} className="group flex flex-col">
                 <button
