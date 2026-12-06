@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppAuth } from '../auth/ClerkAuthContext';
-import type { BagItem, BranchInfo } from '../types/storefront';
+import type { BagItem, BranchId, BranchInfo } from '../types/storefront';
 import { TARGET_BUDGET_OPTIONS } from '../utils/inquiryOptions';
 import { EditorialImage } from './EditorialImage';
 import {
@@ -35,7 +35,9 @@ interface BagDrawerProps {
   open: boolean;
   initialView?: 'bag' | 'inquiry';
   items: BagItem[];
+  branches: BranchInfo[];
   selectedBranch: BranchInfo;
+  onSelectBranch: (branchId: BranchId) => void;
   defaultPhone?: string;
   onClose: () => void;
   onUpdateQuantity: (productId: string, delta: number) => void;
@@ -57,7 +59,9 @@ export function BagDrawer({
   open,
   initialView = 'bag',
   items,
+  branches,
   selectedBranch,
+  onSelectBranch,
   defaultPhone = '',
   onClose,
   onUpdateQuantity,
@@ -127,11 +131,17 @@ export function BagDrawer({
     setSubmitError(null);
 
     const trimmedName = customerName.trim();
+    const trimmedPhone = phone.trim();
     const trimmedEmail = email.trim().toLowerCase();
     const trimmedMessage = message.trim();
+    const phoneDigits = trimmedPhone.replace(/\D/g, '');
 
-    if (!trimmedName || !trimmedEmail.includes('@')) {
-      setSubmitError('Please enter your name and a valid email address.');
+    if (!trimmedName || phoneDigits.length < 7) {
+      setSubmitError('Please enter your name and a valid mobile number.');
+      return;
+    }
+    if (trimmedEmail && !trimmedEmail.includes('@')) {
+      setSubmitError('Please enter a valid email address or leave it blank.');
       return;
     }
     if (!trimmedMessage && items.length === 0) {
@@ -235,6 +245,12 @@ export function BagDrawer({
     selectedBranch.facebookUrl,
     formattedInquiryMessage
   );
+  const submittedMessengerAction = buildMessengerAction(
+    selectedBranch.facebookUrl,
+    `Hello Maya's Flower Shop (${selectedBranch.name})! I just submitted a quote inquiry${
+      submittedRef ? ` (Ref #${submittedRef})` : ''
+    }${customerName.trim() ? ` under ${customerName.trim()}` : ''}. Could you help confirm availability and pricing?`
+  );
 
   const handleCopyBeforeText = () => {
     void copyTextToClipboard(formattedInquiryMessage);
@@ -253,37 +269,74 @@ export function BagDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
-        <div className="px-5 sm:px-6 py-5 border-b border-[#E9DED3] flex items-center justify-between">
-          <div className="min-w-0">
-            {view === 'inquiry' ? (
-              <button
-                type="button"
-                onClick={() => setView('bag')}
-                className="inline-flex items-center gap-1.5 text-[12px] uppercase tracking-[0.14em] text-[#777C68] hover:text-[#493D36] mb-1 transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Back to Bag</span>
-              </button>
-            ) : null}
-            <h2 className="font-serif text-[28px] font-normal text-[#493D36] leading-none">
-              {view === 'bag'
-                ? 'Your Bag'
-                : view === 'inquiry'
-                  ? 'Request a Quote'
-                  : 'Quote Request Sent'}
-            </h2>
-            <p className="text-[13px] text-[#777C68] mt-1.5">
-              Branch: {selectedBranch.name}
-            </p>
+        <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-[#E9DED3] space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              {view === 'inquiry' ? (
+                <button
+                  type="button"
+                  onClick={() => setView('bag')}
+                  className="inline-flex items-center gap-1.5 text-[12px] uppercase tracking-[0.14em] text-[#777C68] hover:text-[#493D36] mb-1 transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Back to Quote Bag</span>
+                </button>
+              ) : null}
+              <h2 className="font-serif text-[28px] font-normal text-[#493D36] leading-none">
+                {view === 'bag'
+                  ? 'Quote Bag'
+                  : view === 'inquiry'
+                    ? 'Request a Quote'
+                    : 'Quote Request Sent'}
+              </h2>
+              {view === 'submitted' && (
+                <p className="text-[13px] text-[#777C68] mt-1.5">
+                  Branch: {selectedBranch.name}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close shopping bag"
+              className="inline-flex items-center justify-center w-10 h-10 -mr-2 -mt-1 text-[#493D36] hover:text-[#777C68] transition-colors shrink-0"
+            >
+              <X className="w-5 h-5 stroke-[1.4]" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close shopping bag"
-            className="inline-flex items-center justify-center w-10 h-10 -mr-2 text-[#493D36] hover:text-[#777C68] transition-colors shrink-0"
-          >
-            <X className="w-5 h-5 stroke-[1.4]" aria-hidden="true" />
-          </button>
+
+          {view !== 'submitted' && branches.length > 1 && (
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.16em] text-[#777C68] mb-1.5">
+                Fulfilling Studio Branch
+              </p>
+              <div
+                role="tablist"
+                aria-label="Select fulfilling studio branch"
+                className="grid grid-cols-2 gap-1 bg-[#FFFFFF] border border-[#E9DED3] p-0.5"
+              >
+                {branches.map((branch) => {
+                  const isActive = branch.id === selectedBranch.id;
+                  return (
+                    <button
+                      key={branch.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => onSelectBranch(branch.id)}
+                      className={`py-1.5 px-2.5 text-[11px] uppercase tracking-[0.13em] transition-colors whitespace-nowrap shrink-0 ${
+                        isActive
+                          ? 'bg-[#493D36] text-[#F7F4EF] font-medium'
+                          : 'text-[#493D36]/75 hover:text-[#493D36]'
+                      }`}
+                    >
+                      {branch.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Drawer Body */}
@@ -393,13 +446,22 @@ export function BagDrawer({
                 {selectedBranch.name} florists for a personalized quote and
                 stem availability.
               </p>
-              <button
-                type="button"
-                onClick={handleOpenInquiryForm}
-                className="w-full py-3.5 px-6 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
-              >
-                Request Quote
-              </button>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleOpenInquiryForm}
+                  className="w-full py-3.5 px-6 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+                >
+                  Proceed to Quote
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full py-2.5 px-4 text-[11px] tracking-[0.15em] uppercase text-[#6A5E56] hover:text-[#493D36] transition-colors"
+                >
+                  Continue Browsing
+                </button>
+              </div>
             </div>
           </>
         )}
@@ -454,27 +516,14 @@ export function BagDrawer({
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
-                />
-              </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                    Mobile Number
+                    Mobile Number *
                   </label>
                   <input
                     type="tel"
+                    required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="09XX XXX XXXX"
@@ -492,6 +541,19 @@ export function BagDrawer({
                     className="block w-full min-w-0 max-w-full appearance-none px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
+                  Email Address (Optional)
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="For email copy of your quote request"
+                  className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E9DED3] text-[#493D36] focus:outline-none focus:border-[#493D36]"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -517,7 +579,7 @@ export function BagDrawer({
 
                 <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                    Occasion
+                    Moment
                   </label>
                   <select
                     value={occasion}
@@ -643,25 +705,39 @@ export function BagDrawer({
               </div>
               <p className="text-[15px] leading-[1.7] text-[#493D36]/80 max-w-sm mx-auto">
                 Your inquiry and selected arrangements have been logged with our{' '}
-                {selectedBranch.name} florists. We will follow up via email or
-                phone shortly.
+                {selectedBranch.name} florists. We will reach out via SMS or call
+                shortly to confirm stem availability and pricing.
               </p>
             </div>
 
-            <div className="space-y-3 pt-6 border-t border-[#E9DED3]">
+            <div className="space-y-2.5 pt-6 border-t border-[#E9DED3]">
+              <a
+                href={submittedMessengerAction.href}
+                target={submittedMessengerAction.isMobileNative ? undefined : '_blank'}
+                rel={submittedMessengerAction.isMobileNative ? undefined : 'noopener noreferrer'}
+                onClick={submittedMessengerAction.handleClick}
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 bg-[#493D36] text-[#F7F4EF] text-[12px] tracking-[0.15em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
+                <span>
+                  {submittedRef
+                    ? `Confirm Faster via Messenger (Ref #${submittedRef})`
+                    : 'Confirm Faster via Messenger'}
+                </span>
+              </a>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full py-3.5 px-6 bg-[#493D36] text-[#F7F4EF] text-[13px] tracking-[0.16em] uppercase font-medium hover:bg-[#3A302A] transition-colors"
+                className="w-full py-3 px-6 border border-[#493D36]/30 bg-[#FFFFFF] text-[#493D36] text-[12px] tracking-[0.15em] uppercase font-medium hover:border-[#493D36] transition-colors"
               >
                 Return to Storefront
               </button>
               <button
                 type="button"
                 onClick={() => setView('bag')}
-                className="w-full py-3 px-6 border border-[#E9DED3] bg-[#FFFFFF] text-[#493D36] text-[13px] tracking-[0.14em] uppercase hover:border-[#493D36] transition-colors"
+                className="w-full py-2 px-4 text-[11px] tracking-[0.14em] uppercase text-[#6A5E56] hover:text-[#493D36] transition-colors"
               >
-                View Bag Items
+                View Quote Bag
               </button>
             </div>
           </div>

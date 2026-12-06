@@ -25,7 +25,7 @@ export interface InquiryEmailPayload {
   inquiryId: string;
   branch: EmailBranchDetails;
   customerName: string;
-  customerEmail: string;
+  customerEmail: string | null;
   phone: string | null;
   occasion: string | null;
   preferredDate: string | null;
@@ -331,7 +331,12 @@ function renderInquiryDetailsHtml(details: InquiryEmailPayload, includeEmail: bo
   ];
   if (includeEmail) {
     rows.push({ label: 'Client Name', value: details.customerName });
-    rows.push({ label: 'Client Email', value: details.customerEmail });
+    if (details.phone) {
+      rows.push({ label: 'Mobile Number', value: details.phone });
+    }
+    if (details.customerEmail) {
+      rows.push({ label: 'Client Email', value: details.customerEmail });
+    }
   }
   if (details.occasion) {
     rows.push({ label: 'Occasion', value: details.occasion });
@@ -342,7 +347,7 @@ function renderInquiryDetailsHtml(details: InquiryEmailPayload, includeEmail: bo
   if (details.targetBudget) {
     rows.push({ label: 'Target Budget', value: details.targetBudget });
   }
-  if (details.phone) {
+  if (!includeEmail && details.phone) {
     rows.push({ label: 'Mobile Number', value: details.phone });
   }
   if (details.customerNotes) {
@@ -375,6 +380,9 @@ export async function sendInquiryConfirmationEmail(
   env: Env,
   details: InquiryEmailPayload
 ): Promise<ResendSendResult> {
+  if (!details.customerEmail) {
+    return { ok: false, skipped: true };
+  }
   const refId = details.inquiryId.slice(0, 8).toUpperCase();
 
   const bodyHtml = `
@@ -466,7 +474,11 @@ export async function sendStudioInquiryNotificationEmail(
 
   const bodyHtml = `
     <p style="margin:0 0 20px 0;">
-      A new storefront inquiry (Reference <strong>#${escapeHtml(refId)}</strong>) was just submitted for the <strong>${escapeHtml(details.branch.name)}</strong> studio. Reply directly to this email to respond straight to <strong>${escapeHtml(details.customerName)}</strong>.
+      A new storefront inquiry (Reference <strong>#${escapeHtml(refId)}</strong>) was just submitted for the <strong>${escapeHtml(details.branch.name)}</strong> studio.${
+        details.phone
+          ? ` Reach <strong>${escapeHtml(details.customerName)}</strong> via SMS or call at <strong>${escapeHtml(details.phone)}</strong>${details.customerEmail ? ', or reply directly to this email' : ''}.`
+          : ` Reply directly to this email to respond straight to <strong>${escapeHtml(details.customerName)}</strong>.`
+      }
     </p>
     ${renderInquiryItemsHtml(details.items)}
     ${renderInquiryDetailsHtml(details, true)}
@@ -498,10 +510,10 @@ export async function sendStudioInquiryNotificationEmail(
     `New Storefront Inquiry (Ref #${refId}) — ${details.branch.name}`,
     '',
     `Client: ${details.customerName}`,
-    `Email: ${details.customerEmail}`,
   ];
   if (details.phone) textLines.push(`Mobile: ${details.phone}`);
-  if (details.occasion) textLines.push(`Occasion: ${details.occasion}`);
+  if (details.customerEmail) textLines.push(`Email: ${details.customerEmail}`);
+  if (details.occasion) textLines.push(`Moment: ${details.occasion}`);
   if (details.preferredDate) textLines.push(`Preferred Date: ${details.preferredDate}`);
   if (details.targetBudget) textLines.push(`Target Budget: ${details.targetBudget}`);
   if (details.customerNotes) textLines.push(`Notes: ${details.customerNotes}`);
@@ -520,6 +532,6 @@ export async function sendStudioInquiryNotificationEmail(
     subject: `New Inquiry · ${details.branch.name} — ${details.customerName} (Ref #${refId})`,
     html,
     text: textLines.join('\n'),
-    replyTo: details.customerEmail,
+    replyTo: details.customerEmail || RESEND_REPLY_TO_ADDRESS,
   });
 }

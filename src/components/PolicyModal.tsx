@@ -16,18 +16,20 @@ const POLICY_CONTENT: Record<
     title: 'Privacy Policy',
     subtitle: "Maya's Flower Shop · Batangas, Philippines",
     paragraphs: [
-      'Maya’s Flower Shop respects your privacy and handles all personal inquiry details with quiet care. During this storefront preview phase, no personal account credentials or payment information are collected or stored online.',
-      'When you select a preferred branch (Calaca or Lemery, Batangas), that preference remains strictly within your current browsing session to help tailor studio availability details.',
-      'As online client accounts and order services roll out in subsequent phases, a complete data protection notice compliant with the Philippine Data Privacy Act of 2012 will be published here.',
+      'Maya’s Flower Shop values your privacy and handles all personal information in accordance with the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).',
+      'When you submit a quote inquiry, place an order, or create an optional client account, we collect only the details needed to prepare and fulfill your floral request—such as your name, mobile number, optional email address, preferred studio branch, recipient details, delivery address, and card message.',
+      'Your information is used strictly to communicate quotations, coordinate local Batangas delivery or studio pickup, and maintain your saved bag or inquiry history. We never sell or rent your personal data to third parties, and only share delivery contact details with our assigned courier when fulfilling your order.',
+      'To request access to, correction of, or deletion of your personal records, please contact our Calaca or Lemery studio via flowershopmaya@gmail.com or our official studio phone numbers.',
     ],
   },
   terms: {
     title: 'Terms & Conditions',
     subtitle: "Maya's Flower Shop · Seasonal Floral Studio",
     paragraphs: [
-      'Because fresh blooms follow seasonal harvests, specific stems and foliage hues in each hand-tied bouquet may vary subtly while preserving the signature silhouette, palette, and value shown.',
-      'All sample prices displayed on this storefront are listed in Philippine Pesos (₱). Bespoke arrangements and same-day Batangas preparation are confirmed directly with our Calaca or Lemery studio.',
-      'Complimentary care instructions accompany every arrangement so your flowers remain luminous for days after arrival.',
+      'All arrangements are handcrafted to order using fresh seasonal blooms. Because flower harvests vary week to week, specific stems or foliage accents may be thoughtfully substituted while preserving the overall silhouette, color palette, and value of your confirmed quote.',
+      'Pricing is provided upon quotation through our website inquiry form or official studio channels (Facebook Messenger, SMS, or phone). Confirmed orders may be settled via Cash, GCash, or Bank Transfer.',
+      'Same-day delivery and studio pickup are available for orders confirmed by 2:00 PM, subject to daily flower availability. Local courier delivery covers locations within a 30-kilometer radius of our Calaca and Lemery, Batangas studios.',
+      'Because floral stems are sourced and prepared fresh per order, please notify your fulfilling studio as early as possible for schedule changes or cancellations prior to arrangement preparation.',
     ],
   },
   care: {

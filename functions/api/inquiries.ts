@@ -64,9 +64,13 @@ export const onRequestPost: PagesFunction = async (context) => {
   const preferredDate = cleanNullableString(body.preferredDate, 40);
   const targetBudget = cleanNullableString(body.targetBudget, 80);
   const rawMessage = cleanString(body.message, 1200);
+  const phoneDigits = (phone ?? '').replace(/\D/g, '');
 
-  if (!customerName || !email || !isValidEmail(email)) {
-    return jsonError('Please provide your name and a valid email address.', 400);
+  if (!customerName || phoneDigits.length < 7) {
+    return jsonError('Please provide your name and a valid mobile number.', 400);
+  }
+  if (email && !isValidEmail(email)) {
+    return jsonError('Please enter a valid email address or leave it blank.', 400);
   }
 
   const sanitizedItems: Array<{ name: string; quantity: number }> = [];
@@ -127,14 +131,16 @@ export const onRequestPost: PagesFunction = async (context) => {
     )
     .run();
 
+  const contactSummary = [phone, email].filter(Boolean).join(' · ');
+
   await writeAuditLog(db, {
     branchId,
     action: 'storefront_inquiry_submitted',
     entityType: 'inquiry',
     entityId: inquiryId,
-    summary: `Storefront quote inquiry from ${customerName} (${email})${
-      targetBudget ? ` · Budget: ${targetBudget}` : ''
-    }.`,
+    summary: `Storefront quote inquiry from ${customerName}${
+      contactSummary ? ` (${contactSummary})` : ''
+    }${targetBudget ? ` · Budget: ${targetBudget}` : ''}.`,
   });
 
   // Resolve live branch details from D1 for accurate email headers/footer
@@ -170,7 +176,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     inquiryId,
     branch: branchDetails,
     customerName,
-    customerEmail: email,
+    customerEmail: email || null,
     phone,
     occasion,
     preferredDate,
@@ -185,7 +191,7 @@ export const onRequestPost: PagesFunction = async (context) => {
       sendStudioInquiryNotificationEmail(context.env, emailPayload),
     ]);
 
-    if (clientResult.ok) {
+    if (clientResult.ok && email) {
       await writeAuditLog(db, {
         branchId,
         action: 'inquiry_confirmation_email_sent',
@@ -193,7 +199,7 @@ export const onRequestPost: PagesFunction = async (context) => {
         entityId: inquiryId,
         summary: `Sent inquiry confirmation email to ${email}.`,
       });
-    } else if (!clientResult.skipped) {
+    } else if (!clientResult.skipped && email) {
       await writeAuditLog(db, {
         branchId,
         action: 'inquiry_confirmation_email_failed',

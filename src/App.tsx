@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppAuth } from './auth/ClerkAuthContext';
 import { AccountDrawer } from './components/AccountDrawer';
+import { AtelierGuideSection } from './components/AtelierGuideSection';
 import { BagDrawer } from './components/BagDrawer';
 import { BestSellersSection } from './components/BestSellersSection';
 import { BrandStorySection } from './components/BrandStorySection';
@@ -9,7 +10,6 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { OccasionsSection } from './components/OccasionsSection';
 import { PolicyModal } from './components/PolicyModal';
-import { ProductDetailModal } from './components/ProductDetailModal';
 import { ProductDetailPageView } from './components/ProductDetailPageView';
 import { StudioConciergeWidget } from './components/StudioConciergeWidget';
 import {
@@ -33,6 +33,7 @@ import {
   readInitialCatalogSnapshot,
 } from './services/catalogAdapter';
 import { syncClientSeo } from './utils/seo';
+import { OCCASION_LABELS } from './utils/momentCategories';
 import { AdminDashboard } from './admin/AdminDashboard';
 import type { AdminSection } from './types/admin';
 import type {
@@ -205,7 +206,10 @@ export default function App() {
     return match ? decodeURIComponent(match[1]).trim().toUpperCase() : null;
   });
 
-  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [productReturnOrigin, setProductReturnOrigin] = useState<{
+    route: 'home' | 'shop';
+    occasion: OccasionSlug | 'all';
+  } | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [bagInitialView, setBagInitialView] = useState<'bag' | 'inquiry'>('bag');
   const [accountOpen, setAccountOpen] = useState(false);
@@ -222,7 +226,6 @@ export default function App() {
   const hydratedUserIdRef = useRef<string | null>(null);
   const skipNextRemoteBagSyncRef = useRef(false);
   const branchTouchedByUserRef = useRef(false);
-  const returnPathBeforeModalRef = useRef<string | null>(null);
   const bagItemsRef = useRef<BagItem[]>(bagItems);
   bagItemsRef.current = bagItems;
 
@@ -408,7 +411,7 @@ export default function App() {
       route: activeRoute,
       occasionFilter: selectedOccasionFilter,
       adminSection,
-      activeProduct: activeProduct ?? dedicatedProduct,
+      activeProduct: dedicatedProduct,
       products,
       branches,
       landingContent,
@@ -418,7 +421,6 @@ export default function App() {
     activeRoute,
     selectedOccasionFilter,
     adminSection,
-    activeProduct,
     dedicatedProduct,
     products,
     branches,
@@ -435,10 +437,6 @@ export default function App() {
       setSelectedOccasionFilter(resolved.occasionFilter);
       setActiveProductSlug(resolved.productSlug);
       setAdminSection(resolved.adminSection);
-      if (resolved.route !== 'product') {
-        setActiveProduct(null);
-        returnPathBeforeModalRef.current = null;
-      }
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -471,8 +469,6 @@ export default function App() {
           targetPath
         );
       }
-      setActiveProduct(null);
-      returnPathBeforeModalRef.current = null;
       setActiveRoute(route);
       setSelectedOccasionFilter(occasion);
       setActiveProductSlug(productSlug);
@@ -532,8 +528,6 @@ export default function App() {
       ? `/track?receipt=${encodeURIComponent(cleaned)}`
       : '/track';
     window.history.pushState({ route: 'track', receipt: cleaned }, '', targetUrl);
-    setActiveProduct(null);
-    returnPathBeforeModalRef.current = null;
     setTrackReceipt(cleaned || null);
     setActiveRoute('track');
     resetScrollToTop();
@@ -556,27 +550,42 @@ export default function App() {
     setBagOpen(true);
   };
 
-  const openProductPreview = useCallback((product: Product) => {
-    const productPath = buildRoutePath('product', 'all', 'overview', product.slug);
-    if (window.location.pathname !== productPath) {
-      returnPathBeforeModalRef.current = window.location.pathname + window.location.search;
-      window.history.pushState({ previewProductSlug: product.slug }, '', productPath);
-    }
-    setActiveProduct(product);
-  }, []);
-
-  const closeProductPreview = useCallback(() => {
-    setActiveProduct(null);
-    if (returnPathBeforeModalRef.current) {
-      const prevPath = returnPathBeforeModalRef.current;
-      returnPathBeforeModalRef.current = null;
-      if (window.location.pathname + window.location.search !== prevPath) {
-        window.history.replaceState(null, '', prevPath);
+  const openProductPage = useCallback(
+    (product: Product) => {
+      if (activeRoute === 'home') {
+        setProductReturnOrigin({ route: 'home', occasion: 'all' });
+      } else if (activeRoute === 'shop') {
+        setProductReturnOrigin({
+          route: 'shop',
+          occasion: selectedOccasionFilter,
+        });
       }
-    }
-  }, []);
+      syncUrlAndNavigate('product', 'all', 'overview', product.slug);
+    },
+    [activeRoute, selectedOccasionFilter, syncUrlAndNavigate]
+  );
 
-  const handleAddToBag = (product: Product) => {
+  const handleBackFromProduct = useCallback(() => {
+    if (productReturnOrigin?.route === 'home') {
+      syncUrlAndNavigate('home', 'all');
+      return;
+    }
+    if (productReturnOrigin?.route === 'shop') {
+      syncUrlAndNavigate('shop', productReturnOrigin.occasion);
+      return;
+    }
+    syncUrlAndNavigate('shop', 'all');
+  }, [productReturnOrigin, syncUrlAndNavigate]);
+
+  const productBackLabel =
+    productReturnOrigin?.route === 'home'
+      ? 'Back to Home'
+      : productReturnOrigin?.route === 'shop' &&
+          productReturnOrigin.occasion !== 'all'
+        ? `Back to ${OCCASION_LABELS[productReturnOrigin.occasion]}`
+        : 'Back to Shop Flowers';
+
+  const addProductToBagState = (product: Product) => {
     setBagItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
@@ -588,8 +597,22 @@ export default function App() {
       }
       return [...prev, { product, quantity: 1, branchId: selectedBranchId }];
     });
-    closeProductPreview();
+  };
+
+  const handleAddToBag = (product: Product) => {
+    addProductToBagState(product);
     openBagDrawer('bag');
+  };
+
+  const handleDirectInquire = (product: Product) => {
+    setBagItems((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) {
+        return prev;
+      }
+      return [...prev, { product, quantity: 1, branchId: selectedBranchId }];
+    });
+    openBagDrawer('inquiry');
   };
 
   const handleUpdateQuantity = (productId: string, delta: number) => {
@@ -609,6 +632,28 @@ export default function App() {
   };
 
   const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 16);
+
+  const relatedProductsForDedicated = dedicatedProduct
+    ? products
+        .filter((p) => p.id !== dedicatedProduct.id)
+        .map((candidate, index) => {
+          const sharedMoments = candidate.occasions.filter((slug) =>
+            dedicatedProduct.occasions.includes(slug)
+          ).length;
+          return { candidate, sharedMoments, index };
+        })
+        .sort((a, b) => {
+          if (b.sharedMoments !== a.sharedMoments) {
+            return b.sharedMoments - a.sharedMoments;
+          }
+          if (Number(b.candidate.isBestSeller) !== Number(a.candidate.isBestSeller)) {
+            return Number(b.candidate.isBestSeller) - Number(a.candidate.isBestSeller);
+          }
+          return a.index - b.index;
+        })
+        .slice(0, 4)
+        .map((entry) => entry.candidate)
+    : [];
 
   if (activeRoute === 'admin') {
     return (
@@ -660,7 +705,7 @@ export default function App() {
             <BestSellersSection
               products={bestSellers}
               loading={!catalogLoaded}
-              onViewProduct={openProductPreview}
+              onViewProduct={openProductPage}
             />
 
             {/* SECTION E — BRAND STORY */}
@@ -668,6 +713,12 @@ export default function App() {
               content={landingContent?.ourCraft ?? null}
               loading={!catalogLoaded}
               onAboutClick={() => handleNavigate('about')}
+            />
+
+            {/* SECTION F — ATELIER ORDERING, DELIVERY & PAYMENT GUIDE */}
+            <AtelierGuideSection
+              selectedBranch={selectedBranch}
+              onContactClick={() => handleNavigate('contact')}
             />
           </>
         )}
@@ -680,20 +731,22 @@ export default function App() {
             selectedOccasion={selectedOccasionFilter}
             selectedBranch={selectedBranch}
             onSelectOccasion={handleChangeShopOccasionTab}
-            onViewProduct={openProductPreview}
+            onViewProduct={openProductPage}
           />
         )}
 
         {activeRoute === 'product' && (
           <ProductDetailPageView
             product={dedicatedProduct}
-            relatedProducts={products
-              .filter((p) => p.id !== dedicatedProduct?.id)
-              .slice(0, 4)}
+            relatedProducts={relatedProductsForDedicated}
             selectedBranch={selectedBranch}
             catalogLoaded={catalogLoaded}
-            onBackToShop={() => handleNavigate('shop')}
+            backLabel={productBackLabel}
+            onBack={handleBackFromProduct}
+            onBrowseCollection={() => handleNavigate('shop')}
+            onSelectMoment={handleSelectOccasion}
             onAddToBag={handleAddToBag}
+            onDirectInquire={handleDirectInquire}
             onSelectRelated={(item) =>
               syncUrlAndNavigate('product', 'all', 'overview', item.slug)
             }
@@ -763,19 +816,14 @@ export default function App() {
         onOpenPolicy={setPolicyDoc}
       />
 
-      {/* Interactive Modals & Drawers */}
-      <ProductDetailModal
-        product={activeProduct}
-        selectedBranch={selectedBranch}
-        onClose={closeProductPreview}
-        onAddToBag={handleAddToBag}
-      />
-
+      {/* Interactive Drawers & Modals */}
       <BagDrawer
         open={bagOpen}
         initialView={bagInitialView}
         items={bagItems}
+        branches={branches}
         selectedBranch={selectedBranch}
+        onSelectBranch={(id) => handleSelectBranch(id, true)}
         defaultPhone={customerPhone}
         onClose={() => setBagOpen(false)}
         onUpdateQuantity={handleUpdateQuantity}
@@ -805,7 +853,7 @@ export default function App() {
         selectedBranch={selectedBranch}
         onSelectBranch={(id) => handleSelectBranch(id, true)}
         isHomePage={activeRoute === 'home'}
-        hidden={Boolean(activeProduct || bagOpen || accountOpen || policyDoc)}
+        hidden={Boolean(bagOpen || accountOpen || policyDoc)}
       />
     </div>
   );

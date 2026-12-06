@@ -8,6 +8,7 @@ import {
   MessageCircle,
   MessageSquare,
   Phone,
+  Truck,
   X,
 } from 'lucide-react';
 import type { BranchId, BranchInfo } from '../types/storefront';
@@ -28,7 +29,12 @@ interface StudioConciergeWidgetProps {
   hidden?: boolean;
 }
 
-type FaqSectionId = 'location' | 'hours' | 'contacts' | 'facebook';
+type FaqSectionId =
+  | 'location'
+  | 'hours'
+  | 'delivery_payment'
+  | 'contacts'
+  | 'facebook';
 
 export function StudioConciergeWidget({
   branches,
@@ -283,6 +289,54 @@ export function StudioConciergeWidget({
                     </p>
                   )}
                 </div>
+              )}
+            </div>
+
+            {/* Delivery, Cutoff & Payment */}
+            <div className="py-2.5">
+              <button
+                type="button"
+                aria-expanded={expandedId === 'delivery_payment'}
+                onClick={() => toggleSection('delivery_payment')}
+                className="w-full flex items-center justify-between gap-3 py-1 text-left text-[#493D36] hover:text-[#777C68] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#493D36]"
+              >
+                <span className="inline-flex items-center gap-2.5 min-w-0">
+                  <Truck
+                    className="w-4 h-4 stroke-[1.5] text-[#777C68] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[12px] uppercase tracking-[0.14em] font-medium">
+                    Delivery, Cutoff &amp; Payment
+                  </span>
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 stroke-[1.5] text-[#777C68] shrink-0 transition-transform duration-200 ${
+                    expandedId === 'delivery_payment' ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              {expandedId === 'delivery_payment' && (
+                <dl className="pt-2.5 pl-6.5 pr-1 space-y-2 text-[13px] leading-[1.6] text-[#493D36]/85">
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-[0.14em] text-[#777C68]">
+                      Delivery Area
+                    </dt>
+                    <dd>Within 30 km radius of Calaca &amp; Lemery studios.</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-[0.14em] text-[#777C68]">
+                      Same-Day Cutoff
+                    </dt>
+                    <dd>2:00 PM daily, subject to flower availability.</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-[0.14em] text-[#777C68]">
+                      Payment Methods
+                    </dt>
+                    <dd>Cash, GCash, and Bank Transfers.</dd>
+                  </div>
+                </dl>
               )}
             </div>
 

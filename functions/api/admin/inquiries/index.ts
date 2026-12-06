@@ -100,11 +100,15 @@ export const onRequestPost: PagesFunction = async (context) => {
   const message = cleanString(body.message, 1500);
   const staffNotes = cleanNullableString(body.staffNotes, 800);
 
-  if (!customerName || !email || !isValidEmail(email) || !message) {
+  const phoneDigits = (phone ?? '').replace(/\D/g, '');
+  if (!customerName || !message || (phoneDigits.length < 7 && (!email || !isValidEmail(email)))) {
     return jsonError(
-      'Customer name, valid email, and inquiry message are required.',
+      'Customer name, mobile number (or email), and inquiry message are required.',
       400
     );
+  }
+  if (email && !isValidEmail(email)) {
+    return jsonError('Please enter a valid email address or leave it blank.', 400);
   }
 
   const inquiryId = newId();

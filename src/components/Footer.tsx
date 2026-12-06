@@ -94,7 +94,7 @@ export function Footer({ branches, onNavigate, onOpenPolicy }: FooterProps) {
                   }}
                   className="hover:text-[#493D36] transition-colors inline-block"
                 >
-                  Occasions
+                  Moments
                 </a>
               </li>
               <li>

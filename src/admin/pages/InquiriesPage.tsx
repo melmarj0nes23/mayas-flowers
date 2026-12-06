@@ -114,8 +114,8 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
   const handleCreateInquiry = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    if (!customerName.trim() || !email.trim() || !message.trim()) {
-      setFormError('Customer name, email, and message are required.');
+    if (!customerName.trim() || (!phone.trim() && !email.trim()) || !message.trim()) {
+      setFormError('Customer name, mobile number (or email), and message are required.');
       return;
     }
 
@@ -289,9 +289,11 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                   <div className="grid grid-cols-2 gap-2 text-[#493D36]">
                     <div className="min-w-0">
                       <span className="text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] block">
-                        Email
+                        Contact
                       </span>
-                      <span className="break-all">{inq.email}</span>
+                      <span className="break-all">
+                        {inq.phone || inq.email || '—'}
+                      </span>
                     </div>
                     <div>
                       <span className="text-[10px] uppercase tracking-[0.12em] text-[#6A5E56] block">
@@ -342,8 +344,8 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                         <div className="font-medium text-[#493D36]">
                           {inq.customerName}
                         </div>
-                        <div className="text-[11px] text-[#6A5E56]">
-                          {inq.email}
+                        <div className="text-[11px] text-[#6A5E56] tabular-nums">
+                          {inq.phone || inq.email || '—'}
                         </div>
                       </td>
                       <td className="py-2.5 px-3 max-w-sm">
@@ -422,13 +424,13 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                 <span className="text-[#6A5E56]">Branch:</span>{' '}
                 {formatBranchLabel(selectedInquiry.branchId)}
               </p>
-              <p className="break-all">
-                <span className="text-[#6A5E56]">Email:</span>{' '}
-                {selectedInquiry.email}
-              </p>
               <p>
                 <span className="text-[#6A5E56]">Phone:</span>{' '}
                 {selectedInquiry.phone || '—'}
+              </p>
+              <p className="break-all">
+                <span className="text-[#6A5E56]">Email:</span>{' '}
+                {selectedInquiry.email || '—'}
               </p>
               <p>
                 <span className="text-[#6A5E56]">Occasion:</span>{' '}
@@ -589,13 +591,14 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Email *
+                    Mobile Number *
                   </label>
                   <input
-                    type="email"
+                    type="tel"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="09XX XXX XXXX"
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
@@ -604,18 +607,18 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Phone
+                    Email (Optional)
                   </label>
                   <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Occasion
+                    Moment / Occasion
                   </label>
                   <input
                     type="text"

@@ -365,8 +365,17 @@ export function ContactView({
     setSubmitError(null);
     setSubmittedRef(null);
 
-    if (!customerName.trim() || !email.trim().includes('@') || !message.trim()) {
-      setSubmitError('Please provide your name, valid email, and message.');
+    const trimmedName = customerName.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const phoneDigits = trimmedPhone.replace(/\D/g, '');
+
+    if (!trimmedName || phoneDigits.length < 7 || !message.trim()) {
+      setSubmitError('Please provide your name, a valid mobile number, and message.');
+      return;
+    }
+    if (trimmedEmail && !trimmedEmail.includes('@')) {
+      setSubmitError('Please enter a valid email address or leave it blank.');
       return;
     }
 
@@ -584,7 +593,7 @@ export function ContactView({
                 </div>
                 <div className="min-w-0 sm:col-span-1 lg:col-span-2 xl:col-span-1">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                    Occasion
+                    Moment
                   </label>
                   <select
                     value={occasion}
@@ -616,14 +625,14 @@ export function ContactView({
                 </div>
                 <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                    Email Address *
+                    Mobile Number *
                   </label>
                   <input
-                    type="email"
+                    type="tel"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="09XX XXX XXXX"
                     className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   />
                 </div>
@@ -632,13 +641,13 @@ export function ContactView({
               <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
                 <div className="min-w-0">
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6A5E56] mb-1">
-                    Mobile Number
+                    Email Address (Optional)
                   </label>
                   <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="09XX XXX XXXX"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
                     className="w-full min-w-0 max-w-full px-3.5 py-2.5 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36]"
                   />
                 </div>
