@@ -168,13 +168,18 @@ export function Footer({
                 </button>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPolicy('privacy')}
-                  className="hover:text-[#493D36] transition-colors text-center sm:text-left"
+                <a
+                  href={ROUTE_REGISTRY.privacy.path}
+                  onClick={(e) => {
+                    if (shouldInterceptNavClick(e)) {
+                      e.preventDefault();
+                      onNavigate('privacy');
+                    }
+                  }}
+                  className="hover:text-[#493D36] transition-colors inline-block"
                 >
                   Privacy Policy
-                </button>
+                </a>
               </li>
               <li>
                 <button
@@ -220,13 +225,18 @@ export function Footer({
         >
           <p>&copy; {new Date().getFullYear()} Maya&apos;s Flower Shop. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2">
-            <button
-              type="button"
-              onClick={() => onOpenPolicy('privacy')}
+            <a
+              href={ROUTE_REGISTRY.privacy.path}
+              onClick={(e) => {
+                if (shouldInterceptNavClick(e)) {
+                  e.preventDefault();
+                  onNavigate('privacy');
+                }
+              }}
               className="hover:text-[#493D36] transition-colors"
             >
               Privacy Policy
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => onOpenPolicy('terms')}

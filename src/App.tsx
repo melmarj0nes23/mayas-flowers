@@ -18,6 +18,7 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { OccasionsSection } from './components/OccasionsSection';
 import { PolicyModal } from './components/PolicyModal';
+import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { ProductDetailPageView } from './components/ProductDetailPageView';
 import { StudioConciergeWidget } from './components/StudioConciergeWidget';
 import {
@@ -868,6 +869,13 @@ export default function App() {
             branches={branches}
             initialReceipt={trackReceipt}
             onContactStudio={() => handleNavigate('contact')}
+          />
+        )}
+
+        {activeRoute === 'privacy' && (
+          <PrivacyPolicyPage
+            branches={branches}
+            onNavigate={handleNavigate}
           />
         )}
 

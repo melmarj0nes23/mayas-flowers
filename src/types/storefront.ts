@@ -58,6 +58,7 @@ export type StorefrontRoute =
   | 'about'
   | 'contact'
   | 'track'
+  | 'privacy'
   | 'sign-in'
   | 'sign-up'
   | 'account'

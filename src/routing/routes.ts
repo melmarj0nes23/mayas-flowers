@@ -54,6 +54,11 @@ export const ROUTE_REGISTRY: Record<StorefrontRoute, RouteDefinition> = {
     path: '/track',
     title: "Track Your Order — Maya's Flower Shop · Calaca & Lemery, Batangas",
   },
+  privacy: {
+    id: 'privacy',
+    path: '/privacy-policy',
+    title: "Privacy Policy — Maya's Flower Shop · Calaca & Lemery, Batangas",
+  },
   'sign-in': {
     id: 'sign-in',
     path: '/sign-in',
@@ -215,6 +220,15 @@ export function resolveLocation(
   if (normalized === '/track' || normalized.startsWith('/track/')) {
     return {
       route: 'track',
+      occasionFilter: 'all',
+      productSlug: null,
+      adminSection: 'overview',
+    };
+  }
+
+  if (normalized === '/privacy-policy' || normalized === '/privacy') {
+    return {
+      route: 'privacy',
       occasionFilter: 'all',
       productSlug: null,
       adminSection: 'overview',

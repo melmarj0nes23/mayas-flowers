@@ -432,6 +432,17 @@ export async function renderSeoHeadTags(
     description =
       "Track the live preparation, studio pickup, or delivery progress of your Maya's Flower Shop order using your receipt number.";
     canonicalUrl = `${origin}/track`;
+  } else if (pathname === '/privacy-policy' || pathname === '/privacy') {
+    title = "Privacy Policy — Maya's Flower Shop · Calaca & Lemery, Batangas";
+    description =
+      "Read Maya's Flower Shop's Privacy Policy covering personal data collection, Facebook Messenger and website inquiries, order fulfillment, and data deletion requests under the Philippine Data Privacy Act.";
+    canonicalUrl = `${origin}/privacy-policy`;
+    extraSchemas.push({
+      '@type': 'WebPage',
+      name: title,
+      description,
+      url: canonicalUrl,
+    });
   } else if (pathname === '/') {
     title = `Maya's Flower Shop — ${hero.headline.replace(/\.$/, '')} | Calaca & Lemery, Batangas`;
     description = `${hero.subheadline} Crafted fresh daily in Calaca and Lemery, Batangas.`;
