@@ -12,6 +12,7 @@ import {
   requireDb,
   type PagesFunction,
 } from '../lib/cloudflare';
+import { forwardInquiryToOneDesk } from '../lib/onedesk';
 import {
   DEFAULT_EMAIL_BRANCHES,
   sendInquiryConfirmationEmail,
@@ -171,7 +172,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     // Use default branch contact details if branches lookup fails
   }
 
-  // Send customer confirmation + studio notification non-blockingly via Resend
+  // Send customer confirmation, studio email, and OneDesk unified inbox webhook non-blockingly
   const emailPayload = {
     inquiryId,
     branch: branchDetails,
@@ -185,10 +186,14 @@ export const onRequestPost: PagesFunction = async (context) => {
     items: sanitizedItems,
   };
 
-  const emailDispatchTask = (async () => {
-    const [clientResult, studioResult] = await Promise.all([
+  const backgroundDispatchTask = (async () => {
+    const [clientResult, studioResult, oneDeskResult] = await Promise.all([
       sendInquiryConfirmationEmail(context.env, emailPayload),
       sendStudioInquiryNotificationEmail(context.env, emailPayload),
+      forwardInquiryToOneDesk(context.env, {
+        ...emailPayload,
+        finalMessage,
+      }),
     ]);
 
     if (clientResult.ok && email) {
@@ -226,12 +231,30 @@ export const onRequestPost: PagesFunction = async (context) => {
         summary: `Failed to send studio inquiry alert: ${studioResult.error ?? 'Unknown error'}`,
       });
     }
+
+    if (oneDeskResult.ok) {
+      await writeAuditLog(db, {
+        branchId,
+        action: 'inquiry_onedesk_forwarded',
+        entityType: 'inquiry',
+        entityId: inquiryId,
+        summary: `Forwarded inquiry ${inquiryId.slice(0, 8).toUpperCase()} to OneDesk unified inbox.`,
+      });
+    } else if (!oneDeskResult.skipped) {
+      await writeAuditLog(db, {
+        branchId,
+        action: 'inquiry_onedesk_failed',
+        entityType: 'inquiry',
+        entityId: inquiryId,
+        summary: `Failed to forward inquiry to OneDesk: ${oneDeskResult.error ?? 'Unknown error'}`,
+      });
+    }
   })();
 
   if (typeof context.waitUntil === 'function') {
-    context.waitUntil(emailDispatchTask);
+    context.waitUntil(backgroundDispatchTask);
   } else {
-    await emailDispatchTask;
+    await backgroundDispatchTask;
   }
 
   return jsonOk(

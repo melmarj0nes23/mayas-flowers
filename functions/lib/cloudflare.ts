@@ -57,6 +57,8 @@ export interface Env {
   RESEND_API_KEY?: string;
   R2_BUCKET?: R2Bucket;
   R2_PUBLIC_BASE_URL?: string;
+  ONEDESK_WEBHOOK_URL?: string;
+  ONEDESK_WEBHOOK_SECRET?: string;
 }
 
 export interface PagesEventContext<
