@@ -23,6 +23,10 @@ import {
   switchInquiryNotesTemplate,
   type InquiryFulfillmentOption,
 } from '../utils/inquiryNotesTemplate';
+import {
+  sendOneDeskBrowserFallback,
+  type OneDeskFallbackPayload,
+} from '../utils/onedeskFallback';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import {
   buildMessengerAction,
@@ -185,9 +189,15 @@ export function BagDrawer({
       const payload = (await response.json()) as {
         inquiryId?: string;
         error?: string;
+        oneDeskForwarded?: boolean;
+        oneDeskFallback?: OneDeskFallbackPayload;
       };
       if (!response.ok) {
         throw new Error(payload.error || 'Unable to send studio inquiry.');
+      }
+
+      if (payload.oneDeskForwarded === false && payload.oneDeskFallback) {
+        sendOneDeskBrowserFallback(payload.oneDeskFallback);
       }
 
       setSubmittedRef(payload.inquiryId?.slice(0, 8).toUpperCase() ?? null);

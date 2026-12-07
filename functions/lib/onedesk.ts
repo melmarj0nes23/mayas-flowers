@@ -1,9 +1,9 @@
 import type { Env } from './cloudflare';
 import type { EmailBranchDetails } from './resend';
 
-const DEFAULT_ONEDESK_WEBHOOK_URL =
+export const DEFAULT_ONEDESK_WEBHOOK_URL =
   'https://onedesk.bruc975.workers.dev/webhooks/website/mayas-flowers-web';
-const WEBHOOK_TIMEOUT_MS = 8000;
+const WEBHOOK_TIMEOUT_MS = 4000;
 
 export interface OneDeskInquiryItem {
   name: string;
@@ -24,11 +24,19 @@ export interface OneDeskInquiryPayload {
   items: OneDeskInquiryItem[];
 }
 
+export interface OneDeskWebhookBody {
+  name: string;
+  contact: string;
+  message: string;
+}
+
 export interface OneDeskDispatchResult {
   ok: boolean;
   skipped?: boolean;
   status?: number;
   error?: string;
+  allowClientFallback?: boolean;
+  body?: OneDeskWebhookBody;
 }
 
 function isBlockedPrivateHost(hostname: string): boolean {
@@ -58,62 +66,69 @@ function isBlockedPrivateHost(hostname: string): boolean {
   return false;
 }
 
-function resolveWebhookUrl(env: Env): string | null {
+function resolveWebhookUrl(env: Env): { url: string | null; isDefault: boolean } {
   const configured = env.ONEDESK_WEBHOOK_URL?.trim();
   if (configured && configured.toLowerCase() === 'disabled') {
-    return null;
+    return { url: null, isDefault: false };
   }
   const rawUrl = configured || DEFAULT_ONEDESK_WEBHOOK_URL;
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
-      return null;
+      return { url: null, isDefault: false };
     }
     if (isBlockedPrivateHost(parsed.hostname)) {
-      return null;
+      return { url: null, isDefault: false };
     }
-    return parsed.toString();
+    const normalized = parsed.toString();
+    return {
+      url: normalized,
+      isDefault: normalized === DEFAULT_ONEDESK_WEBHOOK_URL,
+    };
   } catch {
-    return null;
+    return { url: null, isDefault: false };
   }
+}
+
+export function buildOneDeskWebhookBody(
+  payload: OneDeskInquiryPayload
+): OneDeskWebhookBody {
+  const refCode = payload.inquiryId.slice(0, 8).toUpperCase();
+  const contact =
+    [payload.phone, payload.customerEmail].filter(Boolean).join(' · ') ||
+    'Not provided';
+
+  const metaLines = [
+    `Ref: ${refCode}`,
+    `Branch: ${payload.branch.name}`,
+    payload.occasion ? `Occasion: ${payload.occasion}` : null,
+    payload.preferredDate ? `Preferred Date: ${payload.preferredDate}` : null,
+    payload.targetBudget ? `Target Budget: ${payload.targetBudget}` : null,
+  ].filter(Boolean);
+
+  const message = [metaLines.join('\n'), payload.finalMessage]
+    .filter(Boolean)
+    .join('\n\n');
+
+  return {
+    name: payload.customerName,
+    contact,
+    message,
+  };
 }
 
 export async function forwardInquiryToOneDesk(
   env: Env,
   payload: OneDeskInquiryPayload
 ): Promise<OneDeskDispatchResult> {
-  const webhookUrl = resolveWebhookUrl(env);
+  const { url: webhookUrl, isDefault } = resolveWebhookUrl(env);
   if (!webhookUrl) {
     return { ok: false, skipped: true };
   }
 
-  const refCode = payload.inquiryId.slice(0, 8).toUpperCase();
-  const subjectParts = [
-    'Website Inquiry',
-    payload.branch.name,
-    payload.occasion || null,
-  ].filter(Boolean);
-
-  const body = {
-    event: 'inquiry.created',
-    source: 'website',
-    inquiryId: payload.inquiryId,
-    reference: refCode,
-    branchId: payload.branch.id,
-    branch: payload.branch.name,
-    name: payload.customerName,
-    customerName: payload.customerName,
-    email: payload.customerEmail,
-    phone: payload.phone,
-    occasion: payload.occasion,
-    preferredDate: payload.preferredDate,
-    targetBudget: payload.targetBudget,
-    subject: subjectParts.join(' · '),
-    message: payload.finalMessage,
-    notes: payload.customerNotes,
-    items: payload.items,
-    createdAt: new Date().toISOString(),
-  };
+  const body = buildOneDeskWebhookBody(payload);
+  const secret = env.ONEDESK_WEBHOOK_SECRET?.trim();
+  const canFallbackInBrowser = isDefault && !secret;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -121,7 +136,6 @@ export async function forwardInquiryToOneDesk(
     'User-Agent': 'MayasFlowerShop-Webhook/1.0',
   };
 
-  const secret = env.ONEDESK_WEBHOOK_SECRET?.trim();
   if (secret) {
     headers['X-Webhook-Secret'] = secret;
     headers['Authorization'] = `Bearer ${secret}`;
@@ -144,6 +158,8 @@ export async function forwardInquiryToOneDesk(
         ok: false,
         status: response.status,
         error: `OneDesk responded with HTTP ${response.status}.`,
+        allowClientFallback: canFallbackInBrowser,
+        body: canFallbackInBrowser ? body : undefined,
       };
     }
 
@@ -153,7 +169,12 @@ export async function forwardInquiryToOneDesk(
       err instanceof Error && err.name === 'AbortError'
         ? 'OneDesk webhook request timed out.'
         : 'Unable to reach OneDesk webhook endpoint.';
-    return { ok: false, error: message };
+    return {
+      ok: false,
+      error: message,
+      allowClientFallback: canFallbackInBrowser,
+      body: canFallbackInBrowser ? body : undefined,
+    };
   } finally {
     clearTimeout(timeoutId);
   }

@@ -186,14 +186,17 @@ export const onRequestPost: PagesFunction = async (context) => {
     items: sanitizedItems,
   };
 
+  // Attempt server-side OneDesk forwarding first so we can report delivery status
+  // and cleanly avoid duplicates if a browser fallback is needed (e.g. same-account workers.dev block).
+  const oneDeskResult = await forwardInquiryToOneDesk(context.env, {
+    ...emailPayload,
+    finalMessage,
+  });
+
   const backgroundDispatchTask = (async () => {
-    const [clientResult, studioResult, oneDeskResult] = await Promise.all([
+    const [clientResult, studioResult] = await Promise.all([
       sendInquiryConfirmationEmail(context.env, emailPayload),
       sendStudioInquiryNotificationEmail(context.env, emailPayload),
-      forwardInquiryToOneDesk(context.env, {
-        ...emailPayload,
-        finalMessage,
-      }),
     ]);
 
     if (clientResult.ok && email) {
@@ -246,7 +249,9 @@ export const onRequestPost: PagesFunction = async (context) => {
         action: 'inquiry_onedesk_failed',
         entityType: 'inquiry',
         entityId: inquiryId,
-        summary: `Failed to forward inquiry to OneDesk: ${oneDeskResult.error ?? 'Unknown error'}`,
+        summary: `Server-side OneDesk forwarding failed (${oneDeskResult.error ?? 'Unknown error'})${
+          oneDeskResult.allowClientFallback ? '; browser fallback handed off.' : '.'
+        }`,
       });
     }
   })();
@@ -262,6 +267,10 @@ export const onRequestPost: PagesFunction = async (context) => {
       inquiryId,
       branchId,
       status: 'new',
+      oneDeskForwarded: oneDeskResult.ok,
+      oneDeskFallback: oneDeskResult.allowClientFallback
+        ? oneDeskResult.body
+        : undefined,
     },
     201
   );
