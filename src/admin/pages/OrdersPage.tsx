@@ -1090,7 +1090,7 @@ export function OrdersPage({
             ) : (
               <>
                 {/* Primary Drawer Action Bar: Next Step, Mark Paid, Generate Receipt, Edit, Delete */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(() => {
                     const nextAction = getNextOrderAction(
                       selectedOrder.orderStatus,
@@ -1102,7 +1102,7 @@ export function OrdersPage({
                         type="button"
                         disabled={advancingId === selectedOrder.id}
                         onClick={() => handleQuickAdvance(selectedOrder)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#777C68] text-white text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#646957] disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#777C68] text-white text-[11px] font-medium tracking-[0.05em] uppercase hover:bg-[#646957] disabled:opacity-50 transition-colors whitespace-nowrap"
                       >
                         <span>
                           {advancingId === selectedOrder.id
@@ -1145,7 +1145,7 @@ export function OrdersPage({
                           setUpdatingPayment(false);
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-[#F7F4EF] text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#3A302A] disabled:opacity-50 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#493D36] text-[#F7F4EF] text-[11px] font-medium tracking-[0.05em] uppercase hover:bg-[#3A302A] disabled:opacity-50 transition-colors whitespace-nowrap"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
                       <span>Mark Paid</span>
@@ -1154,7 +1154,7 @@ export function OrdersPage({
                   <button
                     type="button"
                     onClick={() => setReceiptOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-xs font-medium tracking-[0.06em] uppercase hover:border-[#493D36] transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[11px] font-medium tracking-[0.05em] uppercase hover:border-[#493D36] transition-colors whitespace-nowrap"
                   >
                     <Receipt className="w-3.5 h-3.5" />
                     <span>Receipt</span>
@@ -1162,15 +1162,15 @@ export function OrdersPage({
                   <button
                     type="button"
                     onClick={() => (editMode ? setEditMode(false) : startEditMode())}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-xs font-medium tracking-[0.06em] uppercase hover:border-[#493D36] transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-[11px] font-medium tracking-[0.05em] uppercase hover:border-[#493D36] transition-colors whitespace-nowrap"
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                    <span>{editMode ? 'Cancel Edit' : 'Edit'}</span>
+                    <span>{editMode ? 'Cancel' : 'Edit'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteOpen((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E2B9B4] bg-[#FDF5F4] text-[#8F4A43] text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#F9E7E5] transition-colors ml-auto"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#E2B9B4] bg-[#FDF5F4] text-[#8F4A43] text-[11px] font-medium tracking-[0.05em] uppercase hover:bg-[#F9E7E5] transition-colors sm:ml-auto whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
