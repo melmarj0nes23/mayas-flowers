@@ -474,7 +474,7 @@ export function Header({
             {/* Scrollable Full-Screen Menu Body (isolated scroll, zero background chaining) */}
             <nav
               aria-label="Mobile navigation links"
-              className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-between"
+              className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col"
             >
               <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
                 {NAV_ITEMS.map((item) => {
@@ -501,48 +501,6 @@ export function Header({
                   );
                 })}
               </ul>
-
-              {/* Mobile Studio Branch Switcher anchored cleanly inside Full-Screen Menu */}
-              <div className="mt-8 pt-6 border-t border-[#E9DED3]">
-                <p className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase text-[#777C68] mb-3.5">
-                  <MapPin className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
-                  <span>Studio Branch</span>
-                </p>
-                <div role="radiogroup" aria-label="Select studio branch" className="grid grid-cols-1 gap-2.5">
-                  {branches.map((branch) => {
-                    const isSelected = branch.id === selectedBranchId;
-                    return (
-                      <button
-                        key={branch.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        onClick={() => {
-                          onSelectBranch(branch.id);
-                          setMobileMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-4 py-3 border transition-colors ${
-                          isSelected
-                            ? 'bg-[#FFFFFF] border-[#493D36] text-[#493D36]'
-                            : 'bg-transparent border-[#E9DED3] text-[#493D36]/80 hover:border-[#493D36]/50'
-                        }`}
-                      >
-                        <span className="flex items-center justify-between gap-2 text-[14px] font-medium">
-                          <span>{branch.name}</span>
-                          {isSelected && (
-                            <span className="text-[10px] tracking-[0.12em] uppercase text-[#777C68]">
-                              Selected
-                            </span>
-                          )}
-                        </span>
-                        <span className="block text-[12px] text-[#493D36]/65 truncate mt-0.5">
-                          {branch.address}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </nav>
           </div>,
           document.body
