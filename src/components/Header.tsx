@@ -37,8 +37,10 @@ export function Header({
   stickySubBar,
 }: HeaderProps) {
   const [branchMenuOpen, setBranchMenuOpen] = useState(false);
+  const [mobileBranchMenuOpen, setMobileBranchMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const branchDropdownRef = useRef<HTMLDivElement>(null);
+  const mobileBranchDropdownRef = useRef<HTMLDivElement>(null);
   const restoreScrollOnCloseRef = useRef(true);
 
   const selectedBranch =
@@ -52,10 +54,17 @@ export function Header({
       ) {
         setBranchMenuOpen(false);
       }
+      if (
+        mobileBranchDropdownRef.current &&
+        !mobileBranchDropdownRef.current.contains(event.target as Node)
+      ) {
+        setMobileBranchMenuOpen(false);
+      }
     }
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setBranchMenuOpen(false);
+        setMobileBranchMenuOpen(false);
         setMobileMenuOpen(false);
       }
     }
@@ -299,6 +308,87 @@ export function Header({
           </span>
         </div>
       </div>
+
+      {/* Slim Mobile Branch Selector Bar (Landing page only so it never stacks with Shop sticky tabs) */}
+      {activeRoute === 'home' && (
+        <div className="lg:hidden border-b border-[#E9DED3]/80 bg-[#F7F4EF]/95">
+          <div className="px-4 sm:px-8 h-9 flex items-center justify-between text-[12.5px] text-[#493D36]/80">
+            <div
+              className="relative flex items-center min-w-0 flex-1"
+              ref={mobileBranchDropdownRef}
+            >
+              <button
+                type="button"
+                onClick={() => setMobileBranchMenuOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={mobileBranchMenuOpen}
+                className="w-full inline-flex items-center justify-between gap-2 py-1 text-[12.5px] tracking-[0.02em] text-[#493D36] hover:text-[#777C68] transition-colors min-w-0"
+              >
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <MapPin
+                    className="w-3.5 h-3.5 stroke-[1.5] text-[#777C68] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[#493D36]/65 shrink-0">Studio:</span>
+                  <span className="font-medium text-[#493D36] truncate">
+                    {selectedBranch.name}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.1em] text-[#777C68] shrink-0">
+                  <span>Switch</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 stroke-[1.5] transition-transform duration-150 ${
+                      mobileBranchMenuOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </span>
+              </button>
+
+              {mobileBranchMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Select studio branch"
+                  className="absolute left-0 right-0 top-full mt-1 bg-[#FFFFFF] border border-[#E9DED3] py-1.5 shadow-[0_12px_32px_-12px_rgba(73,61,54,0.12)] z-40"
+                >
+                  {branches.map((branch) => {
+                    const isSelected = branch.id === selectedBranchId;
+                    return (
+                      <button
+                        key={branch.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          onSelectBranch(branch.id);
+                          setMobileBranchMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 flex flex-col gap-0.5 transition-colors ${
+                          isSelected
+                            ? 'bg-[#F7F4EF] text-[#493D36]'
+                            : 'text-[#493D36]/80 hover:bg-[#F7F4EF]/60 hover:text-[#493D36]'
+                        }`}
+                      >
+                        <span className="text-[14px] font-medium flex items-center justify-between">
+                          <span>{branch.name}</span>
+                          {isSelected && (
+                            <span className="text-[11px] tracking-[0.08em] uppercase text-[#777C68]">
+                              Selected
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[12px] text-[#493D36]/65 truncate">
+                          {branch.address}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Optional Persistent Sub-Bar anchored flush to the bottom edge of Header */}
       {stickySubBar && (
