@@ -59,7 +59,7 @@ export function OverviewPage({
         adminApi.getOrders({ branchId }),
       ]);
       setData(result);
-      setDispatchOrders(ordersRes.orders);
+      setDispatchOrders(ordersRes.orders ?? []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load overview.');
     } finally {
@@ -85,9 +85,11 @@ export function OverviewPage({
         continue;
       }
       outstandingCentavos += Math.max(0, o.balanceDueCentavos || 0);
-      if (o.scheduledDate < todayManila) overdue += 1;
-      else if (o.scheduledDate === todayManila) dueToday += 1;
-      else if (o.scheduledDate === tomorrowManila) tomorrow += 1;
+      const sched = o.scheduledDate ?? '';
+      if (!sched) continue;
+      if (sched < todayManila) overdue += 1;
+      else if (sched === todayManila) dueToday += 1;
+      else if (sched === tomorrowManila) tomorrow += 1;
     }
 
     return { dueToday, tomorrow, overdue, outstandingCentavos };
@@ -99,11 +101,14 @@ export function OverviewPage({
         (o) =>
           o.orderStatus !== 'completed' &&
           o.orderStatus !== 'cancelled' &&
+          Boolean(o.scheduledDate) &&
           o.scheduledDate <= tomorrowManila
       )
       .sort((a, b) => {
-        if (a.scheduledDate !== b.scheduledDate) {
-          return a.scheduledDate.localeCompare(b.scheduledDate);
+        const aDate = a.scheduledDate ?? '';
+        const bDate = b.scheduledDate ?? '';
+        if (aDate !== bDate) {
+          return aDate.localeCompare(bDate);
         }
         return (a.scheduledTimeSlot ?? '9').localeCompare(b.scheduledTimeSlot ?? '9');
       })

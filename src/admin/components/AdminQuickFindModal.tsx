@@ -95,10 +95,10 @@ export function AdminQuickFindModal({
     return orders
       .filter(
         (o) =>
-          o.receiptNumber.toLowerCase().includes(needle) ||
-          o.customerName.toLowerCase().includes(needle) ||
-          o.recipientName.toLowerCase().includes(needle) ||
-          o.customerPhone.toLowerCase().includes(needle)
+          (o.receiptNumber ?? '').toLowerCase().includes(needle) ||
+          (o.customerName ?? '').toLowerCase().includes(needle) ||
+          (o.recipientName ?? '').toLowerCase().includes(needle) ||
+          (o.customerPhone ?? '').toLowerCase().includes(needle)
       )
       .slice(0, 5);
   }, [orders, needle]);
