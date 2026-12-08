@@ -739,18 +739,15 @@ export function TrackOrderPage({
               <div className="lg:col-span-5 bg-[#FFFFFF] border border-[#E9DED3] p-5 sm:p-7 flex flex-col justify-between gap-6">
                 <div>
                   <h3 className="font-serif text-[24px] font-normal text-[#493D36] pb-4 border-b border-[#E9DED3] mb-4">
-                    Status Timeline
+                    Latest Status
                   </h3>
                   {order.history.length > 0 ? (
                     <ul className="space-y-4">
-                      {order.history
-                        .slice()
-                        .reverse()
-                        .map((entry) => (
-                          <li
-                            key={entry.id}
-                            className="flex items-start gap-3 text-[13px]"
-                          >
+                      {order.history.slice(-1).map((entry) => (
+                        <li
+                          key={entry.id}
+                          className="flex items-start gap-3 text-[13px]"
+                        >
                             <Clock
                               className="w-4 h-4 text-[#777C68] shrink-0 mt-0.5 stroke-[1.5]"
                               aria-hidden="true"
