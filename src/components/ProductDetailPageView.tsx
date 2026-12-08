@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { ArrowLeft, Check, Share2 } from 'lucide-react';
 import type { BranchInfo, OccasionSlug, Product } from '../types/storefront';
 import { OCCASION_LABELS } from '../utils/momentCategories';
-import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { EditorialImage } from './EditorialImage';
 
 interface ProductDetailPageViewProps {
@@ -32,28 +31,40 @@ export function ProductDetailPageView({
   onSelectRelated,
 }: ProductDetailPageViewProps) {
   const [copied, setCopied] = useState(false);
-  const [zoomOpen, setZoomOpen] = useState(false);
-  const [zoomedIn, setZoomedIn] = useState(false);
-
-  useBodyScrollLock(zoomOpen);
+  const [zoomed, setZoomed] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
   useEffect(() => {
     setCopied(false);
-    setZoomOpen(false);
-    setZoomedIn(false);
+    setZoomed(false);
+    setZoomOrigin({ x: 50, y: 50 });
   }, [product?.id]);
 
-  useEffect(() => {
-    if (!zoomOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setZoomOpen(false);
-        setZoomedIn(false);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [zoomOpen]);
+  const handleImageClick = (e: MouseEvent<HTMLButtonElement>) => {
+    if (!zoomed) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      setZoomOrigin({
+        x: Math.min(100, Math.max(0, x)),
+        y: Math.min(100, Math.max(0, y)),
+      });
+      setZoomed(true);
+    } else {
+      setZoomed(false);
+    }
+  };
+
+  const handleImageMouseMove = (e: MouseEvent<HTMLButtonElement>) => {
+    if (!zoomed) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setZoomOrigin({
+      x: Math.min(100, Math.max(0, x)),
+      y: Math.min(100, Math.max(0, y)),
+    });
+  };
 
   if (!product && !catalogLoaded) {
     return (
@@ -151,25 +162,28 @@ export function ProductDetailPageView({
             <div className="lg:col-span-6 aspect-square lg:aspect-auto lg:flex lg:items-start lg:justify-center bg-[#E9DED3]/40 lg:bg-transparent overflow-hidden border border-[#E9DED3] lg:border-0">
               <button
                 type="button"
-                onClick={() => {
-                  setZoomedIn(false);
-                  setZoomOpen(true);
-                }}
-                aria-label={`Zoom in on ${product.name}`}
-                className="group relative w-full h-full lg:w-auto lg:h-auto block cursor-zoom-in focus-visible:outline-[#493D36]"
+                onClick={handleImageClick}
+                onMouseMove={handleImageMouseMove}
+                onMouseLeave={() => setZoomed(false)}
+                aria-label={zoomed ? `Zoom out on ${product.name}` : `Zoom in on ${product.name}`}
+                aria-pressed={zoomed}
+                className={`relative w-full h-full lg:w-auto lg:h-auto block overflow-hidden lg:border lg:border-[#E9DED3] focus-visible:outline-[#493D36] ${
+                  zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                }`}
               >
-                <EditorialImage
-                  src={product.imageSrc}
-                  alt={product.imageAlt}
-                  className="w-full h-full object-cover lg:block lg:w-auto lg:max-w-full lg:h-auto lg:max-h-[82dvh] lg:border lg:border-[#E9DED3] transition-transform duration-500 ease-out group-hover:scale-[1.015]"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#F7F4EF]/92 backdrop-blur-sm border border-[#E9DED3] text-[11px] uppercase tracking-[0.12em] text-[#493D36] shadow-sm transition-opacity duration-200 sm:opacity-85 group-hover:opacity-100"
+                <div
+                  style={{
+                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                    transform: zoomed ? 'scale(2)' : 'scale(1)',
+                  }}
+                  className="w-full h-full transition-transform duration-200 ease-out"
                 >
-                  <ZoomIn className="w-3.5 h-3.5 stroke-[1.5]" />
-                  <span>Zoom</span>
-                </span>
+                  <EditorialImage
+                    src={product.imageSrc}
+                    alt={product.imageAlt}
+                    className="w-full h-full object-cover lg:block lg:w-auto lg:max-w-full lg:h-auto lg:max-h-[82dvh]"
+                  />
+                </div>
               </button>
             </div>
 
@@ -306,89 +320,6 @@ export function ProductDetailPageView({
           </div>
         )}
       </div>
-
-      {/* Fullscreen Click-to-Zoom Lightbox */}
-      {zoomOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${product.name} full-size preview`}
-          className="fixed inset-0 z-50 bg-[#493D36]/85 backdrop-blur-xs flex flex-col"
-          onClick={() => {
-            setZoomOpen(false);
-            setZoomedIn(false);
-          }}
-        >
-          <div
-            className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#F7F4EF]/95 border-b border-[#E9DED3] text-[#493D36] shrink-0"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="font-serif text-lg sm:text-xl truncate">
-              {product.name}
-            </p>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setZoomedIn((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E9DED3] text-xs uppercase tracking-[0.12em] text-[#493D36] hover:border-[#493D36] transition-colors"
-              >
-                {zoomedIn ? (
-                  <>
-                    <ZoomOut className="w-3.5 h-3.5 stroke-[1.5]" />
-                    <span>Fit</span>
-                  </>
-                ) : (
-                  <>
-                    <ZoomIn className="w-3.5 h-3.5 stroke-[1.5]" />
-                    <span>2× Zoom</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setZoomOpen(false);
-                  setZoomedIn(false);
-                }}
-                aria-label="Close zoomed image"
-                className="inline-flex items-center justify-center w-9 h-9 bg-white border border-[#E9DED3] text-[#493D36] hover:border-[#493D36] transition-colors"
-              >
-                <X className="w-4 h-4 stroke-[1.5]" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            className={`flex-1 overflow-auto flex ${
-              zoomedIn ? 'items-start justify-start p-4 sm:p-8' : 'items-center justify-center p-4 sm:p-8'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setZoomedIn((prev) => !prev);
-              }}
-              aria-label={zoomedIn ? 'Zoom out' : 'Zoom in closer'}
-              className={`block bg-white border border-[#E9DED3] shadow-2xl transition-transform duration-200 ${
-                zoomedIn
-                  ? 'cursor-zoom-out max-w-none w-[160vw] sm:w-[130vw] lg:w-[110vw] m-auto'
-                  : 'cursor-zoom-in max-w-full max-h-[84dvh]'
-              }`}
-            >
-              <EditorialImage
-                src={product.imageSrc}
-                alt={product.imageAlt}
-                className={
-                  zoomedIn
-                    ? 'w-full h-auto object-contain'
-                    : 'max-w-full max-h-[82dvh] w-auto h-auto object-contain'
-                }
-              />
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
