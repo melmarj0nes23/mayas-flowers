@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Eye, MessageSquare, Plus, RotateCcw, X } from 'lucide-react';
-import type { AdminInquiry, InquiryStatus } from '../../types/admin';
+import { ArrowRight, Eye, MessageSquare, Plus, RotateCcw, X } from 'lucide-react';
+import type { AdminInquiry, InquiryStatus, OrderDraftPrefill } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
 import { TARGET_BUDGET_OPTIONS } from '../../utils/inquiryOptions';
 import {
@@ -10,9 +10,14 @@ import {
 } from '../api/adminClient';
 import { AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
+import { useAdminToast } from '../components/AdminToastContext';
 
 interface InquiriesPageProps {
   branchId: BranchId | 'all';
+  focusedInquiryId?: string | null;
+  onClearFocusedInquiry?: () => void;
+  onConvertToOrder?: (prefill: OrderDraftPrefill) => void;
+  onDataChanged?: () => void;
 }
 
 const INQUIRY_STATUS_OPTIONS: Array<{ value: InquiryStatus; label: string }> = [
@@ -22,7 +27,14 @@ const INQUIRY_STATUS_OPTIONS: Array<{ value: InquiryStatus; label: string }> = [
   { value: 'closed', label: 'Closed' },
 ];
 
-export function InquiriesPage({ branchId }: InquiriesPageProps) {
+export function InquiriesPage({
+  branchId,
+  focusedInquiryId,
+  onClearFocusedInquiry,
+  onConvertToOrder,
+  onDataChanged,
+}: InquiriesPageProps) {
+  const toast = useAdminToast();
   const [inquiries, setInquiries] = useState<AdminInquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +87,15 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
     loadInquiries();
   }, [loadInquiries]);
 
+  useEffect(() => {
+    if (!focusedInquiryId || inquiries.length === 0) return;
+    const match = inquiries.find((i) => i.id === focusedInquiryId);
+    if (match) {
+      openDetail(match);
+    }
+    onClearFocusedInquiry?.();
+  }, [focusedInquiryId, inquiries, onClearFocusedInquiry]);
+
   const visibleInquiries = useMemo(() => {
     if (budgetFilter === 'all') return inquiries;
     if (budgetFilter === 'flexible') {
@@ -101,7 +122,9 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
         staffNotes: staffNotes.trim(),
       });
       setSelectedInquiry(res.inquiry);
+      toast.success('Inquiry updated');
       await loadInquiries();
+      onDataChanged?.();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to update inquiry.'
@@ -138,7 +161,9 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
       setPhone('');
       setTargetBudget('');
       setMessage('');
+      toast.success('Inquiry logged');
       await loadInquiries();
+      onDataChanged?.();
     } catch (err) {
       setFormError(
         err instanceof Error ? err.message : 'Unable to save inquiry.'
@@ -311,14 +336,42 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                   <p className="text-[#493D36] whitespace-pre-wrap line-clamp-3">
                     {inq.message}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => openDetail(inq)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#493D36] text-white text-xs font-medium"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Manage Inquiry</span>
-                  </button>
+                  <div className="flex items-center gap-2 pt-1">
+                    {onConvertToOrder && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onConvertToOrder({
+                            branchId: inq.branchId,
+                            customerName: inq.customerName,
+                            customerEmail: inq.email,
+                            customerPhone: inq.phone ?? '',
+                            scheduledDate: inq.preferredDate ?? undefined,
+                            notes: [
+                              inq.occasion ? `Occasion: ${inq.occasion}` : '',
+                              inq.targetBudget ? `Budget: ${inq.targetBudget}` : '',
+                              inq.message ? `Inquiry: ${inq.message}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join('\n'),
+                            sourceInquiryId: inq.id,
+                          })
+                        }
+                        className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-[#777C68] text-white text-xs font-medium hover:bg-[#646957]"
+                      >
+                        <span>To Order</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openDetail(inq)}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#493D36] text-white text-xs font-medium"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Manage</span>
+                    </button>
+                  </div>
                 </AdminRowAccordion>
               ))}
             </div>
@@ -339,7 +392,11 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                 </thead>
                 <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
                   {visibleInquiries.map((inq) => (
-                    <tr key={inq.id} className="hover:bg-[#F7F4EF]/40">
+                    <tr
+                      key={inq.id}
+                      onClick={() => openDetail(inq)}
+                      className="hover:bg-[#F7F4EF]/50 cursor-pointer transition-colors"
+                    >
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <div className="font-medium text-[#493D36]">
                           {inq.customerName}
@@ -374,15 +431,45 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <AdminStatusBadge value={inq.status} />
                       </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => openDetail(inq)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Manage</span>
-                        </button>
+                      <td
+                        className="py-2.5 px-4 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {onConvertToOrder ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onConvertToOrder({
+                                branchId: inq.branchId,
+                                customerName: inq.customerName,
+                                customerEmail: inq.email,
+                                customerPhone: inq.phone ?? '',
+                                scheduledDate: inq.preferredDate ?? undefined,
+                                notes: [
+                                  inq.occasion ? `Occasion: ${inq.occasion}` : '',
+                                  inq.targetBudget ? `Budget: ${inq.targetBudget}` : '',
+                                  inq.message ? `Inquiry: ${inq.message}` : '',
+                                ]
+                                  .filter(Boolean)
+                                  .join('\n'),
+                                sourceInquiryId: inq.id,
+                              })
+                            }
+                            className="w-[116px] inline-flex items-center justify-center gap-1 px-2.5 py-1 bg-[#493D36] text-white text-xs font-medium hover:bg-[#3A302A] transition-colors"
+                          >
+                            <span>To Order</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openDetail(inq)}
+                            className="w-[96px] inline-flex items-center justify-center gap-1 px-2.5 py-1 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Manage</span>
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -509,13 +596,43 @@ export function InquiriesPage({ branchId }: InquiriesPageProps) {
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={updating}
-                className="w-full py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
-              >
-                {updating ? 'Saving...' : 'Save Inquiry Update'}
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="submit"
+                  disabled={updating}
+                  className="flex-1 py-2.5 bg-[#493D36] text-white font-medium hover:bg-[#3A302A] disabled:opacity-60"
+                >
+                  {updating ? 'Saving...' : 'Save Inquiry Update'}
+                </button>
+                {onConvertToOrder && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const inq = selectedInquiry;
+                      setSelectedInquiry(null);
+                      onConvertToOrder({
+                        branchId: inq.branchId,
+                        customerName: inq.customerName,
+                        customerEmail: inq.email,
+                        customerPhone: inq.phone ?? '',
+                        scheduledDate: inq.preferredDate ?? undefined,
+                        notes: [
+                          inq.occasion ? `Occasion: ${inq.occasion}` : '',
+                          inq.targetBudget ? `Budget: ${inq.targetBudget}` : '',
+                          inq.message ? `Inquiry: ${inq.message}` : '',
+                        ]
+                          .filter(Boolean)
+                          .join('\n'),
+                        sourceInquiryId: inq.id,
+                      });
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#777C68] text-white font-medium hover:bg-[#646957] transition-colors whitespace-nowrap"
+                  >
+                    <span>Convert to Order</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </form>
           </div>
         </div>

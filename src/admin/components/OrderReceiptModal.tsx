@@ -180,7 +180,18 @@ function wrapCanvasText(
   return lines;
 }
 
-function downloadReceiptPng(order: AdminOrder): void {
+function loadReceiptLogo(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = '/assets/maya-logo.png';
+  });
+}
+
+async function downloadReceiptPng(order: AdminOrder): Promise<void> {
+  const logoImg = await loadReceiptLogo();
   const branch = BRANCH_META[order.branchId] ?? BRANCH_META.calaca;
   const paymentMethod = resolvePaymentMethodText(order);
   const trackingUrl = buildTrackingUrl(order.receiptNumber);
@@ -243,26 +254,49 @@ function downloadReceiptPng(order: AdminOrder): void {
     estimatedHeight - cardInset * 2 - 1
   );
 
-  let y = 64;
+  let y = 56;
 
-  // Brand Header
+  // Brand Header (Logo on the left, text block beside it)
+  const logoSize = 62;
+  const headerTextX = logoImg ? padX + logoSize + 16 : width / 2;
+
+  if (logoImg) {
+    const logoX = padX;
+    const logoY = y + 4;
+    const cx = logoX + logoSize / 2;
+    const cy = logoY + logoSize / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, logoSize / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(logoImg, logoX, logoY, logoSize, logoSize);
+    ctx.restore();
+
+    ctx.strokeStyle = '#E9DED3';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, logoSize / 2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.textAlign = logoImg ? 'left' : 'center';
   ctx.fillStyle = '#777C68';
   ctx.font = '600 11px "DM Sans", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('OFFICIAL STUDIO RECEIPT', width / 2, y);
-  y += 32;
+  ctx.fillText('OFFICIAL STUDIO RECEIPT', headerTextX, y + 6);
+  y += 30;
 
   ctx.fillStyle = '#493D36';
-  ctx.font = '400 30px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText("Maya's Flower Shop", width / 2, y);
-  y += 22;
+  ctx.font = '400 28px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText("Maya's Flower Shop", headerTextX, y);
+  y += 20;
 
   ctx.fillStyle = '#6A5E56';
   ctx.font = '400 12px "DM Sans", system-ui, sans-serif';
-  ctx.fillText(`${branch.name} · ${branch.phone}`, width / 2, y);
-  y += 18;
-  ctx.fillText(branch.address, width / 2, y);
-  y += 26;
+  ctx.fillText(`${branch.name} · ${branch.phone}`, headerTextX, y);
+  y += 17;
+  ctx.fillText(branch.address, headerTextX, y);
+  y += 24;
 
   // Rule
   const drawRule = (topY: number, color = '#E9DED3') => {
@@ -566,7 +600,7 @@ export function OrderReceiptModal({ order, onClose }: OrderReceiptModalProps) {
           <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => downloadReceiptPng(order)}
+              onClick={() => void downloadReceiptPng(order)}
               className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 bg-[#493D36] text-[#F7F4EF] text-[11px] sm:text-xs font-medium hover:bg-[#3A302A] transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
@@ -613,17 +647,24 @@ export function OrderReceiptModal({ order, onClose }: OrderReceiptModalProps) {
         <div className="p-3 sm:p-6">
           <div className="maya-printable-receipt bg-white border border-[#E9DED3] p-4 sm:p-8 space-y-5 sm:space-y-6 text-[#493D36]">
             {/* Brand Header */}
-            <div className="text-center border-b border-[#E9DED3] pb-5">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#777C68] mb-1">
-                Official Studio Receipt
-              </p>
-              <h2 className="font-serif text-3xl text-[#493D36] font-normal">
-                Maya&apos;s Flower Shop
-              </h2>
-              <p className="text-xs text-[#6A5E56] mt-1">
-                {branch.name} · {branch.phone}
-              </p>
-              <p className="text-xs text-[#6A5E56]">{branch.address}</p>
+            <div className="flex items-center gap-4 border-b border-[#E9DED3] pb-5">
+              <img
+                src="/assets/maya-logo.png"
+                alt="Maya's Flower Shop logo"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border border-[#E9DED3] shrink-0"
+              />
+              <div className="min-w-0 text-left">
+                <p className="text-[10px] uppercase tracking-[0.22em] text-[#777C68] mb-0.5">
+                  Official Studio Receipt
+                </p>
+                <h2 className="font-serif text-2xl sm:text-3xl text-[#493D36] font-normal leading-tight">
+                  Maya&apos;s Flower Shop
+                </h2>
+                <p className="text-xs text-[#6A5E56] mt-1">
+                  {branch.name} · {branch.phone}
+                </p>
+                <p className="text-xs text-[#6A5E56]">{branch.address}</p>
+              </div>
             </div>
 
             {/* Receipt Number & Status */}

@@ -24,6 +24,10 @@ import type {
   OccasionCoversMap,
   OurCraftContent,
 } from '../../types/storefront';
+import {
+  isLocalPreviewEnabled,
+  localPreviewHandlers,
+} from './localPreviewStore';
 
 let dynamicTokenResolver: (() => Promise<string | null>) | null = null;
 
@@ -154,6 +158,9 @@ async function requestJson<T>(
 
 export const adminApi = {
   getAuthStatus(): Promise<AdminAuthStatus> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getAuthStatus());
+    }
     return requestJson<AdminAuthStatus>('/api/admin/auth/status');
   },
 
@@ -167,6 +174,9 @@ export const adminApi = {
   },
 
   getOverview(branchId: BranchId | 'all'): Promise<AdminOverviewData> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getOverview(branchId));
+    }
     const qs = branchId !== 'all' ? `?branchId=${branchId}` : '';
     return requestJson<AdminOverviewData>(`/api/admin/overview${qs}`);
   },
@@ -176,6 +186,9 @@ export const adminApi = {
     status?: string;
     q?: string;
   }): Promise<{ orders: AdminOrder[] }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getOrders(params));
+    }
     const search = new URLSearchParams();
     if (params.branchId !== 'all') search.set('branchId', params.branchId);
     if (params.status && params.status !== 'all') search.set('status', params.status);
@@ -187,6 +200,9 @@ export const adminApi = {
   },
 
   getOrderDetail(id: string): Promise<{ order: AdminOrder }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getOrderDetail(id));
+    }
     return requestJson<{ order: AdminOrder }>(`/api/admin/orders/${id}`);
   },
 
@@ -215,6 +231,9 @@ export const adminApi = {
       quantity: number;
     }>;
   }): Promise<{ order: AdminOrder }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.createOrder(payload));
+    }
     return requestJson<{ order: AdminOrder }>('/api/admin/orders', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -255,6 +274,9 @@ export const adminApi = {
       };
     }
   ): Promise<{ order: AdminOrder }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.updateOrder(id, payload));
+    }
     return requestJson<{ order: AdminOrder }>(`/api/admin/orders/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -262,12 +284,18 @@ export const adminApi = {
   },
 
   deleteOrder(id: string): Promise<{ deletedId: string }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.deleteOrder(id));
+    }
     return requestJson<{ deletedId: string }>(`/api/admin/orders/${id}`, {
       method: 'DELETE',
     });
   },
 
   getProducts(): Promise<{ products: AdminProduct[] }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getProducts());
+    }
     return requestJson<{ products: AdminProduct[] }>('/api/admin/products');
   },
 
@@ -287,6 +315,9 @@ export const adminApi = {
     isBestSeller: boolean;
     isActive: boolean;
   }): Promise<{ product: AdminProduct }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.createProduct(payload));
+    }
     return requestJson<{ product: AdminProduct }>('/api/admin/products', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -312,6 +343,9 @@ export const adminApi = {
       isActive: boolean;
     }>
   ): Promise<{ product: AdminProduct }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.updateProduct(id, payload));
+    }
     return requestJson<{ product: AdminProduct }>(`/api/admin/products/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -319,6 +353,9 @@ export const adminApi = {
   },
 
   deleteProduct(id: string): Promise<{ deletedId: string }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.deleteProduct(id));
+    }
     return requestJson<{ deletedId: string }>(`/api/admin/products/${id}`, {
       method: 'DELETE',
     });
@@ -346,6 +383,9 @@ export const adminApi = {
     branchId: BranchId | 'all';
     status?: string;
   }): Promise<{ payments: AdminPayment[] }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getPayments(params));
+    }
     const search = new URLSearchParams();
     if (params.branchId !== 'all') search.set('branchId', params.branchId);
     if (params.status && params.status !== 'all') search.set('status', params.status);
@@ -364,6 +404,9 @@ export const adminApi = {
     notes: string;
     verifyCashImmediately?: boolean;
   }): Promise<{ payment: AdminPayment }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.recordPayment(payload));
+    }
     return requestJson<{ payment: AdminPayment }>('/api/admin/payments', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -375,6 +418,11 @@ export const adminApi = {
     decision: 'verified' | 'rejected',
     rejectionReason?: string
   ): Promise<{ payment: AdminPayment }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(
+        localPreviewHandlers.verifyPayment(id, decision, rejectionReason)
+      );
+    }
     return requestJson<{ payment: AdminPayment }>(
       `/api/admin/payments/${id}/verify`,
       {
@@ -385,6 +433,9 @@ export const adminApi = {
   },
 
   getExpenses(branchId: BranchId | 'all'): Promise<{ expenses: AdminExpense[] }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getExpenses(branchId));
+    }
     const qs = branchId !== 'all' ? `?branchId=${branchId}` : '';
     return requestJson<{ expenses: AdminExpense[] }>(`/api/admin/expenses${qs}`);
   },
@@ -399,6 +450,9 @@ export const adminApi = {
     paymentMethod: PaymentMethod;
     referenceNumber: string;
   }): Promise<{ expense: AdminExpense }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.createExpense(payload));
+    }
     return requestJson<{ expense: AdminExpense }>('/api/admin/expenses', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -409,6 +463,9 @@ export const adminApi = {
     id: string,
     status: ExpenseStatus
   ): Promise<{ expense: AdminExpense }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.updateExpenseStatus(id, status));
+    }
     return requestJson<{ expense: AdminExpense }>(`/api/admin/expenses/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
@@ -416,12 +473,18 @@ export const adminApi = {
   },
 
   deleteExpense(id: string): Promise<{ deletedId: string }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.deleteExpense(id));
+    }
     return requestJson<{ deletedId: string }>(`/api/admin/expenses/${id}`, {
       method: 'DELETE',
     });
   },
 
   getCustomers(q?: string): Promise<{ customers: AdminCustomer[] }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getCustomers(q));
+    }
     const qs = q && q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
     return requestJson<{ customers: AdminCustomer[] }>(`/api/admin/customers${qs}`);
   },
@@ -429,6 +492,9 @@ export const adminApi = {
   getCustomerDetail(
     id: string
   ): Promise<{ customer: AdminCustomer; orders: AdminOrder[] }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getCustomerDetail(id));
+    }
     return requestJson<{ customer: AdminCustomer; orders: AdminOrder[] }>(
       `/api/admin/customers/${id}`
     );
@@ -442,6 +508,9 @@ export const adminApi = {
     address: string;
     notes: string;
   }): Promise<{ customer: AdminCustomer }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.createCustomer(payload));
+    }
     return requestJson<{ customer: AdminCustomer }>('/api/admin/customers', {
       method: 'POST',
       body: JSON.stringify({
@@ -461,6 +530,9 @@ export const adminApi = {
       notes: string;
     }
   ): Promise<{ customer: AdminCustomer }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.updateCustomer(id, payload));
+    }
     return requestJson<{ customer: AdminCustomer }>(
       `/api/admin/customers/${id}`,
       {
@@ -477,6 +549,9 @@ export const adminApi = {
     branchId: BranchId | 'all';
     status?: string;
   }): Promise<{ inquiries: AdminInquiry[] }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getInquiries(params));
+    }
     const search = new URLSearchParams();
     if (params.branchId !== 'all') search.set('branchId', params.branchId);
     if (params.status && params.status !== 'all') search.set('status', params.status);
@@ -497,6 +572,9 @@ export const adminApi = {
     message: string;
     staffNotes: string;
   }): Promise<{ inquiry: AdminInquiry }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.createInquiry(payload));
+    }
     return requestJson<{ inquiry: AdminInquiry }>('/api/admin/inquiries', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -511,6 +589,9 @@ export const adminApi = {
       targetBudget?: string;
     }
   ): Promise<{ inquiry: AdminInquiry }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.updateInquiry(id, payload));
+    }
     return requestJson<{ inquiry: AdminInquiry }>(`/api/admin/inquiries/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -518,6 +599,9 @@ export const adminApi = {
   },
 
   getSettings(): Promise<AdminSettingsResponse> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getSettings());
+    }
     return requestJson<AdminSettingsResponse>('/api/admin/settings');
   },
 
@@ -540,6 +624,9 @@ export const adminApi = {
       isActive: boolean;
     };
   }): Promise<AdminSettingsResponse> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.updateSettings(payload));
+    }
     return requestJson<AdminSettingsResponse>('/api/admin/settings', {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -547,6 +634,9 @@ export const adminApi = {
   },
 
   getRoles(): Promise<AdminRolesResponse> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.getRoles());
+    }
     return requestJson<AdminRolesResponse>('/api/admin/roles');
   },
 
@@ -556,6 +646,9 @@ export const adminApi = {
     role: StudioRole;
     assignedBranchId?: BranchId | null;
   }): Promise<{ role: AdminUserRole }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.upsertRole(payload));
+    }
     return requestJson<{ role: AdminUserRole }>('/api/admin/roles', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -570,6 +663,9 @@ export const adminApi = {
       displayName?: string;
     }
   ): Promise<{ role: AdminUserRole }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.updateRole(id, payload));
+    }
     return requestJson<{ role: AdminUserRole }>(`/api/admin/roles/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -577,6 +673,9 @@ export const adminApi = {
   },
 
   deleteRole(id: string): Promise<{ deletedId: string }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.deleteRole(id));
+    }
     return requestJson<{ deletedId: string }>(`/api/admin/roles/${id}`, {
       method: 'DELETE',
     });

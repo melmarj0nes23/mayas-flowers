@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Eye, Plus, Search, Users, X } from 'lucide-react';
-import type { AdminCustomer, AdminOrder } from '../../types/admin';
+import { Eye, Plus, Search, ShoppingBag, Users, X } from 'lucide-react';
+import type {
+  AdminCustomer,
+  AdminOrder,
+  OrderDraftPrefill,
+} from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
 import {
   adminApi,
@@ -10,8 +14,20 @@ import {
 } from '../api/adminClient';
 import { AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
+import { useAdminToast } from '../components/AdminToastContext';
 
-export function CustomersPage() {
+interface CustomersPageProps {
+  focusedCustomerId?: string | null;
+  onClearFocusedCustomer?: () => void;
+  onCreateOrderForCustomer?: (prefill: OrderDraftPrefill) => void;
+}
+
+export function CustomersPage({
+  focusedCustomerId,
+  onClearFocusedCustomer,
+  onCreateOrderForCustomer,
+}: CustomersPageProps = {}) {
+  const toast = useAdminToast();
   const [customers, setCustomers] = useState<AdminCustomer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +71,13 @@ export function CustomersPage() {
   useEffect(() => {
     loadCustomers();
   }, [loadCustomers]);
+
+  useEffect(() => {
+    if (!focusedCustomerId) return;
+    openCustomerDetail(focusedCustomerId);
+    onClearFocusedCustomer?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedCustomerId]);
 
   const openCustomerDetail = async (id: string) => {
     setDetailLoading(true);
@@ -127,6 +150,7 @@ export function CustomersPage() {
         });
       }
       setModalOpen(false);
+      toast.success(editingId ? 'Customer updated' : 'Customer added');
       await loadCustomers();
     } catch (err) {
       setFormError(
@@ -380,6 +404,28 @@ export function CustomersPage() {
                       <span className="text-[#6A5E56]">Notes:</span>{' '}
                       {selectedCustomer.notes}
                     </p>
+                  )}
+                  {onCreateOrderForCustomer && (
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cust = selectedCustomer;
+                          setSelectedCustomer(null);
+                          onCreateOrderForCustomer({
+                            branchId: cust.preferredBranchId ?? undefined,
+                            customerName: cust.name,
+                            customerEmail: cust.email,
+                            customerPhone: cust.phone ?? '',
+                            deliveryAddress: cust.address ?? '',
+                          });
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#493D36] text-white text-xs font-medium hover:bg-[#3A302A] transition-colors"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>New Order for {selectedCustomer.name}</span>
+                      </button>
+                    </div>
                   )}
                 </div>
 

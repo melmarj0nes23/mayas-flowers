@@ -35,7 +35,10 @@ export const onRequestGet: PagesFunction = async (context) => {
   const branchParam = url.searchParams.get('branchId');
   const statusParam = url.searchParams.get('status');
 
-  const conditions: string[] = ['1 = 1'];
+  const conditions: string[] = [
+    "o.payment_status IN ('paid', 'partially_paid', 'deposit_paid')",
+    "o.order_status != 'cancelled'",
+  ];
   const params: unknown[] = [];
 
   if (isValidBranchId(branchParam)) {
@@ -51,7 +54,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     .prepare(
       `SELECT p.*, o.receipt_number, o.customer_name
        FROM payments p
-       LEFT JOIN orders o ON o.id = p.order_id
+       INNER JOIN orders o ON o.id = p.order_id
        WHERE ${conditions.join(' AND ')}
        ORDER BY p.created_at DESC
        LIMIT 150`

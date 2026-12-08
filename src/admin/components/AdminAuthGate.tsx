@@ -9,6 +9,7 @@ import {
 import { useAppAuth } from '../../auth/ClerkAuthContext';
 import type { AdminAuthStatus } from '../../types/admin';
 import { adminApi, setAdminTokenResolver } from '../api/adminClient';
+import { setLocalPreviewEnabled } from '../api/localPreviewStore';
 
 interface AdminAuthGateProps {
   authStatus: AdminAuthStatus | null;
@@ -144,6 +145,18 @@ export function AdminAuthGate({
               >
                 Retry Connection
               </button>
+              {import.meta.env.DEV && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocalPreviewEnabled(true);
+                    onAuthenticated();
+                  }}
+                  className="w-full py-2.5 bg-[#F7F4EF] border border-[#777C68] text-[#493D36] text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#E9DED3]/60 transition-colors"
+                >
+                  Enter Local Dev Preview (Sample Data)
+                </button>
+              )}
             </div>
           ) : !clerkEnabled || !authStatus.integrations.clerkConfigured ? (
             <div className="space-y-4">
@@ -171,6 +184,18 @@ export function AdminAuthGate({
               >
                 Retry Connection
               </button>
+              {import.meta.env.DEV && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocalPreviewEnabled(true);
+                    onAuthenticated();
+                  }}
+                  className="w-full py-2.5 bg-[#F7F4EF] border border-[#777C68] text-[#493D36] text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#E9DED3]/60 transition-colors"
+                >
+                  Enter Local Dev Preview (Sample Data)
+                </button>
+              )}
             </div>
           ) : !isSignedIn || !user ? (
             <div className="space-y-5">

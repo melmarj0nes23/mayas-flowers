@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Check, CreditCard, Plus, X, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Check, CreditCard, Plus, Search, X, XCircle } from 'lucide-react';
 import type {
   AdminOrder,
   AdminPayment,
@@ -16,17 +16,26 @@ import {
 } from '../api/adminClient';
 import { AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
+import { useAdminToast } from '../components/AdminToastContext';
 
 interface PaymentsPageProps {
   branchId: BranchId | 'all';
+  onOpenOrder?: (orderId: string) => void;
+  onDataChanged?: () => void;
 }
 
-export function PaymentsPage({ branchId }: PaymentsPageProps) {
+export function PaymentsPage({
+  branchId,
+  onOpenOrder,
+  onDataChanged,
+}: PaymentsPageProps) {
+  const toast = useAdminToast();
   const [payments, setPayments] = useState<AdminPayment[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Record Payment Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -66,6 +75,17 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
   useEffect(() => {
     loadPayments();
   }, [loadPayments]);
+
+  const filteredPayments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return payments;
+    return payments.filter(
+      (p) =>
+        (p.receiptNumber ?? '').toLowerCase().includes(q) ||
+        (p.customerName ?? '').toLowerCase().includes(q) ||
+        (p.referenceNumber ?? '').toLowerCase().includes(q)
+    );
+  }, [payments, searchQuery]);
 
   const openRecordModal = () => {
     setFormError(null);
@@ -115,7 +135,9 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
           paymentMethod === 'cash' && verifyCashImmediately,
       });
       setModalOpen(false);
+      toast.success('Payment recorded');
       await loadPayments();
+      onDataChanged?.();
     } catch (err) {
       setFormError(
         err instanceof Error ? err.message : 'Unable to record payment.'
@@ -128,7 +150,9 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
   const handleVerify = async (paymentId: string) => {
     try {
       await adminApi.verifyPayment(paymentId, 'verified');
+      toast.success('Payment verified');
       await loadPayments();
+      onDataChanged?.();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to verify payment.'
@@ -147,7 +171,9 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
       );
       setRejectTarget(null);
       setRejectionReason('');
+      toast.info('Payment marked rejected');
       await loadPayments();
+      onDataChanged?.();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to reject payment.'
@@ -163,28 +189,68 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+      <div className="bg-white border border-[#E9DED3] p-3 space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="relative flex-1 min-w-0 sm:max-w-xs">
+            <Search className="w-4 h-4 text-[#6A5E56] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search receipt #, customer, ref #..."
+              className="w-full pl-9 pr-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={openRecordModal}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Record Payment</span>
+          </button>
+        </div>
+
+        {/* Mobile: Verification Status Dropdown */}
+        <div className="sm:hidden pt-2 border-t border-[#E9DED3]/70">
           <select
+            aria-label="Filter payments by verification status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+            className="w-full px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
           >
-            <option value="all">All Verification States</option>
-            <option value="pending_verification">Pending Verification</option>
+            <option value="all">All Slips</option>
+            <option value="pending_verification">Pending Review</option>
             <option value="verified">Verified</option>
             <option value="rejected">Rejected</option>
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={openRecordModal}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Record Payment</span>
-        </button>
+        {/* Tablet & Desktop: Quick Filter Pills */}
+        <div className="hidden sm:flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E9DED3]/70">
+          {(
+            [
+              { id: 'all', label: 'All Slips' },
+              { id: 'pending_verification', label: 'Pending Review' },
+              { id: 'verified', label: 'Verified' },
+              { id: 'rejected', label: 'Rejected' },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setStatusFilter(pill.id)}
+              className={`px-2.5 py-1 text-[11px] uppercase tracking-[0.1em] border transition-colors ${
+                statusFilter === pill.id
+                  ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
+                  : 'bg-[#F7F4EF]/60 text-[#6A5E56] border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="bg-white border border-[#E9DED3]">
@@ -194,7 +260,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
               <div key={n} className="h-10 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
-        ) : payments.length === 0 ? (
+        ) : filteredPayments.length === 0 ? (
           <div className="px-5 py-12 text-center max-w-md mx-auto">
             <CreditCard className="w-7 h-7 text-[#C9AFA3] mx-auto mb-2.5" />
             <p className="font-serif text-xl text-[#493D36] mb-1.5">
@@ -217,7 +283,7 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
           <>
             {/* Mobile & Tablet Accordion Rows */}
             <div className="lg:hidden divide-y divide-[#E9DED3]">
-              {payments.map((payment) => (
+              {filteredPayments.map((payment) => (
                 <AdminRowAccordion
                   key={payment.id}
                   header={
@@ -311,8 +377,8 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
                     <th className="py-2.5 px-4 font-medium text-right">Verification</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
-                  {payments.map((payment) => (
+                  <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
+                  {filteredPayments.map((payment) => (
                     <tr key={payment.id} className="hover:bg-[#F7F4EF]/40">
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <div className="font-medium tabular-nums text-[#493D36]">
@@ -487,9 +553,46 @@ export function PaymentsPage({ branchId }: PaymentsPageProps) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
-                    Amount (₱) *
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs uppercase tracking-[0.14em] text-[#6A5E56]">
+                      Amount (₱) *
+                    </label>
+                    {(() => {
+                      const chosen = orders.find((o) => o.id === orderId);
+                      if (!chosen || chosen.balanceDueCentavos <= 0) return null;
+                      const full = (chosen.balanceDueCentavos / 100)
+                        .toFixed(2)
+                        .replace(/\.00$/, '');
+                      const half = (Math.round(chosen.balanceDueCentavos / 2) / 100)
+                        .toFixed(2)
+                        .replace(/\.00$/, '');
+                      return (
+                        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.08em]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAmountPesos(half);
+                              setPaymentKind('partial');
+                            }}
+                            className="text-[#777C68] hover:text-[#493D36] underline"
+                          >
+                            50%
+                          </button>
+                          <span className="text-[#E9DED3]">·</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAmountPesos(full);
+                              setPaymentKind('full');
+                            }}
+                            className="text-[#777C68] hover:text-[#493D36] underline"
+                          >
+                            Full
+                          </button>
+                        </div>
+                      );
+                    })()}
+                  </div>
                   <input
                     type="number"
                     min="1"

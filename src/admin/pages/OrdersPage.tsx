@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  ClipboardList,
   CreditCard,
   Eye,
   Pencil,
@@ -14,11 +15,13 @@ import type {
   AdminOrder,
   AdminProduct,
   FulfillmentType,
+  OrderDraftPrefill,
   OrderStatus,
   OrderTimeSlot,
   PaymentMethod,
 } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
+import { getManilaScheduleInfo } from '../../utils/studioSchedule';
 import {
   adminApi,
   formatBranchLabel,
@@ -30,10 +33,27 @@ import {
 } from '../api/adminClient';
 import { AdminAccordion, AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
+import { useAdminToast } from '../components/AdminToastContext';
 import { OrderReceiptModal } from '../components/OrderReceiptModal';
+import { ProductionSheetModal } from '../components/ProductionSheetModal';
+import { getNextOrderAction } from '../utils/orderStatusFlow';
 
 interface OrdersPageProps {
   branchId: BranchId | 'all';
+  focusedOrderId?: string | null;
+  onClearFocusedOrder?: () => void;
+  draftPrefill?: OrderDraftPrefill | null;
+  onClearDraftPrefill?: () => void;
+  onDataChanged?: () => void;
+}
+
+type DateQuickFilter = 'all' | 'today' | 'tomorrow' | 'overdue';
+type FulfillmentQuickFilter = 'all' | FulfillmentType;
+
+function addDays(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + days));
+  return dt.toISOString().slice(0, 10);
 }
 
 const ORDER_STATUS_OPTIONS: Array<{ value: OrderStatus; label: string }> = [
@@ -73,14 +93,29 @@ function centavosToPesoString(centavos: number): string {
   return (centavos / 100).toFixed(2).replace(/\.00$/, '');
 }
 
-export function OrdersPage({ branchId }: OrdersPageProps) {
+export function OrdersPage({
+  branchId,
+  focusedOrderId,
+  onClearFocusedOrder,
+  draftPrefill,
+  onClearDraftPrefill,
+  onDataChanged,
+}: OrdersPageProps) {
+  const toast = useAdminToast();
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [dateFilter, setDateFilter] = useState<DateQuickFilter>('all');
+  const [fulfillmentFilter, setFulfillmentFilter] =
+    useState<FulfillmentQuickFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [advancingId, setAdvancingId] = useState<string | null>(null);
+  const [productionSheetOpen, setProductionSheetOpen] = useState(false);
+  const [productionSheetLoading, setProductionSheetLoading] = useState(false);
+  const [productionSheetOrders, setProductionSheetOrders] = useState<AdminOrder[]>([]);
 
   // Detail Drawer State
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
@@ -140,7 +175,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
     useState<FulfillmentType>('delivery');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [scheduledDate, setScheduledDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    () => getManilaScheduleInfo().todayDateStr
   );
   const [scheduledTimeSlot, setScheduledTimeSlot] = useState('');
   const [deliveryFeePesos, setDeliveryFeePesos] = useState('150');
@@ -155,20 +190,25 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
     Array<{ productId: string; quantity: number }>
   >([]);
 
+  useEffect(() => {
+    adminApi
+      .getProducts()
+      .then((res) => setProducts(res.products.filter((p) => p.isActive)))
+      .catch(() => {
+        // ignore background product load errors
+      });
+  }, []);
+
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [ordersRes, productsRes] = await Promise.all([
-        adminApi.getOrders({
-          branchId,
-          status: statusFilter,
-          q: searchQuery,
-        }),
-        adminApi.getProducts(),
-      ]);
+      const ordersRes = await adminApi.getOrders({
+        branchId,
+        status: statusFilter,
+        q: searchQuery,
+      });
       setOrders(ordersRes.orders);
-      setProducts(productsRes.products.filter((p) => p.isActive));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load orders.');
     } finally {
@@ -179,6 +219,37 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
   useEffect(() => {
     loadOrders();
   }, [loadOrders]);
+
+  const todayManila = getManilaScheduleInfo().todayDateStr;
+  const tomorrowManila = addDays(todayManila, 1);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      if (
+        fulfillmentFilter !== 'all' &&
+        order.fulfillmentType !== fulfillmentFilter
+      ) {
+        return false;
+      }
+      if (dateFilter === 'today' && order.scheduledDate !== todayManila) {
+        return false;
+      }
+      if (dateFilter === 'tomorrow' && order.scheduledDate !== tomorrowManila) {
+        return false;
+      }
+      if (
+        dateFilter === 'overdue' &&
+        !(
+          order.scheduledDate < todayManila &&
+          order.orderStatus !== 'completed' &&
+          order.orderStatus !== 'cancelled'
+        )
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [orders, fulfillmentFilter, dateFilter, todayManila, tomorrowManila]);
 
   const hydrateDetailControls = (ord: AdminOrder) => {
     setNextOrderStatus(ord.orderStatus);
@@ -387,9 +458,112 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
     }
   };
 
+  useEffect(() => {
+    if (!focusedOrderId) return;
+    openOrderDetail(focusedOrderId);
+    onClearFocusedOrder?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedOrderId]);
+
+  useEffect(() => {
+    if (!draftPrefill) return;
+    setNewBranchId(
+      draftPrefill.branchId ?? (branchId === 'all' ? 'calaca' : branchId)
+    );
+    setCustomerName(draftPrefill.customerName ?? '');
+    setCustomerEmail(draftPrefill.customerEmail ?? '');
+    setCustomerPhone(draftPrefill.customerPhone ?? '');
+    setRecipientName(
+      draftPrefill.recipientName ?? draftPrefill.customerName ?? ''
+    );
+    setRecipientPhone(
+      draftPrefill.recipientPhone ?? draftPrefill.customerPhone ?? ''
+    );
+    setFulfillmentType(draftPrefill.fulfillmentType ?? 'delivery');
+    setDeliveryAddress(draftPrefill.deliveryAddress ?? '');
+    setScheduledDate(
+      draftPrefill.scheduledDate || getManilaScheduleInfo().todayDateStr
+    );
+    setOrderNotes(draftPrefill.notes ?? '');
+    setCreateError(null);
+    setScheduledTimeSlot('');
+    setPaymentAmountPesos('');
+    setCustomTotalPesos('');
+    setPaymentStatus('unpaid');
+    setPaymentMethod('cash');
+    setDraftItems(products.length > 0 ? [{ productId: '', quantity: 1 }] : []);
+    setCreateOpen(true);
+    onClearDraftPrefill?.();
+  }, [draftPrefill, branchId, products.length, onClearDraftPrefill]);
+
+  const handleQuickAdvance = async (order: AdminOrder) => {
+    const next = getNextOrderAction(order.orderStatus, order.fulfillmentType);
+    if (!next) return;
+    setAdvancingId(order.id);
+    try {
+      const res = await adminApi.updateOrder(order.id, {
+        orderStatus: next.nextStatus,
+        statusNote: `Quick action: ${next.label}`,
+      });
+      if (selectedOrder?.id === order.id) {
+        setSelectedOrder(res.order);
+        hydrateDetailControls(res.order);
+      }
+      toast.success(`${order.receiptNumber} → ${next.label}`);
+      await loadOrders();
+      onDataChanged?.();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Unable to update order status.'
+      );
+    } finally {
+      setAdvancingId(null);
+    }
+  };
+
+  const handleOpenProductionSheet = async () => {
+    setProductionSheetOpen(true);
+    setProductionSheetLoading(true);
+    try {
+      const hydrated = await Promise.all(
+        filteredOrders.map(async (ord) => {
+          if (ord.items && ord.items.length > 0) return ord;
+          try {
+            const res = await adminApi.getOrderDetail(ord.id);
+            return res.order;
+          } catch {
+            return ord;
+          }
+        })
+      );
+      setProductionSheetOrders(hydrated);
+    } finally {
+      setProductionSheetLoading(false);
+    }
+  };
+
+  const productionFilterSummary = [
+    formatBranchLabel(branchId),
+    dateFilter === 'all'
+      ? 'All Dates'
+      : dateFilter === 'today'
+        ? 'Today'
+        : dateFilter === 'tomorrow'
+          ? 'Tomorrow'
+          : 'Overdue',
+    fulfillmentFilter === 'all'
+      ? 'All Types'
+      : formatFulfillmentLabel(fulfillmentFilter),
+    statusFilter === 'all'
+      ? 'All Statuses'
+      : ORDER_STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label ??
+        statusFilter,
+  ].join(' · ');
+
   const openCreateModal = () => {
     setNewBranchId(branchId === 'all' ? 'calaca' : branchId);
     setCreateError(null);
+    setScheduledDate(getManilaScheduleInfo().todayDateStr);
     setScheduledTimeSlot('');
     setPaymentAmountPesos('');
     setCustomTotalPesos('');
@@ -469,7 +643,9 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
       setPaymentMethod('cash');
       setCardMessage('');
       setOrderNotes('');
+      toast.success('Studio order created');
       await loadOrders();
+      onDataChanged?.();
     } catch (err) {
       setCreateError(
         err instanceof Error ? err.message : 'Unable to create order.'
@@ -487,42 +663,135 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
         </div>
       )}
 
-      {/* Compact Toolbar */}
-      <div className="bg-white border border-[#E9DED3] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
-          <div className="relative flex-1 min-w-0 sm:max-w-xs">
-            <Search className="w-4 h-4 text-[#6A5E56] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search receipt, customer..."
-              className="w-full pl-9 pr-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
-            />
+      {/* Compact Toolbar + Quick Schedule/Fulfillment Pills */}
+      <div className="bg-white border border-[#E9DED3] p-3 space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+            <div className="relative flex-1 min-w-0 sm:max-w-xs">
+              <Search className="w-4 h-4 text-[#6A5E56] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search receipt, customer..."
+                className="w-full pl-9 pr-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+              />
+            </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+            >
+              <option value="all">All Statuses</option>
+              {ORDER_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
 
+          <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+            <button
+              type="button"
+              disabled={filteredOrders.length === 0}
+              onClick={handleOpenProductionSheet}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#F7F4EF] border border-[#E9DED3] text-[#493D36] text-xs sm:text-sm font-medium hover:border-[#493D36] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <ClipboardList className="w-4 h-4" />
+              <span>Team Sheet</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Studio Order</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile: Side-by-side dropdowns (1 line) */}
+        <div className="sm:hidden grid grid-cols-2 gap-2 pt-2 border-t border-[#E9DED3]/70">
           <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+            aria-label="Filter orders by schedule"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value as DateQuickFilter)}
+            className="w-full px-2.5 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
           >
-            <option value="all">All Statuses</option>
-            {ORDER_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="tomorrow">Tomorrow</option>
+            <option value="overdue">Overdue</option>
+          </select>
+
+          <select
+            aria-label="Filter orders by fulfillment type"
+            value={fulfillmentFilter}
+            onChange={(e) =>
+              setFulfillmentFilter(e.target.value as FulfillmentQuickFilter)
+            }
+            className="w-full px-2.5 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+          >
+            <option value="all">All Types</option>
+            <option value="delivery">Delivery</option>
+            <option value="pickup">Pickup</option>
+            <option value="walk_in">Walk-in</option>
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Studio Order</span>
-        </button>
+        {/* Tablet & Desktop: Quick Filter Pills */}
+        <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E9DED3]/70">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'All Dates' },
+                { id: 'today', label: 'Today' },
+                { id: 'tomorrow', label: 'Tomorrow' },
+                { id: 'overdue', label: 'Overdue' },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setDateFilter(pill.id)}
+                className={`px-2.5 py-1 text-[11px] uppercase tracking-[0.1em] border transition-colors ${
+                  dateFilter === pill.id
+                    ? 'bg-[#493D36] text-[#F7F4EF] border-[#493D36]'
+                    : 'bg-[#F7F4EF]/60 text-[#6A5E56] border-[#E9DED3] hover:border-[#493D36] hover:text-[#493D36]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'All Types' },
+                { id: 'delivery', label: 'Delivery' },
+                { id: 'pickup', label: 'Pickup' },
+                { id: 'walk_in', label: 'Walk-in' },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setFulfillmentFilter(pill.id)}
+                className={`px-2.5 py-1 text-[11px] uppercase tracking-[0.1em] border transition-colors ${
+                  fulfillmentFilter === pill.id
+                    ? 'bg-[#777C68] text-white border-[#777C68]'
+                    : 'bg-white text-[#6A5E56] border-[#E9DED3] hover:border-[#777C68] hover:text-[#493D36]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Orders List (Mobile/Tablet Accordion + Desktop Compact Table) */}
@@ -533,7 +802,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
               <div key={n} className="h-10 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
-        ) : orders.length === 0 ? (
+        ) : filteredOrders.length === 0 ? (
           <div className="px-5 py-12 text-center max-w-md mx-auto">
             <ShoppingBag className="w-7 h-7 text-[#C9AFA3] mx-auto mb-2.5" />
             <p className="font-serif text-xl text-[#493D36] mb-1.5">
@@ -556,7 +825,7 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
           <>
             {/* Mobile & Tablet Accordion Rows */}
             <div className="lg:hidden divide-y divide-[#E9DED3]">
-              {orders.map((order) => {
+              {filteredOrders.map((order) => {
                 const customerLabel =
                   order.customerName ||
                   (order.fulfillmentType === 'walk_in'
@@ -631,6 +900,25 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                       )}
                     </div>
                     <div className="pt-1 flex items-center gap-2">
+                      {(() => {
+                        const nextAction = getNextOrderAction(
+                          order.orderStatus,
+                          order.fulfillmentType
+                        );
+                        if (!nextAction) return null;
+                        return (
+                          <button
+                            type="button"
+                            disabled={advancingId === order.id}
+                            onClick={() => handleQuickAdvance(order)}
+                            className="flex-1 inline-flex items-center justify-center px-3 py-1.5 bg-[#777C68] text-white text-xs font-medium hover:bg-[#646957] disabled:opacity-50"
+                          >
+                            {advancingId === order.id
+                              ? 'Updating...'
+                              : nextAction.label}
+                          </button>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={() => openOrderDetail(order.id)}
@@ -661,8 +949,17 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
-                  {orders.map((order) => (
-                    <tr key={order.id} className="hover:bg-[#F7F4EF]/50">
+                  {filteredOrders.map((order) => {
+                    const nextAction = getNextOrderAction(
+                      order.orderStatus,
+                      order.fulfillmentType
+                    );
+                    return (
+                    <tr
+                      key={order.id}
+                      onClick={() => openOrderDetail(order.id)}
+                      className="hover:bg-[#F7F4EF]/50 cursor-pointer transition-colors"
+                    >
                       <td className="py-2.5 px-4 font-medium tabular-nums text-[#493D36] whitespace-nowrap">
                         {order.receiptNumber}
                       </td>
@@ -711,18 +1008,32 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                           of {formatPhp(order.totalCentavos)}
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => openOrderDetail(order.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#E9DED3] text-xs font-medium text-[#493D36] hover:bg-[#F7F4EF]"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Details</span>
-                        </button>
+                      <td
+                        className="py-2.5 px-4 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {nextAction ? (
+                          <button
+                            type="button"
+                            disabled={advancingId === order.id}
+                            onClick={() => handleQuickAdvance(order)}
+                            className="w-[120px] inline-flex items-center justify-center px-2.5 py-1 bg-[#493D36] text-white text-xs font-medium hover:bg-[#3A302A] disabled:opacity-50 transition-colors"
+                          >
+                            {advancingId === order.id ? '...' : nextAction.label}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openOrderDetail(order.id)}
+                            className="w-[120px] inline-flex items-center justify-center px-2.5 py-1 border border-[#E9DED3] text-xs text-[#6A5E56] hover:text-[#493D36] hover:bg-[#F7F4EF] transition-colors"
+                          >
+                            View
+                          </button>
+                        )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -778,15 +1089,75 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
               </div>
             ) : (
               <>
-                {/* Primary Drawer Action Bar: Generate Receipt, Edit, Delete */}
+                {/* Primary Drawer Action Bar: Next Step, Mark Paid, Generate Receipt, Edit, Delete */}
                 <div className="flex flex-wrap items-center gap-2">
+                  {(() => {
+                    const nextAction = getNextOrderAction(
+                      selectedOrder.orderStatus,
+                      selectedOrder.fulfillmentType
+                    );
+                    if (!nextAction) return null;
+                    return (
+                      <button
+                        type="button"
+                        disabled={advancingId === selectedOrder.id}
+                        onClick={() => handleQuickAdvance(selectedOrder)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#777C68] text-white text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#646957] disabled:opacity-50 transition-colors"
+                      >
+                        <span>
+                          {advancingId === selectedOrder.id
+                            ? 'Updating...'
+                            : nextAction.label}
+                        </span>
+                      </button>
+                    );
+                  })()}
+                  {selectedOrder.balanceDueCentavos > 0 && (
+                    <button
+                      type="button"
+                      disabled={updatingPayment}
+                      onClick={async () => {
+                        setUpdatingPayment(true);
+                        try {
+                          const res = await adminApi.updateOrder(
+                            selectedOrder.id,
+                            {
+                              paymentUpdate: {
+                                status: 'paid',
+                                amountCentavos: selectedOrder.balanceDueCentavos,
+                                method: selectedOrder.paymentMethod ?? 'cash',
+                                notes: 'Marked paid in full from Order Details.',
+                              },
+                            }
+                          );
+                          setSelectedOrder(res.order);
+                          hydrateDetailControls(res.order);
+                          toast.success(`${selectedOrder.receiptNumber} marked Paid`);
+                          await loadOrders();
+                          onDataChanged?.();
+                        } catch (err) {
+                          setDetailError(
+                            err instanceof Error
+                              ? err.message
+                              : 'Unable to mark order paid.'
+                          );
+                        } finally {
+                          setUpdatingPayment(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-[#F7F4EF] text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#3A302A] disabled:opacity-50 transition-colors"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" />
+                      <span>Mark Paid</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setReceiptOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-[#F7F4EF] text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#3A302A] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-xs font-medium tracking-[0.06em] uppercase hover:border-[#493D36] transition-colors"
                   >
                     <Receipt className="w-3.5 h-3.5" />
-                    <span>Generate Receipt</span>
+                    <span>Receipt</span>
                   </button>
                   <button
                     type="button"
@@ -794,12 +1165,12 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E9DED3] bg-[#F7F4EF] text-[#493D36] text-xs font-medium tracking-[0.06em] uppercase hover:border-[#493D36] transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                    <span>{editMode ? 'Cancel Edit' : 'Edit Order'}</span>
+                    <span>{editMode ? 'Cancel Edit' : 'Edit'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteOpen((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E2B9B4] bg-[#FDF5F4] text-[#8F4A43] text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#F9E7E5] transition-colors ml-auto"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E2B9B4] bg-[#FDF5F4] text-[#8F4A43] text-xs font-medium tracking-[0.06em] uppercase hover:bg-[#F9E7E5] transition-colors ml-auto"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
@@ -1535,6 +1906,15 @@ export function OrdersPage({ branchId }: OrdersPageProps) {
         <OrderReceiptModal
           order={selectedOrder}
           onClose={() => setReceiptOpen(false)}
+        />
+      )}
+
+      {productionSheetOpen && (
+        <ProductionSheetModal
+          orders={productionSheetOrders}
+          loading={productionSheetLoading}
+          filterSummary={productionFilterSummary}
+          onClose={() => setProductionSheetOpen(false)}
         />
       )}
 

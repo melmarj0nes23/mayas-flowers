@@ -254,3 +254,17 @@ export interface AdminAuthStatus {
     r2Configured: boolean;
   };
 }
+
+export interface OrderDraftPrefill {
+  branchId?: BranchId;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  fulfillmentType?: FulfillmentType;
+  deliveryAddress?: string;
+  scheduledDate?: string;
+  notes?: string;
+  sourceInquiryId?: string;
+}

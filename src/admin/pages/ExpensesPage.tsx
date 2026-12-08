@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Check, Plus, Receipt, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Check, Plus, Receipt, Search, Trash2, X } from 'lucide-react';
 import type {
   AdminExpense,
   ExpenseStatus,
   PaymentMethod,
 } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
+import { getManilaScheduleInfo } from '../../utils/studioSchedule';
 import {
   adminApi,
   formatBranchLabel,
@@ -15,6 +16,7 @@ import {
 } from '../api/adminClient';
 import { AdminRowAccordion } from '../components/AdminAccordion';
 import { AdminStatusBadge } from '../components/AdminStatusBadge';
+import { useAdminToast } from '../components/AdminToastContext';
 
 interface ExpensesPageProps {
   branchId: BranchId | 'all';
@@ -31,9 +33,12 @@ const EXPENSE_CATEGORIES = [
 ];
 
 export function ExpensesPage({ branchId }: ExpensesPageProps) {
+  const toast = useAdminToast();
   const [expenses, setExpenses] = useState<AdminExpense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -48,7 +53,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
   const [description, setDescription] = useState('');
   const [amountPesos, setAmountPesos] = useState('');
   const [expenseDate, setExpenseDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    () => getManilaScheduleInfo().todayDateStr
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [referenceNumber, setReferenceNumber] = useState('');
@@ -72,7 +77,25 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
     loadExpenses();
   }, [loadExpenses]);
 
-  const activeTotalCentavos = expenses
+  const filteredExpenses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return expenses.filter((item) => {
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) {
+        return false;
+      }
+      if (
+        q &&
+        !item.vendorName.toLowerCase().includes(q) &&
+        !item.description.toLowerCase().includes(q) &&
+        !item.category.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [expenses, categoryFilter, searchQuery]);
+
+  const activeTotalCentavos = filteredExpenses
     .filter((item) => item.status !== 'voided')
     .reduce((sum, item) => sum + item.amountCentavos, 0);
 
@@ -82,7 +105,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
     setVendorName('');
     setDescription('');
     setAmountPesos('');
-    setExpenseDate(new Date().toISOString().slice(0, 10));
+    setExpenseDate(getManilaScheduleInfo().todayDateStr);
     setPaymentMethod('cash');
     setReferenceNumber('');
     setFormError(null);
@@ -111,6 +134,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
         referenceNumber: referenceNumber.trim(),
       });
       setModalOpen(false);
+      toast.success('Expense recorded');
       await loadExpenses();
     } catch (err) {
       setFormError(
@@ -124,6 +148,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
   const handleStatusChange = async (id: string, status: ExpenseStatus) => {
     try {
       await adminApi.updateExpenseStatus(id, status);
+      toast.success(`Expense marked ${status}`);
       await loadExpenses();
     } catch (err) {
       setError(
@@ -136,6 +161,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
     try {
       await adminApi.deleteExpense(id);
       setConfirmDeleteId(null);
+      toast.info('Expense deleted');
       await loadExpenses();
     } catch (err) {
       setError(
@@ -152,23 +178,50 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
         </div>
       )}
 
-      <div className="bg-white border border-[#E9DED3] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
-            Active Studio Expenses
-          </p>
-          <p className="font-serif text-2xl sm:text-3xl text-[#493D36] tabular-nums leading-tight">
-            {formatPhp(activeTotalCentavos)}
-          </p>
+      <div className="bg-white border border-[#E9DED3] p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[#6A5E56]">
+              Active Studio Expenses
+            </p>
+            <p className="font-serif text-2xl sm:text-3xl text-[#493D36] tabular-nums leading-tight">
+              {formatPhp(activeTotalCentavos)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openModal}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Expense</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={openModal}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Expense</span>
-        </button>
+
+        <div className="pt-3 border-t border-[#E9DED3]/70 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0 sm:max-w-xs">
+            <Search className="w-4 h-4 text-[#6A5E56] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search vendor or description..."
+              className="w-full pl-9 pr-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36] focus:outline-none focus:border-[#777C68]"
+            />
+          </div>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="w-full sm:w-auto px-3 py-1.5 bg-[#F7F4EF] border border-[#E9DED3] text-sm text-[#493D36]"
+          >
+            <option value="all">All Categories</option>
+            {EXPENSE_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="bg-white border border-[#E9DED3]">
@@ -178,7 +231,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
               <div key={n} className="h-10 bg-[#F7F4EF] animate-pulse" />
             ))}
           </div>
-        ) : expenses.length === 0 ? (
+        ) : filteredExpenses.length === 0 ? (
           <div className="px-5 py-12 text-center max-w-md mx-auto">
             <Receipt className="w-7 h-7 text-[#C9AFA3] mx-auto mb-2.5" />
             <p className="font-serif text-xl text-[#493D36] mb-1.5">
@@ -201,7 +254,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
           <>
             {/* Mobile & Tablet Accordion Rows */}
             <div className="lg:hidden divide-y divide-[#E9DED3]">
-              {expenses.map((exp) => (
+              {filteredExpenses.map((exp) => (
                 <AdminRowAccordion
                   key={exp.id}
                   header={
@@ -286,7 +339,7 @@ export function ExpensesPage({ branchId }: ExpensesPageProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E9DED3] text-xs sm:text-sm">
-                  {expenses.map((exp) => (
+                  {filteredExpenses.map((exp) => (
                     <tr key={exp.id} className="hover:bg-[#F7F4EF]/40">
                       <td className="py-2.5 px-4 tabular-nums text-[#6A5E56] whitespace-nowrap">
                         {formatShortDate(exp.expenseDate)}
