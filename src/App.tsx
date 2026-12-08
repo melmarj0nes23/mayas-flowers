@@ -907,7 +907,7 @@ export default function App() {
         branches={branches}
         onNavigate={handleNavigate}
         onOpenPolicy={setPolicyDoc}
-        compactOnMobile={activeRoute === 'shop'}
+        compactOnMobile={activeRoute === 'shop' || activeRoute === 'product'}
       />
 
       {/* Interactive Drawers & Modals */}
