@@ -598,6 +598,15 @@ export const adminApi = {
     });
   },
 
+  deleteInquiry(id: string): Promise<{ deletedId: string }> {
+    if (isLocalPreviewEnabled()) {
+      return Promise.resolve(localPreviewHandlers.deleteInquiry(id));
+    }
+    return requestJson<{ deletedId: string }>(`/api/admin/inquiries/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
   getSettings(): Promise<AdminSettingsResponse> {
     if (isLocalPreviewEnabled()) {
       return Promise.resolve(localPreviewHandlers.getSettings());

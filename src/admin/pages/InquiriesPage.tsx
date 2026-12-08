@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, MessageSquare, Plus, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, Eye, MessageSquare, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import type { AdminInquiry, InquiryStatus, OrderDraftPrefill } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
 import { TARGET_BUDGET_OPTIONS } from '../../utils/inquiryOptions';
@@ -49,6 +49,8 @@ export function InquiriesPage({
   const [nextTargetBudget, setNextTargetBudget] = useState('');
   const [staffNotes, setStaffNotes] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Create Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -109,6 +111,26 @@ export function InquiriesPage({
     setNextStatus(inquiry.status);
     setNextTargetBudget(inquiry.targetBudget ?? '');
     setStaffNotes(inquiry.staffNotes ?? '');
+    setConfirmDeleteOpen(false);
+  };
+
+  const handleDeleteInquiry = async () => {
+    if (!selectedInquiry) return;
+    setDeleting(true);
+    try {
+      await adminApi.deleteInquiry(selectedInquiry.id);
+      setSelectedInquiry(null);
+      setConfirmDeleteOpen(false);
+      toast.info('Inquiry deleted');
+      await loadInquiries();
+      onDataChanged?.();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to delete inquiry.'
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleUpdateInquiry = async (e: FormEvent) => {
@@ -632,7 +654,40 @@ export function InquiriesPage({
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen((prev) => !prev)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 border border-[#E2B9B4] bg-[#FDF5F4] text-[#8F4A43] text-xs font-medium uppercase tracking-[0.06em] hover:bg-[#F9E7E5] transition-colors whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+
+                {confirmDeleteOpen && (
+                  <div className="p-3 bg-[#FDF5F4] border border-[#E2B9B4] space-y-2.5 text-xs text-[#8F4A43]">
+                    <p className="font-medium">
+                      Permanently delete this inquiry from {selectedInquiry.customerName}?
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        onClick={handleDeleteInquiry}
+                        className="px-3 py-1.5 bg-[#8F4A43] text-white font-medium hover:bg-[#733A34] disabled:opacity-60"
+                      >
+                        {deleting ? 'Deleting...' : 'Confirm Delete'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteOpen(false)}
+                        className="px-3 py-1.5 bg-white border border-[#E2B9B4] text-[#493D36] hover:bg-[#F7F4EF]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
             </form>
           </div>
         </div>

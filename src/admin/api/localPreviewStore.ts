@@ -1104,6 +1104,11 @@ export const localPreviewHandlers = {
     return { inquiry: updated };
   },
 
+  deleteInquiry(id: string): { deletedId: string } {
+    seedInquiries = seedInquiries.filter((i) => i.id !== id);
+    return { deletedId: id };
+  },
+
   getSettings(): AdminSettingsResponse {
     return seedSettings;
   },

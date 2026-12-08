@@ -91,3 +91,38 @@ export const onRequestPatch: PagesFunction = async (context) => {
 
   return jsonOk({ inquiry: updated ? mapInquiryRow(updated) : null });
 };
+
+export const onRequestDelete: PagesFunction = async (context) => {
+  const db = requireDb(context.env);
+  if (!db) {
+    return jsonError('D1 database binding DB is not configured.', 503, 'D1_MISSING');
+  }
+  await ensureD1Schema(db);
+  const authError = await requireAdminAuth(context, db);
+  if (authError) return authError;
+
+  const inquiryId = context.params.id;
+  if (!inquiryId) {
+    return jsonError('Inquiry ID is required.', 400);
+  }
+
+  const existing = await db
+    .prepare('SELECT id, branch_id, customer_name FROM inquiries WHERE id = ?')
+    .bind(inquiryId)
+    .first<{ id: string; branch_id: string; customer_name: string }>();
+  if (!existing) {
+    return jsonError('Inquiry not found.', 404, 'NOT_FOUND');
+  }
+
+  await db.prepare('DELETE FROM inquiries WHERE id = ?').bind(inquiryId).run();
+
+  await writeAuditLog(db, {
+    branchId: existing.branch_id,
+    action: 'inquiry_deleted',
+    entityType: 'inquiry',
+    entityId: inquiryId,
+    summary: `Deleted inquiry from ${existing.customer_name}.`,
+  });
+
+  return jsonOk({ deletedId: inquiryId });
+};
