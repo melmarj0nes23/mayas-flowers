@@ -8,7 +8,6 @@ import {
   MessageSquare,
   Plus,
   Receipt,
-  RefreshCw,
 } from 'lucide-react';
 import type { AdminOrder, AdminOverviewData, AdminSection } from '../../types/admin';
 import type { BranchId } from '../../types/storefront';
@@ -499,24 +498,14 @@ export function OverviewPage({
               .
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={loadOverview}
-              className="p-1.5 border border-[#E9DED3] text-[#6A5E56] hover:text-[#493D36] hover:bg-[#F7F4EF]"
-              aria-label="Refresh overview"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateSection('orders')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#493D36] text-white text-xs sm:text-sm font-medium hover:bg-[#3A302A] transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Orders</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateSection('orders')}
+            className="w-[104px] sm:w-[120px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#493D36] text-white text-xs font-medium hover:bg-[#3A302A] transition-colors shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Orders</span>
+          </button>
         </div>
 
         {loading ? (
