@@ -89,54 +89,25 @@ export function Header({
 
   useLayoutEffect(() => {
     if (!mobileMenuOpen) return;
-    restoreScrollOnCloseRef.current = true;
 
-    const scrollY = window.scrollY;
     const html = document.documentElement;
     const body = document.body;
 
     const prevHtmlOverflow = html.style.overflow;
     const prevHtmlOverscroll = html.style.overscrollBehavior;
     const prevBodyOverflow = body.style.overflow;
-    const prevBodyPosition = body.style.position;
-    const prevBodyTop = body.style.top;
-    const prevBodyLeft = body.style.left;
-    const prevBodyRight = body.style.right;
-    const prevBodyWidth = body.style.width;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
 
     html.style.overflow = 'hidden';
     html.style.overscrollBehavior = 'none';
     body.style.overflow = 'hidden';
-    body.style.position = 'fixed';
-    body.style.top = `-${scrollY}px`;
-    body.style.left = '0';
-    body.style.right = '0';
-    body.style.width = '100%';
+    body.style.overscrollBehavior = 'none';
 
     return () => {
-      const prevScrollBehavior = html.style.scrollBehavior;
-      html.style.scrollBehavior = 'auto';
-
       html.style.overflow = prevHtmlOverflow;
       html.style.overscrollBehavior = prevHtmlOverscroll;
       body.style.overflow = prevBodyOverflow;
-      body.style.position = prevBodyPosition;
-      body.style.top = prevBodyTop;
-      body.style.left = prevBodyLeft;
-      body.style.right = prevBodyRight;
-      body.style.width = prevBodyWidth;
-
-      if (restoreScrollOnCloseRef.current) {
-        window.scrollTo({
-          top: scrollY,
-          left: 0,
-          behavior: 'instant' as ScrollBehavior,
-        });
-      }
-
-      requestAnimationFrame(() => {
-        html.style.scrollBehavior = prevScrollBehavior;
-      });
+      body.style.overscrollBehavior = prevBodyOverscroll;
     };
   }, [mobileMenuOpen]);
 
@@ -482,10 +453,10 @@ export function Header({
               </div>
             </div>
 
-            {/* Scrollable Full-Screen Menu Body (isolated scroll, zero background chaining) */}
+            {/* Scrollable Full-Screen Menu Body */}
             <nav
               aria-label="Mobile navigation links"
-              className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-between"
+              className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col"
             >
               <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
                 {NAV_ITEMS.map((item) => {
@@ -514,7 +485,7 @@ export function Header({
               </ul>
 
               {/* Branch-Specific Social Links */}
-              <div className="mt-8 pt-6 border-t border-[#E9DED3] flex items-center justify-between gap-4">
+              <div className="mt-6 pt-5 border-t border-[#E9DED3] flex items-center justify-between gap-4">
                 <p className="text-[11px] tracking-[0.16em] uppercase text-[#777C68]">
                   Follow · {selectedBranchId === 'lemery' ? 'Lemery' : 'Calaca'}
                 </p>
