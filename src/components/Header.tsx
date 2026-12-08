@@ -456,7 +456,7 @@ export function Header({
             {/* Scrollable Full-Screen Menu Body */}
             <nav
               aria-label="Mobile navigation links"
-              className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col"
+              className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-4"
             >
               <ul className="flex flex-col divide-y divide-[#E9DED3]/70">
                 {NAV_ITEMS.map((item) => {
@@ -483,13 +483,14 @@ export function Header({
                   );
                 })}
               </ul>
+            </nav>
 
-              {/* Branch-Specific Social Links */}
-              <div className="mt-6 pt-5 border-t border-[#E9DED3] flex items-center justify-between gap-4">
-                <p className="text-[11px] tracking-[0.16em] uppercase text-[#777C68]">
-                  Follow · {selectedBranchId === 'lemery' ? 'Lemery' : 'Calaca'}
-                </p>
-                <div className="flex items-center gap-2">
+            {/* Pinned Bottom Branch-Specific Social Links */}
+            <div className="shrink-0 border-t border-[#E9DED3] bg-[#F7F4EF] px-5 sm:px-6 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-4">
+              <p className="text-[11px] tracking-[0.16em] uppercase text-[#777C68]">
+                Follow · {selectedBranchId === 'lemery' ? 'Lemery' : 'Calaca'}
+              </p>
+              <div className="flex items-center gap-2">
                   <a
                     href={BRANCH_FACEBOOK_URLS[selectedBranchId] ?? BRANCH_FACEBOOK_URLS.calaca}
                     target="_blank"
@@ -538,8 +539,7 @@ export function Header({
                   </a>
                 </div>
               </div>
-            </nav>
-          </div>,
+            </div>,
           document.body
         )}
     </header>
