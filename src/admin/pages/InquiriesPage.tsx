@@ -528,33 +528,35 @@ export function InquiriesPage({
               </button>
             </div>
 
-            <div className="bg-[#F7F4EF] border border-[#E9DED3] p-4 space-y-2 text-sm break-words">
-              <p>
-                <span className="text-[#6A5E56]">Branch:</span>{' '}
-                {formatBranchLabel(selectedInquiry.branchId)}
-              </p>
-              <p>
-                <span className="text-[#6A5E56]">Phone:</span>{' '}
-                {selectedInquiry.phone || '—'}
-              </p>
-              <p className="break-all">
-                <span className="text-[#6A5E56]">Email:</span>{' '}
-                {selectedInquiry.email || '—'}
-              </p>
-              <p>
-                <span className="text-[#6A5E56]">Occasion:</span>{' '}
-                {selectedInquiry.occasion || 'General'}
-              </p>
-              <p>
-                <span className="text-[#6A5E56]">Preferred Date:</span>{' '}
-                {formatShortDate(selectedInquiry.preferredDate)}
-              </p>
-              <p>
-                <span className="text-[#6A5E56]">Target Budget:</span>{' '}
-                <span className="font-medium text-[#493D36]">
-                  {selectedInquiry.targetBudget || 'Flexible / Unspecified'}
-                </span>
-              </p>
+            <div className="bg-[#F7F4EF] border border-[#E9DED3] p-4 space-y-3 text-sm break-words">
+              <div className="leading-snug">
+                <p>
+                  <span className="text-[#6A5E56]">Branch:</span>{' '}
+                  {formatBranchLabel(selectedInquiry.branchId)}
+                </p>
+                <p>
+                  <span className="text-[#6A5E56]">Phone:</span>{' '}
+                  {selectedInquiry.phone || '—'}
+                </p>
+                <p className="break-all">
+                  <span className="text-[#6A5E56]">Email:</span>{' '}
+                  {selectedInquiry.email || '—'}
+                </p>
+                <p>
+                  <span className="text-[#6A5E56]">Occasion:</span>{' '}
+                  {selectedInquiry.occasion || 'General'}
+                </p>
+                <p>
+                  <span className="text-[#6A5E56]">Preferred Date:</span>{' '}
+                  {formatShortDate(selectedInquiry.preferredDate)}
+                </p>
+                <p>
+                  <span className="text-[#6A5E56]">Target Budget:</span>{' '}
+                  <span className="font-medium text-[#493D36]">
+                    {selectedInquiry.targetBudget || 'Flexible / Unspecified'}
+                  </span>
+                </p>
+              </div>
               <div className="pt-2 border-t border-[#E9DED3]">
                 <p className="text-xs uppercase tracking-[0.14em] text-[#6A5E56] mb-1">
                   Message &amp; Requested Arrangements
