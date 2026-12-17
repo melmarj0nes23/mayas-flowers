@@ -91,6 +91,7 @@ export function BagDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submittedMessengerText, setSubmittedMessengerText] = useState('');
 
   useBodyScrollLock(open);
 
@@ -200,7 +201,38 @@ export function BagDrawer({
         sendOneDeskBrowserFallback(payload.oneDeskFallback);
       }
 
-      setSubmittedRef(payload.inquiryId?.slice(0, 8).toUpperCase() ?? null);
+      const refCode = payload.inquiryId?.slice(0, 8).toUpperCase() ?? null;
+      const snapshotMeta = [
+        refCode ? `Ref: ${refCode}` : null,
+        `Branch: ${selectedBranch.name}`,
+        customerName.trim() ? `Name: ${customerName.trim()}` : null,
+        phone.trim() ? `Phone: ${phone.trim()}` : null,
+        email.trim() ? `Email: ${email.trim()}` : null,
+        occasion.trim() ? `Occasion: ${occasion.trim()}` : null,
+        preferredDate.trim() ? `Preferred Date: ${preferredDate.trim()}` : null,
+        `Target Budget: ${targetBudget.trim() || 'Flexible / Unspecified'}`,
+      ].filter(Boolean);
+
+      const snapshotArrangements =
+        items.length > 0
+          ? [
+              'Requested Arrangements:',
+              ...items.map(
+                ({ product, quantity }) => `- ${quantity}x ${product.name}`
+              ),
+            ]
+          : [];
+
+      const snapshotText = [
+        snapshotMeta.join('\n'),
+        message.trim(),
+        snapshotArrangements.join('\n'),
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      setSubmittedRef(refCode);
+      setSubmittedMessengerText(snapshotText);
       setTargetBudget('');
       setMessage(getInquiryNotesTemplate(fulfillmentOption));
       setView('submitted');
@@ -262,9 +294,7 @@ export function BagDrawer({
   );
   const submittedMessengerAction = buildMessengerAction(
     selectedBranch.facebookUrl,
-    `Hello Maya's Flower Shop (${selectedBranch.name})! I just submitted a quote inquiry${
-      submittedRef ? ` (Ref #${submittedRef})` : ''
-    }${customerName.trim() ? ` under ${customerName.trim()}` : ''}. Could you help confirm availability and pricing?`
+    submittedMessengerText || formattedInquiryMessage
   );
 
   const handleCopyBeforeText = () => {
