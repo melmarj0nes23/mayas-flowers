@@ -4,6 +4,8 @@ const ONEDESK_PUBLIC_WEBHOOK_URL =
 export interface OneDeskFallbackPayload {
   name: string;
   contact: string;
+  phone?: string;
+  email?: string;
   message: string;
 }
 
@@ -25,6 +27,8 @@ export function sendOneDeskBrowserFallback(
     body: JSON.stringify({
       name: payload.name,
       contact: payload.contact,
+      ...(payload.phone ? { phone: payload.phone } : {}),
+      ...(payload.email ? { email: payload.email } : {}),
       message: payload.message,
     }),
     keepalive: true,

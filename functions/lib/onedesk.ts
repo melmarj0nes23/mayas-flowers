@@ -27,6 +27,8 @@ export interface OneDeskInquiryPayload {
 export interface OneDeskWebhookBody {
   name: string;
   contact: string;
+  phone?: string;
+  email?: string;
   message: string;
 }
 
@@ -101,6 +103,8 @@ export function buildOneDeskWebhookBody(
   const metaLines = [
     `Ref: ${refCode}`,
     `Branch: ${payload.branch.name}`,
+    payload.phone ? `Phone: ${payload.phone}` : null,
+    payload.customerEmail ? `Email: ${payload.customerEmail}` : null,
     payload.occasion ? `Occasion: ${payload.occasion}` : null,
     payload.preferredDate ? `Preferred Date: ${payload.preferredDate}` : null,
     payload.targetBudget ? `Target Budget: ${payload.targetBudget}` : null,
@@ -113,6 +117,8 @@ export function buildOneDeskWebhookBody(
   return {
     name: payload.customerName,
     contact,
+    ...(payload.phone ? { phone: payload.phone } : {}),
+    ...(payload.customerEmail ? { email: payload.customerEmail } : {}),
     message,
   };
 }
