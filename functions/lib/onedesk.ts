@@ -107,7 +107,7 @@ export function buildOneDeskWebhookBody(
     payload.customerEmail ? `Email: ${payload.customerEmail}` : null,
     payload.occasion ? `Occasion: ${payload.occasion}` : null,
     payload.preferredDate ? `Preferred Date: ${payload.preferredDate}` : null,
-    payload.targetBudget ? `Target Budget: ${payload.targetBudget}` : null,
+    `Target Budget: ${payload.targetBudget || 'Flexible / Unspecified'}`,
   ].filter(Boolean);
 
   const message = [metaLines.join('\n'), payload.finalMessage]
